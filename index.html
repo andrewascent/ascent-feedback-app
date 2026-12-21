@@ -844,11 +844,12 @@ const TITLES=[
  ["dynodoc","Dyno Doctor","Reach Route Doctor",x=>x.lvl>=5]];
 // Card moves: short looping animations on an overhang, seen from the side. Built from dynamic-climbing coaching:
 // deadpoint = latch at the top of the body's rise with feet still on; dyno = both hands and feet leave;
-// paddle dyno = tap a hold mid-flight to redirect toward the next; campus = hands only, no feet; A-frame gaston = inside two overhangs that lean together, a big gaston out to the far panel, the feet cut and swing, then match and get established on the other side.
-const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["aframe","A-frame gaston"],["heel","Roof heel hook"],["cut","Cut feet"],["slab","Slab rock-over"],["chimney","Chimney"]];
+// paddle dyno = tap a hold mid-flight to redirect toward the next; campus = hands only, no feet; wall-to-wall dyno = jump the open gap between two walls; figure 4 = a leg hooked over the holding arm to reach long; bat hang = upside down from the toes; mantle = press out over the lip and stand on top; A-frame gaston = inside two overhangs that lean together, a big gaston out to the far panel, the feet cut and swing, then match and get established on the other side.
+const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["aframe","A-frame gaston"],["heel","Roof heel hook"],["cut","Cut feet"],["slab","Slab run and jump"],["chimney","Chimney"],["bat","Bat hang"],["mantle","Top-out mantle"],["fig4","Figure 4"],["gap","Wall-to-wall dyno"]];
 // card moves are earned by giving feedback and using the app: [id, how to unlock, test(stats)], easiest first (stats from gearStats; lvl 1 = Gumby)
 const MOVE_EARN=[["dead","Everyone starts here",()=>true],["slab","Rate 2 climbs",x=>x.n>=2],["cut","Rate 5 climbs",x=>x.n>=5],["heel","Write 2 notes to setters",x=>x.notes>=2],
-  ["dyno","Log 3 sends",x=>x.sends>=3],["campus","Rate on 3 different days",x=>x.days>=3],["chimney","Rate every climb in a zone",x=>x.zone],["paddle","Log 3 flashes",x=>x.flash>=3],["aframe","Reach Crux Reader",x=>x.lvl>=4]];
+  ["dyno","Log 3 sends",x=>x.sends>=3],["campus","Rate on 3 different days",x=>x.days>=3],["bat","Rate 10 climbs",x=>x.n>=10],["mantle","Claim a first ascent",x=>x.fa>=1],["chimney","Rate every climb in a zone",x=>x.zone],
+  ["paddle","Log 3 flashes",x=>x.flash>=3],["fig4","Write 5 notes to setters",x=>x.notes>=5],["aframe","Reach Crux Reader",x=>x.lvl>=4],["gap","Reach Route Doctor",x=>x.lvl>=5]];
 const moveOk=(id,st)=>{const m=MOVE_EARN.find(x=>x[0]===id);return !!m&&m[2](st||gearStats());};
 // A wall is a base point plus segments [length, angle]. Angle is degrees past vertical toward the climber:
 // 0 vertical, 30 overhang, 45 steep, 90 roof, negative = slab. W(u,v): u along the face from the base, v out from it.
@@ -888,6 +889,9 @@ function fitP(w,P){const L=LEN.th+LEN.sh,sh=v2.add(P.hip,v2.mul(v2.norm(P.upv),L
 // Body hanging from the hands with the feet off: angles from straight down, + swings away from the wall. a = arms, t = torso, l = legs.
 const hangP=(w,anchor,lh,rh,n,a,t,l,o)=>{o=o||{};const r=(g,L)=>[-Math.sin(g*Math.PI/180)*L,Math.cos(g*Math.PI/180)*L],sh=v2.add(anchor,r(a,o.arm||19.8)),hip=v2.add(sh,r(t,LEN.to)),k=o.leg||27.5;
   return fitP(w,Object.assign({lh,rh,hip,upv:v2.mul(r(t,1),-1),lf:v2.add(hip,r(l+9,k)),rf:v2.add(hip,r(l-8,k-1.5)),n,kh:1,air:1,hk:1},o.x));};
+// A free body, for poses that are not tied to one wall: the hip point, the torso direction (degrees from straight up, + leans left), then hands and feet as plain points, or {d:[x,y]} from the shoulder (hands) or hip (feet).
+const freeP=(w,hip,ta,q,x)=>{const g=ta*Math.PI/180,up=[-Math.sin(g),-Math.cos(g)],sh=v2.add(hip,v2.mul(up,LEN.to)),at=(v,o)=>v.d?v2.add(o,v.d):v;
+  return fitP(w,Object.assign({hip,upv:up,lh:at(q.lh,sh),rh:at(q.rh,sh),lf:at(q.lf,hip),rf:at(q.rf,hip),kh:1},x));};
 // a swing between two sets of hang angles, cut into short steps so the body turns about the hands instead of sliding in a straight line
 const arc=(f,A,B,ms,ease,k)=>{k=k||4;return Array.from({length:k},(_,i)=>{const u=EASE[ease||"io"]((i+1)/k);return[f(...A.map((a,j)=>a+(B[j]-a)*u)),ms/k,"lin"];});};
 // a full loop: rest at the start, the move, hold the finish, fade out, jump back to the start, fade in
@@ -951,14 +955,75 @@ const CMOVE={
    const on=p({s:[72,12],h:[56,14.5],lh:90,rh:86,lf:36,rf:31});
    return{w,holds:[[90,"jug"],[86,"jug"],[36,"foot"],[31,"foot"]],hero:3,frames:[
    [on,0],[on,490],[hg(-22,-24,-14),150,"in"],...arc(hg,[-22,-24,-14],[15,17,44],330,"out"),...arc(hg,[15,17,44],[-6,-14,-22],400),...arc(hg,[-6,-14,-22],[6,5,13],350),...arc(hg,[6,5,13],[-3,-10,-4],260),[on,420,"io"]]};},
- // Slab rock-over: high step, rock the hips over the foot, stand up on it and reach. Upright, slow, all balance.
- slab:()=>{const w=mkWall([44,126],[[140,-18]]),n=w.norm(40),p=mkP(w,n);
-   return{w,holds:[[96,"crimp"],[76,"crimp"],[60,"crimp"],[56,"crimp"],[44,"smear"],[24,"smear"],[16,"smear"]],hero:5,frames:fadeLoop([
-   [p({s:[55,16],h:[40,11],lh:60,rh:56,lf:16,rf:24}),500],
-   [p({s:[55,16],h:[40,11],lh:60,rh:56,lf:16,rf:44}),420],
-   [p({s:[66,17],h:[51,12.5],lh:76,rh:60,lf:[24,5],rf:44}),620],
-   [p({s:[78,15.5],h:[63,10.5],lh:76,rh:[84,9],lf:[38,5],rf:44}),560],
-   [p({s:[80.5,15],h:[65.5,10],lh:76,rh:96,lf:[41,4.5],rf:44}),300,"out"]],560)};},
+ // Slab run and jump: a coordination move. Two quick steps up the smears with the hands off, jump, slap a volume with both palms.
+ // Then the nail-biter: the feet skate off and a hand pops, the body sags flat on the wall, and the climber claws it back with a high step.
+ slab:()=>{const w=mkWall([30,128],[[150,-26]]),n=w.norm(40),p=mkP(w,n),V1=[115.5,10.4],V2=[113,9.2],d=(x,y)=>({d:[x,y]});
+   return{w,holds:[[110,"volume"],[82,"smear"],[70,"smear"],[64,"smear"],[46,"smear"],[32,"smear"],[20,"smear"],[12,"smear"],[56,"crimp"],[52,"crimp"]],hero:6,frames:fadeLoop([
+   [p({s:[51,18],h:[36.6,11],lh:56,rh:52,lf:12,rf:20}),450],
+   [p({s:[47,20.5],h:[33,13.5],lh:56,rh:52,lf:12,rf:20}),260],
+   [p({s:[60,19.5],h:[45.6,12.5],lh:d(12,-12),rh:d(-9,15),lf:[22,9],rf:32,x:{fix:0}}),170,"in"],
+   [p({s:[74,19],h:[59.6,12],lh:d(-8,16),rh:d(13,-13),lf:46,rf:[41,11],x:{fix:0}}),170,"lin"],
+   [p({s:[89.6,14.5],h:[74,10.5],lh:[107,14],rh:[105,16],lf:46,rf:{t:[50,11]},x:{fix:0}}),130,"lin"],
+   [p({s:[97,15],h:[81.5,11.5],lh:[113,13.5],rh:[111,14.5],lf:{t:[55,7]},rf:{t:[57,12]},x:{fix:0}}),110,"lin"],
+   [p({s:[99.5,15.5],h:[84.2,11],lh:V1,rh:V2,lf:64,rf:70}),100,"out"],
+   [p({s:[99,16],h:[83.7,11.5],lh:V1,rh:V2,lf:64,rf:70}),200],
+   [p({s:[96,10.5],h:[80,7.5],lh:V1,rh:d(-10,15),lf:[51.5,2.6],rf:[59,16],x:{fix:0}}),130,"in"],
+   [p({s:[95,10],h:[79,7],lh:V1,rh:d(-14,11),lf:[50.5,2.6],rf:[61,18],x:{fix:0}}),260],
+   [p({s:[98,16],h:[82.5,12.5],lh:V1,rh:V2,lf:[55,2.6],rf:70}),300,"out"],
+   [p({s:[100,17.5],h:[85,14],lh:V1,rh:V2,lf:[60,4],rf:82}),360],
+   [p({s:[102,17.5],h:[87,13.5],lh:V1,rh:V2,lf:70,rf:82}),340]],620)};},
+ // Figure 4: hang a far-off hold with no feet, swing a leg up and over the holding arm so the knee sits on the wrist, sit up on that leg and reach long with the free hand.
+ fig4:()=>{const w=mkWall([104,130],[[150,40]]),W=w.W,n=w.norm(40),H=W(96,2.6),H2=W(100,2.6),T=W(130,2.6),R=(x,y)=>[H[0]+x,H[1]+y],M=mid2(H,H2),
+   hg=(a,t,l,o)=>hangP(w,M,H2,H,n,a,t,l,o),f=(hip,ta,q,x)=>freeP(w,R(hip[0],hip[1]),ta,q,Object.assign({n,hk:.5},x)),d=(x,y)=>({d:[x,y]});
+   return{w,holds:[[130,"crimp"],[100,"jug"],[96,"jug"]],hero:11,frames:fadeLoop([
+   [hg(0,-8,2),450],...arc(hg,[0,-8,2],[7,5,18],280,"io",2),
+   [f([-3,25],49,{lh:H2,rh:H,lf:R(-12,0),rf:d(1,28)}),300,"in"],
+   [f([-2.5,15],62,{lh:H2,rh:H,lf:R(-9,-9),rf:d(-3,28)}),240,"lin"],
+   [f([-5,11],56,{lh:H2,rh:H,lf:R(4,10),rf:d(-6,27)}),240,"out"],
+   [f([-5,11.5],55,{lh:H2,rh:H,lf:R(4,10),rf:d(-5,27.5)}),220],
+   [f([-7.5,9.5],47,{lh:d(2,12),rh:H,lf:R(3.5,9.5),rf:d(-3,28.5)}),320,"in"],
+   [f([-10,7.5],38,{lh:d(6,-7),rh:H,lf:R(3,9),rf:d(0,28.5)}),300,"lin"],
+   [f([-10,7],35,{lh:T,rh:H,lf:R(3,9),rf:d(3,28)}),240,"out"],
+   [f([-10,7.5],36,{lh:T,rh:H,lf:R(3,9),rf:d(2,28.5)}),300]],700)};},
+ // Bat hang: from the roof jugs, bring the toes up and hook them over a bar, let go with both hands and swing upside down, spread the arms like wings, then crunch back up and drop the feet.
+ bat:()=>{const w=mkWall([132,132],[[46,0],[130,90]]),W=w.W,HL=W(86,2.6),HR=W(80,2.6),FL=W(120,2.6),FR=W(116,2.6),F=mid2(FL,FR),d=(x,y)=>({d:[x,y]}),X={n:[1,0],hk:.2,kh:-1},
+   f=(hip,ta,q,x)=>freeP(w,hip,ta,q,Object.assign({},X,x)),rr=(g,L)=>[Math.sin(g*Math.PI/180)*L,Math.cos(g*Math.PI/180)*L],
+   // upside down: la swings the legs about the toes, dt the torso about the hips, da the arms (all degrees from straight down); wg lifts the arms out into wings
+   inv=(la,dt,da,wg)=>{wg=wg||0;const a=(s)=>({d:rr(da+s*(4+wg*86),20.6)});return f(v2.add(F,rr(la,28.4)),180+dt,{lh:a(-1),rh:a(1),lf:FL,rf:FR},{hk:0,eb:[2,3],lsc:[1,1]});},
+   hang=f([95,124.5],0,{lh:HL,rh:HR,lf:d(-2,29),rf:d(3,28.5)}),tuck=f([84,117],-45,{lh:HL,rh:HR,lf:[64,104],rf:[70,108]}),hook=f([77,109],-63,{lh:HL,rh:HR,lf:FL,rf:FR});
+   return{w,holds:[[120,"jug"],[116,"jug"],[86,"jug"],[80,"jug"]],hero:17,frames:[
+   [hang,0],[hang,420],[tuck,360,"in"],[hook,300,"out"],[hook,160],
+   [f([70,113],-122,{lh:d(5,-19),rh:d(9,-17),lf:FL,rf:FR}),150,"in"],
+   ...arc(inv,[20,-40,-50,0],[-13,-20,-34,0],330,"lin",3),...arc(inv,[-13,-20,-34,0],[9,14,20,0],420),...arc(inv,[9,14,20,0],[-3,-5,-6,1],420),[inv(0,0,0,1),300],[inv(0,0,0,1),480],
+   [inv(-8,-14,-20,.55),260,"in"],[f([70,113],-122,{lh:d(5,-19),rh:d(9,-17),lf:FL,rf:FR}),260,"lin"],[hook,170,"out"],[hook,140],[tuck,300,"in"],[hang,380,"out"]]};},
+ // Top-out mantle: hang the lip, pull, turn the hands over and press out to straight arms, step a foot up beside the hands, rock over it and stand up on top.
+ mantle:()=>{const w=mkWall([92,152],[[64,0],[120,-90]]),W=w.W,HL=W(70,2.6),HR=W(67,2.6),f1=W(26,2.6),f0=W(18,2.6),TL=W(68,2.6),TR=W(75,2.6),d=(x,y)=>({d:[x,y]}),
+   f=(hip,ta,q,x)=>freeP(w,hip,ta,q,Object.assign({n:[1,0],hk:.4},x)),K={kh:-1,eb:[3,3]},E={eb:[3,3]};
+   return{w,holds:[[26,"foot"],[18,"foot"]],hero:9,frames:fadeLoop([
+   [f([83,115],-7,{lh:HL,rh:HR,lf:f1,rf:f0},K),480],
+   [f([82,118.5],-9,{lh:HL,rh:HR,lf:f1,rf:f0},K),260],
+   [f([84,104],-7,{lh:HL,rh:HR,lf:f1,rf:d(-1,28.5)},K),360,"in"],
+   [f([87,82],-28,{lh:HL,rh:HR,lf:d(-4,28.5),rf:d(-1,28)},K),400,"out"],
+   [f([87.5,82],-29,{lh:HL,rh:HR,lf:d(-5,28.5),rf:d(-5,10)},K),200],
+   [f([90,81],-26,{lh:HL,rh:HR,lf:d(-5,28.5),rf:TR},K),300],
+   [f([97,72],-12,{lh:d(-7,19),rh:d(11,12),lf:d(-9,27.5),rf:TR},{kh:-1}),420],
+   [f([100,64],-4,{lh:d(-9,15),rh:d(11,13),lf:[93,84],rf:TR},{kh:-1}),300],
+   [f([99.5,57.3],0,{lh:d(-12,-17),rh:d(12,-17),lf:TL,rf:TR},{hk:0,eb:[3,2]}),300,"out"],
+   [f([99.5,57.8],0,{lh:d(-13,-16),rh:d(13,-16),lf:TL,rf:TR},{hk:0,eb:[3,2]}),300]],700)};},
+ // Wall-to-wall dyno: two separate walls with open air between them. Load on the pillar, explode backward off it, fly the gap at full stretch with hands and feet off,
+ // catch the jugs on the far overhang, the feet swing through under it and back, then the toes stab on.
+ gap:()=>{const w=mkWall([140,152],[[70,0],[90,-90]]),wb=mkWall([76,8],[[150,150]]);w.more=[wb];
+   const nA=w.norm(20),nB=wb.norm(20),p=mkP(w,nA),pb=mkP(wb,nB,{kh:-1}),C1=wb.W(56,2.6),C2=wb.W(60,2.6),M=mid2(C1,C2),d=(x,y)=>({d:[x,y]}),
+   hg=(a,t,l)=>hangP(wb,M,C1,C2,nB,a,t,l,{x:{kh:-1}}),fl=(hip,ta,q,x)=>freeP(w,hip,ta,q,Object.assign({n:[0,-1],hk:1,lsc:[1,1],eb:[1,1]},x)),e={lf:22,rf:18};
+   return{w,holds:[[66,"jug"],[62,"jug"],[22,"foot"],[18,"foot"],[56,"jug",1],[60,"jug",1],[108,"foot",1],[113,"foot",1]],view:[[164,74],[164,150]],hero:5,frames:fadeLoop([
+   [p({s:[49,12],h:[34,17],lh:66,rh:62,...e}),500],[p({s:[48.5,13.5],h:[33,21.5],lh:66,rh:62,...e}),340],
+   [fl([116,114],50,{lh:d(-11,-17),rh:d(-15,-14),lf:w.W(22,2.6),rf:w.W(18,2.6)},{n:nA}),170,"in"],
+   [fl([101,102],56,{lh:d(-12,-17),rh:d(-15.5,-14),lf:d(24,16.3),rf:d(17,21.5)}),110,"lin"],
+   [fl([86,91],58,{lh:d(-12.5,-16.5),rh:d(-16,-13.5),lf:d(24.5,15.5),rf:d(16,22)}),130,"lin"],
+   ...arc(hg,[-58,-60,-64],[-58,-60,-64],90,"lin",1),
+   ...arc(hg,[-58,-60,-64],[12,16,34],360,"out"),...arc(hg,[12,16,34],[-20,-26,-36],430),...arc(hg,[-20,-26,-36],[7,7,16],380),
+   [pb({s:[75,12.5],h:[91,16],lh:56,rh:60,lf:[106,7],rf:[112,6]}),300,"in"],
+   [pb({s:[74.5,12],h:[90.5,14.5],lh:56,rh:60,lf:108,rf:113}),180,"out"]],650)};},
  // Chimney, back-and-foot: back on one wall, feet on the other. Tuck a foot under, press with hands and foot to slide the back up, walk the feet up.
  chimney:()=>{const Lx=50,Rx=84,B=Lx+2.6,F=Rx-2.6,at=(y,q)=>Object.assign({hip:[Lx+8,y],upv:[-.1,-1],lh:[B,y-9],rh:[B,y-7],lf:[F,y-6],rf:[F,y+5],n:[-1,0],kh:1,hk:1,eb:[2,2]},q);
    const cyc=y=>[[at(y,{rf:[B+.5,y+11]}),300],[at(y-12,{lh:[B,y-9],rh:[B,y-7],lf:[F,y-6],rf:[B+.5,y+11]}),460],[at(y-12,{lh:[B,y-9],rh:[B,y-7],lf:[F,y-6]}),280],
@@ -976,6 +1041,8 @@ function holdSvg(W,u,type,col){const q=W(u,0),f=v=>v.toFixed(1),q2=W(u+1,0),ang=
   if(type==="sloper")return g(`<path d="M-6.8 0 C-5.8 -3.3 3.4 -4.4 6.6 0Z" fill="${col}" ${ol}/><path d="M-6.8 0 C-6.3 -1.8 -4.6 -2.7 -2.2 -3.05 L-3.2 0Z" fill="${dk}"/><path d="M-.6 -2.75 C1.8 -2.9 3.9 -2.2 5 -.9" ${hl} stroke-width="1" opacity=".75"/><circle cx="-1.2" cy="-1.3" r=".35" fill="${dk}"/><circle cx="1.6" cy="-1.1" r=".3" fill="${dk}"/>${bolt(.2,-.9)}`);
   // foothold: a small chip with a flat top
   if(type==="foot")return g(`<path d="M1.5 0 L1.5 -1.9 L.5 -2.3 L-3 -.5 L-3 0Z" fill="${col}" opacity=".92" ${ol}/><path d="M1.5 0 L-3 0 L-3 -.5 L-.6 -1Z" fill="${dk}"/><path d="M1.45 -.4 L1.45 -1.8" ${hl} stroke-width=".5"/>`);
+  // volume: a big bolted-on wedge, long ramp below and a short steep top side to palm, with a seam and two bolts
+  if(type==="volume")return g(`<path d="M-11 0 L2.2 -7.6 L3.6 -7.4 L7.5 0Z" fill="${col}" ${ol}/><path d="M-11 0 L2.2 -7.6 L1.2 0Z" fill="${dk}"/><path d="M2.2 -7.6 L1.2 0" fill="none" stroke="${dk2}" stroke-width=".5"/><path d="M2.5 -7.4 L3.6 -7.3 L7 -.8" ${hl}/>${bolt(-4.6,-1.3)}${bolt(4.3,-1.6)}`);
   // smear: no hold at all, just rubber marks and chalk on the wall
   if(type==="smear")return g(`<ellipse cx="0" cy="-.6" rx="3" ry="1" fill="#F4F4F5" opacity=".18"/><circle cx="-1.2" cy="-.7" r=".3" fill="#F4F4F5" opacity=".35"/><circle cx="1" cy="-.5" r=".25" fill="#F4F4F5" opacity=".3"/>`);
   // jug: a deep bucket. The lip curls up at the top, the fingers drop into the scoop behind it.
@@ -988,15 +1055,16 @@ function reachFix(M){return M;}
 let CSN=0;
 function cardScene(move,gear,col){const M=reachFix((CMOVE[move]||CMOVE.dead)()),f=v=>v.toFixed(1),g=gear||{},glow=g.glow?GLOWC[g.glow]:"",id="cd"+(++CSN),w=M.w;
   // frame the whole move: every joint of every frame, plus the holds
-  const pts=[];M.frames.forEach(([P])=>{["lh","rh","lf","rf","hip"].forEach(k=>pts.push(P[k]));if(P.upv){const sh=v2.add(P.hip,v2.mul(v2.norm(P.upv),LEN.to));pts.push(sh,ad(sh,0,-6));}});M.holds.forEach(([u])=>pts.push(w.W(u,0)));(M.view||[]).forEach(q=>pts.push(q));
+  const pts=[];M.frames.forEach(([P])=>{["lh","rh","lf","rf","hip"].forEach(k=>pts.push(P[k]));if(P.upv){const sh=v2.add(P.hip,v2.mul(v2.norm(P.upv),LEN.to));pts.push(sh,ad(sh,0,-6));}});M.holds.forEach(([u,,k])=>pts.push((k?w.more[k-1]:w).W(u,0)));(M.view||[]).forEach(q=>pts.push(q));
   let x0=Math.min(...pts.map(p=>p[0]))-14,x1=Math.max(...pts.map(p=>p[0]))+14,y0=Math.min(...pts.map(p=>p[1]))-16,y1=Math.max(...pts.map(p=>p[1]))+10;
   const want=.92;let vw=x1-x0,vh=y1-y0;if(vw/vh<want){const nw=vh*want;x0-=(nw-vw)/2;vw=nw;}else{const nh=vw/want;y0-=(nh-vh)/2;vh=nh;}
   {const minH=150,k=Math.max(1,minH/vh),cx=x0+vw/2,cy=y0+vh/2;vw*=k;vh*=k;x0=cx-vw/2;y0=cy-vh/2;}
   const pat=`<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".5" fill="#F4F4F5" opacity=".28"/></pattern></defs>`;
   const P=a=>a.map(p=>f(p[0])+","+f(p[1])).join(" ");
   const wall=w.chim?`<rect x="${x0-20}" y="${y0-20}" width="${w.chim[0]-x0+20}" height="${vh+40}" class="cwall"/><rect x="${x0-20}" y="${y0-20}" width="${w.chim[0]-x0+20}" height="${vh+40}" fill="url(#${id})"/><rect x="${w.chim[1]}" y="${y0-20}" width="${x1-w.chim[1]+40}" height="${vh+40}" class="cwall"/><rect x="${w.chim[1]}" y="${y0-20}" width="${x1-w.chim[1]+40}" height="${vh+40}" fill="url(#${id})"/><line class="cedge" x1="${w.chim[0]}" y1="${y0-20}" x2="${w.chim[0]}" y2="${y0+vh+20}"/><line class="cedge" x1="${w.chim[1]}" y1="${y0-20}" x2="${w.chim[1]}" y2="${y0+vh+20}"/>`
-    :`<polygon class="cwall" points="${P(w.poly)}"/><polygon points="${P(w.poly)}" fill="url(#${id})"/><polyline class="cedge" fill="none" points="${P(w.face)}"/>`;
-  const holds=M.holds.map(([u,t])=>holdSvg(w.W,u,t,col)).join("");
+    :[w,...(w.more||[])].map(q=>`<polygon class="cwall" points="${P(q.poly)}"/><polygon points="${P(q.poly)}" fill="url(#${id})"/><polyline class="cedge" fill="none" points="${P(q.face)}"/>`).join("");
+  // a move can have more walls than one (w.more), standing apart from the first; a hold names its wall with a third entry (1 = the first extra wall)
+  const holds=M.holds.map(([u,t,k])=>holdSvg((k?w.more[k-1]:w).W,u,t,col)).join("");
   return `<svg class="cscene" viewBox="${f(x0)} ${f(y0)} ${f(vw)} ${f(vh)}" aria-hidden="true" data-mv="${move}" data-gear='${esc(JSON.stringify(g))}'${glow?` style="--fc:${glow}"`:""}>${pat}<rect x="${f(x0-40)}" y="${f(y0-40)}" width="${f(vw+80)}" height="${f(vh+80)}" class="cbg"/>${wall}<g class="chold">${holds}</g><g class="who">${figSvg(Object.assign({look:1},M.frames[M.hero][0]),1,g)}</g></svg>`;}
 function playCards(root){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   (root||document).querySelectorAll("svg.cscene:not([data-on])").forEach(sv=>{sv.dataset.on=1;const M=reachFix(CMOVE[sv.dataset.mv]()),g=JSON.parse(sv.dataset.gear||"{}"),who=sv.querySelector(".who");
