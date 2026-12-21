@@ -1241,7 +1241,7 @@ function holdPt(w,d){const h=faceAt(w,d);return{p:v2.add(h.p,v2.mul(h.n,-2.2)),n
 // build a route up the face: hands leapfrog, feet follow about 24 below the lower hand
 function faceLen(w){let L=0;for(let i=0;i<w.face.length-1;i++)L+=v2.len(v2.sub(w.face[i+1],w.face[i]));return L;}
 function mkRoute(w,rand){const r=rand||(()=>.5);const L=faceLen(w),R=[];let h=[26+r()*4,30+r()*4],f=[2,4+r()*3],k=0,dy=0;R.push([...h,...f]);
-  while(true){const st=w.step*(.8+r()*.5);if(Math.max(...h)+st>=L-5)break;const lo=h[0]<h[1]?0:1,hi=1-lo,top=h[hi];
+  while(true){const st=w.step*1.4*(.8+r()*.5);if(Math.max(...h)+st>=L-5)break;const lo=h[0]<h[1]?0:1,hi=1-lo,top=h[hi];
     const roof=w.roof&&top>w.roof,cut=roof&&k%2===0;
     // feet first: high-step the lower foot, then stand up into the reach
     if(!cut&&!(w.dyno&&!dy&&top>40)){const fl=f[0]<f[1]?0:1,want=Math.min(...h)-23-r()*5;if(f[fl]<want-2){f[fl]=Math.max(f[1-fl]+2,want);R.push([...h,...f]);}}
@@ -1419,14 +1419,14 @@ function lvWallSvg(lv,marks){const w=WALLS[lv],R=rnd(lv+3),f2=v=>v.toFixed(1),pt
   for(let x=4;x<416;x+=9+R()*14){const h=2+R()*3;o+=`<path class="gr" d="M${f2(x)} 150.5 l-1 -${f2(h)} M${f2(x+1.6)} 150.5 l.6 -${f2(h+1)} M${f2(x+3)} 150.5 l1.4 -${f2(h*.7)}"/>`;}
   o+=pad;
   // each hold is a small edge: a wedge with a flat top that the hand or foot sits on, chalked along the top
-  ds.forEach(d=>{const h=faceAt(w,d),u=[h.n[1],-h.n[0]],at=(a,b)=>v2.add(h.p,v2.add(v2.mul(u,a),v2.mul(h.n,-b))),e=[at(-1.3,0),at(-1.3,2.5),at(-2.3,2.7),at(-5.6,.3),at(-5.6,0)];
-    o+=`<polygon class="eg" points="${pts(e)}"/><path class="chk" d="M${pts([e[0],e[1],e[2]]).replace(/ /g," L")}"/>`;});
+  ds.forEach(d=>{const h=faceAt(w,d),u=[h.n[1],-h.n[0]],at=(a,b)=>v2.add(h.p,v2.add(v2.mul(u,a),v2.mul(h.n,-b))),e=[at(-.6,0),at(-.6,3.6),at(-2.1,4),at(-7.2,.6),at(-7.4,0)];
+    o+=`<polygon class="eg" style="fill:var(--rc,${w.hc})" points="${pts(e)}"/><path class="chk" d="M${pts([e[0],e[1],e[2]]).replace(/ /g," L")}"/>`;});
   return o;}
 // frame each level tight: crop the empty sky above the top-out (room for a standing climber) and keep the 1.6 stage shape
 function stageVB(lv){const y0=Math.max(0,Math.min(WALLS[lv].sy-56,SC.H-100)),h=SC.H-y0,w=h*1.6,x0=Math.max(96,Math.min(104,352-w));return `${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;}
 function stageSvg(lv,gear){const col=gear&&gear.glow?GLOWC[gear.glow]:"";
   return `<svg class="scene" viewBox="${WALLS[lv].vb||stageVB(lv)}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Your climber next to the ${WALLS[lv].name}. Tap to climb."${col?` style="--fc:${col}"`:""}>
-    <g class="walls">${frontSvg(lv,frontRoute(lv,rnd(lv+7)))}</g><g class="who">${figSvg(standPose([118,SC.F],SC.S),SC.S,gear)}</g><g class="fx"></g></svg>`;}
+    <g class="walls">${lvWallSvg(lv,climbKeys(lv,rnd(lv+7)).ds)}</g><g class="who">${figSvg(standPose([118,SC.F],SC.S),SC.S,gear)}</g><g class="fx"></g></svg>`;}
 // ===== Face-on view: the camera looks at the rock face from behind the climber
 const FCX=232;
 function frontW(lv){return 74+lv*16;}
@@ -1673,7 +1673,7 @@ function climbPlan(lv,last,view){const r=Math.random;
   return K;}
 // play: idle bounce until tapped, then climb
 function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)return;const s=SC.S,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-  let keys=null,t0=0,raf=0,view="front",cam=null,zoomed=0;const base=standPose([118,SC.F],s);
+  let keys=null,t0=0,raf=0,view="side",cam=null,zoomed=0;const base=standPose([118,SC.F],s);
   // Close-up: at the crux the camera pushes in on the hold as the hand latches it, holds a beat, then pulls back out to the level's normal framing.
   // Only the last crux of a plan gets one, and none at all when the device asks for reduced motion.
   const VB0=(WALLS[lv].vb||stageVB(lv)).split(" ").map(Number),sv=()=>root.querySelector("svg.scene"),fxg=()=>root.querySelector(".fx");
@@ -1698,7 +1698,7 @@ function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)re
     const b=keys[i+1];who.innerHTML=figSvg(lerpP(keys[i],b,EASE[b.e||"io"](Math.min(1,t/b.t))),s,gear);raf=requestAnimationFrame(frame);};
   root.onclick=()=>{if(keys)return;const last=lastClimb(),cap=root.querySelector(".replay");
     if(last){root.style.setProperty("--rc",last.col);if(cap)cap.textContent=last.label;}
-    view="front";keys=climbPlan(lv,last,view);keys[0].t=0;setCam(keys);t0=performance.now();root.classList.add("climbing");
+    view="side";keys=climbPlan(lv,last,view);keys[0].t=0;setCam(keys);t0=performance.now();root.classList.add("climbing");
     const wl=root.querySelector(".walls");if(wl)wl.innerHTML=view==="front"?frontSvg(lv,keys.route):lvWallSvg(lv,keys.ds);};
   raf=requestAnimationFrame(frame);}
 
