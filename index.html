@@ -187,13 +187,11 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .av .fig{fill:none;stroke:#FF2E3F;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(255,46,63,.9)) drop-shadow(0 0 8px rgba(255,46,63,.45))}
 .av .hd{fill:#FF2E3F;stroke:none}
 .av.big .up{animation:bob .8s cubic-bezier(.45,0,.55,1) infinite}
-.av.big .hd{animation:lag .8s cubic-bezier(.45,0,.55,1) infinite}
 .av.big .lgs{transform-origin:30px 72px;animation:knee .8s cubic-bezier(.45,0,.55,1) infinite}
 .av.big .af{transform-origin:30px 30px;animation:jab .8s ease-in-out infinite}
 .av.big .ab{transform-origin:30px 30px;animation:grd .8s ease-in-out infinite}
 .av.big.hop svg{animation:hop .5s cubic-bezier(.3,1.5,.5,1)}
 @keyframes bob{50%{transform:translateY(2px)}}
-@keyframes lag{60%{transform:translateY(1px)}}
 @keyframes knee{50%{transform:scaleY(.93)}}
 @keyframes jab{50%{transform:rotate(7deg)}}
 @keyframes grd{50%{transform:rotate(-6deg)}}
@@ -625,7 +623,7 @@ function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg" alt="" lo
 // Avatar: a small faceless stick fighter (solid head, thick round limbs) in a fighting stance. Gear layers go on top later.
 function avatar(big){return `<span class="av${big?" big":""}" aria-hidden="true"><svg viewBox="0 0 60 80">
   <g class="fig"><g class="lgs"><path d="M30 46 22 58 16 72"/><path d="M30 46 39 57 44 72"/></g>
-    <g class="up"><path d="M30 26 30 46"/><g class="ab"><path d="M30 30 21 37 18 29"/></g><g class="af"><path d="M30 30 40 34 47 27"/></g><circle class="hd" cx="31" cy="15" r="8"/></g></g></svg></span>`;}
+    <g class="up"><path d="M31 18 30.5 26 30 46"/><g class="ab"><path d="M30 30 21 37 18 29"/></g><g class="af"><path d="M30 30 40 34 47 27"/></g><circle class="hd" cx="31" cy="15" r="8"/></g></g></svg></span>`;}
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
