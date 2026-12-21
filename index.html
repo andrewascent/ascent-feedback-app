@@ -180,6 +180,23 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .lvup{display:flex;align-items:center;gap:12px;background:var(--accent-soft);border-radius:16px;padding:10px 16px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 .lvup svg{width:36px;height:40px}
 .lvup b{font-size:17px}
+/* avatar: glowing stick-figure climber; cosmetics layer on top later */
+.av{display:grid;place-items:center;flex:none}
+.av svg{width:100%;height:100%;overflow:visible}
+.av .fig{fill:none;stroke:#FF2E3F;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #FF2E3F) drop-shadow(0 0 9px rgba(255,46,63,.55))}
+.av .hd{fill:#0a0a0b}
+.av .hold{fill:#2a2b30;stroke:#3a3b42;stroke-width:1.5}
+.av.big .fig{animation:glow 3.2s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 4px #FF2E3F) drop-shadow(0 0 16px rgba(255,46,63,.8))}}
+@media (prefers-reduced-motion:reduce){.av.big .fig{animation:none}}
+.me{margin-left:auto;width:48px;height:48px;border-radius:50%;border:0;padding:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 0 14px rgba(255,46,63,.25)}
+.me .av{width:100%;height:100%}
+.mehd{display:flex;align-items:center;gap:16px;padding:6px 0 2px}
+.mehd .av{width:104px;height:124px;border-radius:6px;background:radial-gradient(circle at 50% 45%,rgba(255,46,63,.16),transparent 70%)}
+.mehd .mi{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.mehd h1{font-size:30px;line-height:1;overflow-wrap:anywhere}
+.mehd .lvl .lb svg{width:36px;height:40px}
+.mehd .lm b{font-size:16px}
 .prog{display:flex;flex-direction:column;gap:16px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stats div{background:var(--bg);border-radius:14px;padding:10px;text-align:center}
@@ -586,10 +603,14 @@ const needCount=z=>STRIPPED[z]?0:ROUTES[z].filter((_,i)=>{const id=`z${z}-${i}`,
 function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg" alt="" loading="lazy">`;if(!PANO[z]&&GYM.b[z]){const[x,y,w,h]=gymBox(z);return `<svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gymInner(z,"t"+z)}</svg>`;}if(PANO[z]){const W=PANO[z];return `<svg viewBox="0 ${W.h*.12} ${W.w} ${W.h*.88}" preserveAspectRatio="${z==8?"xMidYMid meet":"xMidYMid slice"}" aria-hidden="true">${panoInner(z,null,"h")}</svg>`;}
   const g=ZONES[z],pts=g.p.split(" ").map(p=>p.split(",").map(Number)),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-20,y0=Math.min(...ys)-20,w=Math.max(...xs)-x0+20,h=Math.max(...ys)-y0+20;
   return `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polygon points="${g.p}" fill="#141518" stroke="#F4F4F5" stroke-opacity=".5" stroke-width="3" stroke-dasharray="10 8"/></svg>`;}
+// Avatar: a glowing stick-figure climber. LOOK holds the equipped cosmetics (for later rewards).
+function avatar(big){return `<span class="av${big?" big":""}" aria-hidden="true"><svg viewBox="0 0 100 120">
+  ${big?`<circle class="hold" cx="30" cy="9" r="4"/><circle class="hold" cx="73" cy="33" r="3.5"/><circle class="hold" cx="60" cy="95" r="3.5"/><circle class="hold" cx="42" cy="110" r="3.5"/>`:""}
+  <g class="fig"><path d="M51 34 53 70"/><path d="M51 42 38 28 31 10"/><path d="M51 42 65 49 72 35"/><path d="M53 70 40 86 43 108"/><path d="M53 70 69 80 61 94"/><circle class="hd" cx="50" cy="22" r="10"/></g></svg></span>`;}
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
-    <div class="top">${LOGO}<b>Ascent NHV</b></div>
+    <div class="top">${LOGO}<b>Ascent NHV</b><button class="me" id="me" aria-label="Your profile">${avatar()}</button></div>
     <button class="rate" id="rate"><span class="rplus">+</span><span><b>Rate a climb</b><small>Just climbed? 3 taps.</small></span></button>
     <section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
       ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>
@@ -607,7 +628,7 @@ function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
   showT();clearInterval(window.TICK);window.TICK=setInterval(()=>{if(!document.body.contains(tk))return clearInterval(window.TICK);ti++;showT();},4500);
   tk.onclick=()=>go(`p-${tk.dataset.id}`);
   $("#rate").onclick=pickZone;
-  $("#lvl").onclick=()=>go("mine");
+  $("#lvl").onclick=$("#me").onclick=()=>go("mine");
   $("#chal").onclick=()=>go(ch.kind==="one"?`p-${ch.id}`:`zone-${ch.z}`);
   document.querySelectorAll(".frow,.gz").forEach(b=>{b.onclick=()=>go(`zone-${b.dataset.z}`);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick();}};});}
 function pickZone(){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Pick a zone");
@@ -901,8 +922,9 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   const insights=sends.length||proj!=="–"?`<section class="card ins"><h3 class="gh"><span>Your climbing</span><em>From your ticks</em></h3>
       <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
       ${tr.length?`<div class="trs"><p class="ql">Attempts it usually takes you to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em><small>${x.n} send${x.n>1?"s":""}</small></div>`).join("")}</div>`:""}</section>`:"";
-  $("#root").innerHTML=`<main class="app mine"><h1>My feedback</h1>
-    <section class="card prog">${levelCard(p,1)}
+  $("#root").innerHTML=`<main class="app mine">
+    <section class="mehd">${avatar(1)}<div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}</div></section>
+    <section class="card prog">
       <div class="stats s4"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Feedback given</span></div><div><b>${mych.length}</b><span>Changes made</span></div></div>
       <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div>
       <p class="how">Detailed feedback counts more. Notes that lead to a change count the most.</p></section>
