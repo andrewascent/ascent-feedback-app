@@ -214,6 +214,9 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .scene .gr{fill:none;stroke:#2b3a2f;stroke-width:.8;stroke-linecap:round}
 .scene .cp{fill:#2d2f36;stroke:#5A9EAD;stroke-width:.6}.scene .cp.b{stroke:#E8A83E}
 .scene .chalk{fill:rgba(255,255,255,.3)}
+.stage.climbing .scene .chalk{fill:var(--rc,rgba(255,255,255,.3));opacity:.75}
+.replay{position:absolute;left:14px;top:30px;font:700 10px/1.2 "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:#fff;opacity:0;transition:opacity .3s;max-width:60%}
+.stage.climbing .replay{opacity:1}
 .scene .strata polyline{fill:none;stroke:rgba(0,0,0,.28);stroke-width:.7;stroke-dasharray:14 5 30 4}
 .scene .grain{fill:rgba(255,255,255,.07)}.scene .lich{fill:rgba(126,191,174,.18)}
 .scene .cp.c{stroke:#D4447C}
@@ -761,16 +764,17 @@ function walkKeys(k,from,to,s){const d=to[0]-from[0],dir=Math.sign(d)||1,n=Math.
     const con={hip:P(cb,0,-27.8),lf:L?P(cb,-9,0):P(cb,9,0),rf:L?P(cb,9,0):P(cb,-9,0),lh:L?P(cb,10,-26):P(cb,-10,-26),rh:L?P(cb,-10,-26):P(cb,10,-26),st:1,wk:dir};
     k(mid,150,"lin");k(con,150,"lin");}}
 // build the whole climb as keyframes
-function climbKeys(lv,rand){const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(w,i).p,idle=[118,SC.F],r=rand||Math.random,pace=.85+r()*.35;
+function climbKeys(lv,rand,o){o=o||{};const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(w,i).p,idle=[118,SC.F],r=rand||Math.random,pace=.85+r()*.35;
   const k=(pose,t,ease)=>K.push(Object.assign({t:Math.round((t||420)*pace*(.88+r()*.24)),e:ease||"io"},pose));
   const on=([a,b,c,d],extra)=>{const lh=H(a),rh=H(b),n=holdPt(w,b).n;
     const lf=c<0?null:H(c),rf=d<0?null:H(d);let hip,LF=lf,RF=rf;
     if(!lf){hip=v2.add(v2.lerp(lh,rh,.5),[0,(LEN.to+LEN.ua+LEN.fa*.9)*s]);LF=v2.add(hip,[-3*s,(LEN.th+LEN.sh)*s*.96]);RF=v2.add(hip,[4*s,(LEN.th+LEN.sh)*s*.92]);}
     else hip=solveHip(lh,rh,lf,rf,n,s);
     return Object.assign({lh,rh,lf:LF,rf:RF,hip,n},extra||{});};
-  const base=w.face[0],route=mkRoute(w,r),fallAt=lv>=1&&r()<.18?2+Math.floor(r()*(route.length-3)):-1;let fell=0;
-  k(standPose(idle,s),200);
-  walkKeys(k,idle,[base[0]-26,SC.F],s);k(standPose([base[0]-26,SC.F],s),200,"io");
+  const base=w.face[0],route=mkRoute(w,r),st0=[base[0]-26,SC.F];
+  const fallAt=o.fall!==undefined?(o.fall<0?-1:Math.min(route.length-2,o.fall)):(lv>=1&&r()<.18?2+Math.floor(r()*(route.length-3)):-1);let fell=0;
+  if(o.start){k(standPose(st0,s),200);k(standPose(st0,s,"squat"),260);k(standPose(st0,s),240);}
+  else{k(standPose(idle,s),200);walkKeys(k,idle,st0,s);k(standPose(st0,s),200,"io");}
   k(standPose([base[0]-24,SC.F],s,"reach"),300);
   route.forEach((m,i)=>{if(fell)return;
     if(m[0]==="dyno"){const prev=route[i-1],tgt=H(m[1]),p=on(prev);
@@ -787,9 +791,9 @@ function climbKeys(lv,rand){const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(w,i).p,idl
       const rr=Object.assign({},p,{hip:v2.add(v2.lerp(p.hip,q.hip,.5),v2.mul(p.n,2*s))});k(rr,260,"out");
       // settle: arms straighten, hips sag back out
       k(p,300,"io");k(p,140,"lin");
-      if(i===fallAt){fell=1;const f0=Object.assign({},p,{hip:v2.add(p.hip,[-2*s,4*s])});k(f0,200,"io");
+      if(fallAt>=0&&i>=fallAt){fell=1;const f0=Object.assign({},p,{hip:v2.add(p.hip,[-2*s,4*s])});k(f0,200,"io");
         const g=[p.hip[0]-6,SC.F];k(Object.assign(tuck(v2.add(p.hip,[-6*s,8*s]),s),{lh:v2.add(p.lh,[-8*s,6*s]),rh:v2.add(p.rh,[-4*s,4*s])}),180,"in");
-        k(standPose(g,s,"squat"),260,"in");k(standPose(g,s,"squat"),300);k(standPose(g,s,"shrug"),420,"io");k(standPose(g,s),300);walkKeys(k,g,idle,s);k(standPose(idle,s),220);return;}
+        k(standPose(g,s,"squat"),260,"in");k(standPose(g,s,"squat"),300);k(standPose(g,s,"shrug"),420,"io");k(standPose(g,s),300);const e=o.end==="start"?st0:idle;walkKeys(k,g,e,s);k(standPose(e,s),220);return;}
       const x=r();
       if(x<.22){const c=Object.assign({},p),hm=v2.lerp(p.hip,v2.add(p.hip,v2.mul(v2.norm(v2.sub(v2.lerp(p.lh,p.rh,.5),p.hip)),LEN.to*s)),.4);
         c[pv[0]!==m[0]?"rh":"lh"]=v2.add(hm,[-3*s,2*s]);c.hip=v2.add(p.hip,[0,2*s]);k(c,280,"io");k(Object.assign({},c,{hip:v2.add(c.hip,[0,-1])}),260,"lin");k(p,260,"io");}
@@ -875,6 +879,16 @@ function lvWallSvg(lv){const w=WALLS[lv],R=rnd(lv+3),f2=v=>v.toFixed(1),pts=a=>a
 function stageSvg(lv,gear){const col=gear&&gear.glow?GLOWC[gear.glow]:"";
   return `<svg class="scene" viewBox="${WALLS[lv].vb||"96 0 256 "+SC.H}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Your climber next to the ${WALLS[lv].name}. Tap to climb."${col?` style="--fc:${col}"`:""}>
     <g class="walls">${lvWallSvg(lv)}</g><g class="who">${figSvg(standPose([118,SC.F],SC.S),SC.S,gear)}</g></svg>`;}
+// replay the member's latest rated climb: its color, and whether they flashed, sent after attempts, or are still projecting
+function lastClimb(){const it=Object.entries(FB).filter(([id,f])=>f&&f.status&&byId(id)).sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""))[0];if(!it)return null;
+  const c=byId(it[0]),f=it[1],n=f.status==="flash"?1:Math.max(1,Math.min(30,f.tries||(f.status==="proj"?2:2)));
+  return{c,f,col:HEX[c.color],label:`${name(c)} · ${f.status==="flash"?"Flashed":f.status==="sent"?`Sent in ${n>=30?"30+":n} attempts`:`Projecting · ${n} attempt${n>1?"s":""}`}`,
+    falls:f.status==="flash"?0:f.status==="sent"?Math.min(2,n-1):Math.min(2,n),send:f.status!=="proj"};}
+function climbPlan(lv,last){const r=Math.random;if(!last)return climbKeys(lv,r);
+  const K=[];const route=mkRoute(WALLS[lv],r),hi=Math.max(2,route.length-2);
+  for(let a=0;a<last.falls;a++){const q=climbKeys(lv,r,{fall:Math.min(hi,2+Math.floor(r()*hi)),start:a>0,end:(a<last.falls-1||last.send)?"start":"idle"});K.push(...(a?q.slice(1):q));}
+  if(last.send){const q=climbKeys(lv,r,{fall:-1,start:last.falls>0});K.push(...(last.falls?q.slice(1):q));}
+  return K;}
 // play: idle bounce until tapped, then climb
 function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)return;const s=SC.S,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
   let keys=null,t0=0,raf=0;const base=standPose([118,SC.F],s);
@@ -887,7 +901,9 @@ function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)re
     let t=now-t0,i=0;while(i<keys.length-1&&t>keys[i+1].t){t-=keys[i+1].t;i++;}
     if(i>=keys.length-1){keys=null;root.classList.remove("climbing");raf=requestAnimationFrame(frame);return;}
     const b=keys[i+1];who.innerHTML=figSvg(lerpP(keys[i],b,EASE[b.e||"io"](Math.min(1,t/b.t))),s,gear);raf=requestAnimationFrame(frame);};
-  root.onclick=()=>{if(keys)return;keys=climbKeys(lv);keys[0].t=0;t0=performance.now();root.classList.add("climbing");};
+  root.onclick=()=>{if(keys)return;const last=lastClimb(),cap=root.querySelector(".replay");
+    if(last){root.style.setProperty("--rc",last.col);if(cap)cap.textContent=last.label;}
+    keys=climbPlan(lv,last);keys[0].t=0;t0=performance.now();root.classList.add("climbing");};
   raf=requestAnimationFrame(frame);}
 
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
@@ -1206,7 +1222,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
       <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
       ${tr.length?`<div class="trs"><p class="ql">Attempts it usually takes you to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em><small>${x.n} send${x.n>1?"s":""}</small></div>`).join("")}</div>`:""}</section>`:"";
   $("#root").innerHTML=`<main class="app mine">
-    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1} · ${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">Tap to climb</span></div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${gearGrid()}</div></section>
+    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1} · ${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">${(l=>l?`Tap to replay your last climb`:"Tap to climb")(lastClimb())}</span><span class="replay"></span></div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${gearGrid()}</div></section>
     <section class="card prog">
       <div class="stats s4"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Feedback given</span></div><div><b>${mych.length}</b><span>Changes made</span></div></div>
       <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div>
