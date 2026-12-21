@@ -12,10 +12,10 @@ export function mount(el,zone,opt={}){
   const cam=new THREE.PerspectiveCamera(55,w/h,0.1,200);
   sc.add(new THREE.HemisphereLight(0xffffff,0x330609,.55));sc.add(new THREE.AmbientLight(0xffffff,.5));  // ambient: faces seen edge-on never go black
   const key=new THREE.PointLight(0xffffff,2.4,0,0);cam.add(key);key.position.set(-1.5,2,0);sc.add(cam);
-  const box=new THREE.Box3();
+  const box=new THREE.Box3();const FOC={wall:[],seam:[]};
   // seams as real thickness (WebGL lines are always 1px): a solid core plus a soft additive glow, one instanced mesh each
   function tubes(p,col,r){const n=p.length/6;if(!n)return;const A=new THREE.Vector3(),B=new THREE.Vector3(),D=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0),Q=new THREE.Quaternion(),M=new THREE.Matrix4(),Sc=new THREE.Vector3();
-    for(const [rr,op,add] of [[r,1,false],[r*3.2,.22,true]]){const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(rr,rr,1,6,1,true),new THREE.MeshBasicMaterial({color:col,transparent:op<1,opacity:op,depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}),n);
+    for(const [rr,op,add] of [[r,1,false],[r*3.2,.22,true]]){const mt=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});mt.userData.op=op;FOC.seam.push(mt);const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(rr,rr,1,6,1,true),mt,n);
       for(let i=0;i<n;i++){A.fromArray(p,i*6);B.fromArray(p,i*6+3);D.subVectors(B,A);const L=D.length();Q.setFromUnitVectors(Y,D.normalize());Sc.set(1,L,1);M.compose(A.clone().add(B).multiplyScalar(.5),Q,Sc);im.setMatrixAt(i,M);}
       im.renderOrder=add?4:0;sc.add(im);}}
   // wall look: 1 gray panels (default), 2 blackout (near-black panels, white seams, red grid floor), 3 neon wire (black panels, red seams)
@@ -23,7 +23,7 @@ export function mount(el,zone,opt={}){
   const R=W.r[zone];const XF=new Set((W.x&&W.x[zone])||[]);const XV=new Set();XF.forEach(t=>{for(let k=0;k<3;k++)XV.add(W.i[t*3+k]);});const inZ=(a,t)=>(a>=R[0]&&a<=R[1])||(t!=null&&XF.has(t));
   for(const me of (opt.all?[false,true]:[true])){const g=geo(me?inZ:(a,t)=>!inZ(a,t));g.computeVertexNormals();
     const m=new THREE.MeshStandardMaterial({color:me?STY.wall:0x1c1d22,roughness:.9,metalness:0,flatShading:true,side:THREE.DoubleSide});
-    const mesh=new THREE.Mesh(g,m);sc.add(mesh);
+    const mesh=new THREE.Mesh(g,m);sc.add(mesh);if(me)FOC.wall.push(m);
     {const E=W.e,v=W.v,p=[];for(let k=0;k<E.length;k+=5){const a1=E[k+2],a2=E[k+3],ft=E[k+4];const xe=XV.has(E[k])&&XV.has(E[k+1]);const h1=inZ(a1)||xe,h2=a2==-9?h1:(inZ(a2)||xe);
         const cut=a2!=-9&&h1!=h2;const show=me?((h1||h2)&&(ft||cut)):(!h1&&!h2&&ft);if(!show)continue;
         for(const j of [E[k],E[k+1]])p.push(v[j*3],v[j*3+1],v[j*3+2]);}
@@ -52,7 +52,8 @@ export function mount(el,zone,opt={}){
   // holds: hand-marked from wall photos, drawn as flat digital shapes; tap one to light up its route
   const TEXZ={1:'w3d/tex/z1.json'};const HC={red:0xE0283C,orange:0xFF6A2B,yellow:0xFFD640,green:0x7ED957,seafoam:0x34C96A,blue:0x2F6BFF,purple:0x8E5CD9,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,gray:0x8D9099,vol:0x6B6E78};
   const HM=[];let picked=null;
-  const paint=()=>{for(const m of HM){if(m.userData.c==='vol')continue;const on=!picked||m.userData.c===picked;m.material.opacity=on?1:.13;m.userData.ol.material.opacity=on?1:.1;m.userData.ol.material.color.setHex(picked&&on?0xffffff:m.userData.oc);}};
+  const paint=()=>{for(const m of HM){if(m.userData.c==='vol')continue;const on=!picked||m.userData.c===picked;m.material.opacity=on?1:.06;m.userData.ol.material.opacity=on?1:.05;m.userData.ol.material.color.setHex(picked&&on?0xffffff:m.userData.oc);}
+    for(const w of FOC.wall)w.color.setHex(picked?0x26272c:STY.wall);for(const t of FOC.seam)t.opacity=t.userData.op*(picked?.3:1);if(opt.onFocus)opt.onFocus(!!picked);};
   if(TEXZ[zone]&&!opt.noholds)fetch(TEXZ[zone]).then(r=>r.json()).then(js=>{for(const h of js.holds){
     const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(h.p,3));hg.setIndex(h.i);const vol=h.c==='vol';
     const m=new THREE.Mesh(hg,new THREE.MeshBasicMaterial({color:HC[h.c]||0x888888,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:!vol,polygonOffset:true,polygonOffsetFactor:vol?-2:-6,polygonOffsetUnits:vol?-2:-6}));m.renderOrder=vol?1:2;
@@ -99,7 +100,7 @@ export function mount(el,zone,opt={}){
     let d=4;const th=Math.tan(cam.fov*Math.PI/360),tw=th*cam.aspect,M=new THREE.Matrix4();
     for(let it=0;it<4;it++){const P=ctr.clone().addScaledVector(n,d);M.lookAt(P,ctr,new THREE.Vector3(0,1,0));const inv=new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(M)).invert();
       let need=0;for(const q of pts){const v=q.clone().sub(P).applyMatrix4(inv);const z=-v.z;if(z<.2)continue;need=Math.max(need,Math.abs(v.x)/(z*tw),Math.abs(v.y)/(z*th));}
-      d=Math.max(2.5,Math.min(dist*2.2,d*need*1.25));}
+      d=Math.max(2.5,Math.min(dist*2.4,d*need*1.45));}
     flyTo(ctr.clone().addScaledVector(n,d),ctr);};
   // set viewing spots: each zone gets a few fixed positions; at each one you can only look around a little
   const GUARD=!opt.free&&opt.az==null&&!opt.fit;const VIEWS=[];let ISORB=false;

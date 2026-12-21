@@ -65,7 +65,7 @@ h2{font-size:22px;font-weight:800}
 .wallbox::-webkit-scrollbar{display:none}
 .w3d{position:relative;border-radius:6px;overflow:hidden;background:#050505;border:1px solid #1d1d21}.w3d canvas{display:block}
 .w3step{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:56px;font:600 28px/1 "Barlow Condensed",sans-serif;color:#F4F4F5;background:rgba(5,5,5,.6);border:1px solid #333;border-radius:6px;padding:0}.w3step.l{left:6px}.w3step.r{right:6px}.w3step:active{border-color:#FF2E3F;color:#FF2E3F}
-.w3views{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.w3views::-webkit-scrollbar{display:none}.w3views button{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.02em;color:#BDBDC2;background:rgba(5,5,5,.78);border:1px solid #333;border-radius:6px;padding:0 14px;min-height:46px;min-width:46px;font-size:14px;cursor:pointer;white-space:nowrap;flex:1 0 auto}.w3views button[aria-pressed="true"]{color:#050505;background:#FF2E3F;border-color:#FF2E3F}
+.w3views{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.w3views::-webkit-scrollbar{display:none}.w3views[hidden]{display:none}.w3views button{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.02em;color:#BDBDC2;background:rgba(5,5,5,.78);border:1px solid #333;border-radius:6px;padding:0 14px;min-height:46px;min-width:46px;font-size:14px;cursor:pointer;white-space:nowrap;flex:1 0 auto}.w3views button[aria-pressed="true"]{color:#050505;background:#FF2E3F;border-color:#FF2E3F}
 .w3chip{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:8px;font:600 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:#F4F4F5;background:rgba(5,5,5,.82);border:1px solid #FF2E3F;border-radius:6px;padding:8px 10px}.w3chip[hidden]{display:none}.w3chip i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px #777}.w3chip b{color:#888;font-size:16px;cursor:pointer;padding:0 2px}.w3chip .go{font:inherit;color:#050505;background:#FF2E3F;border:0;border-radius:4px;padding:5px 8px;cursor:pointer}
 .w3reset{position:absolute;right:8px;top:8px;font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:#F4F4F5;background:rgba(5,5,5,.7);border:1px solid #333;border-radius:6px;padding:5px 10px;font-size:15px;line-height:1}
 .strip{display:flex;gap:3px;width:max-content}
@@ -527,6 +527,38 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 .starters button{min-height:44px;font-size:15px}
 .where>.ql,#starters>.ql{font:700 13px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 #starters{display:flex;flex-direction:column;gap:8px}
+
+/* calm feedback sheet (Dec 21): list rows like a logbook, one accent only on what you picked */
+.sheet .app{gap:0}
+.sheet .q{gap:8px;padding:14px 0;border-top:1px solid #1d1d21}
+.sheet .q>.ql,.sheet .q>label,.sheet .ql{font:500 13px var(--f);text-transform:none;letter-spacing:0;color:var(--muted)}
+.sheet .opt{display:none}
+.sheet .choice{display:flex;gap:0;padding:3px;border-radius:8px;background:#0D0D0F;box-shadow:inset 0 0 0 1px #24242a}
+.sheet .choice button{flex:1;min-height:40px;border-radius:6px;background:transparent;box-shadow:none;font:600 15px var(--f);color:var(--muted)}
+.sheet .choice button[aria-pressed="true"]{background:var(--ink);color:#050505}
+.sheet .qrow{flex-direction:row;align-items:center;justify-content:space-between}
+.sheet .stars{gap:2px}.sheet .stars button{flex:none;min-height:40px;width:40px}
+.sheet .stars svg{width:26px;height:26px;fill:#1B1B20;stroke:#33333a}
+.sheet .stars button[aria-pressed="true"] svg{fill:var(--accent);stroke:var(--accent);filter:none}
+.sheet .tries{padding:6px 0 0}.sheet .tries .tl{font:500 13px var(--f);text-transform:none;letter-spacing:0;color:var(--muted)}
+.sheet .tries .step button{min-height:36px;width:40px}
+.sheet .chips{gap:6px}.sheet .chips button{min-height:36px;padding:6px 12px;border-radius:18px;font:500 14px var(--f);background:transparent;box-shadow:inset 0 0 0 1px #2a2a31;color:#C9C9CE}
+.sheet .chips.tags button.g[aria-pressed="true"]{background:var(--ink);color:#050505;box-shadow:none}
+.sheet .chips.tags button.b[aria-pressed="true"]{background:var(--accent);color:#050505;box-shadow:none}
+.sheet .fa{padding:0 0 12px;border:0;background:transparent;font-size:12px}.sheet .fa b{font-size:12px;padding:1px 5px}
+.sheet .more{border-top:1px solid #1d1d21}
+.sheet .more>summary{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;list-style:none;font:600 15px var(--f);color:var(--ink)}
+.sheet .more>summary::-webkit-details-marker{display:none}
+.sheet .more>summary small{flex:1;text-align:right;font:500 13px var(--f);color:var(--muted)}
+.sheet .more>summary .gchev{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;transition:transform .2s}
+.sheet .more[open]>summary .gchev{transform:rotate(180deg)}
+.sheet .more .q{border-top:0;padding-top:4px}
+.sheet .bar.inl .primary,.sheet .bar .primary.ghost{min-height:46px;font-size:17px}
+.sheet .crowd{font-size:13px}
+.sheet .asv{border:0!important;background:transparent!important;box-shadow:none!important;font:500 12px var(--f)!important;letter-spacing:0!important;text-transform:none!important;color:var(--muted)!important;padding:0!important}
+.sheet .shead .sw{width:28px!important;height:28px!important}
+.sheet .tries .step output{min-width:32px;text-align:center;font:600 16px var(--f)}
+
 </style>
 </head>
 <body>
@@ -673,12 +705,12 @@ let HIST=0,curZone=null,wallMode="digital",draft=null;
 window.addEventListener("hashchange",()=>{HIST++;render();});
 
 function mount3d(z){const el=$("#w3d");try{const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;}catch(e){return;}
-  import("./w3d/wall3d.js?v=1221d").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
+  import("./w3d/wall3d.js?v=1221e").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
     const vb=document.createElement("div");vb.className="w3views";vb.setAttribute("role","group");vb.setAttribute("aria-label","Viewing spot");const HM=HOLDMAP[z]||{};const closeInl=()=>{document.querySelectorAll(".sheet.inl").forEach(x=>x.remove());const l=$("#zlist");if(l)l.hidden=false;};
     const v=m.mount(el,z,{onPick:(c,n)=>{chip.hidden=!c;closeInl();if(!c)return;const i=HM[c],r=i!=null?climb(z,i):null;
       chip.innerHTML=`<i style="background:${r?HEX[r.color]:"#8D9099"}"></i><span>${r?`${r.color} · ${r.grade}`:`${c} · ${n} holds`}</span><b>×</b>`;
       chip.querySelector("b").onclick=()=>v.pick(null);
-      if(r&&$("#zlist"))sheet(r,{host:$("#zlist"),close:()=>v.pick(null)});},onView:i=>vb.querySelectorAll("button").forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);if(j===i)vb.scrollTo({left:b.offsetLeft-vb.clientWidth/2+b.offsetWidth/2,behavior:"smooth"});})});V3={z,pick:k=>v.pick(k)};if(v.views&&v.views.length>1){vb.innerHTML=v.views.map((n,j)=>`<button aria-pressed="${j===v.cur()}">${n}</button>`).join("");vb.querySelectorAll("button").forEach((b,j)=>b.onclick=()=>v.view(j));el.appendChild(vb);}el.appendChild(chip);el.classList.add("on");
+      if(r&&$("#zlist"))sheet(r,{host:$("#zlist"),close:()=>v.pick(null)});},onFocus:f=>{vb.hidden=f;},onView:i=>vb.querySelectorAll("button").forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);if(j===i)vb.scrollTo({left:b.offsetLeft-vb.clientWidth/2+b.offsetWidth/2,behavior:"smooth"});})});V3={z,pick:k=>v.pick(k)};if(v.views&&v.views.length>1){vb.innerHTML=v.views.map((n,j)=>`<button aria-pressed="${j===v.cur()}">${n}</button>`).join("");vb.querySelectorAll("button").forEach((b,j)=>b.onclick=()=>v.view(j));el.appendChild(vb);}el.appendChild(chip);el.classList.add("on");
     const b=document.createElement("button");b.className="w3reset";b.textContent="↺";b.title="Reset view";b.setAttribute("aria-label","Reset view");b.onclick=()=>v.reset();el.appendChild(b);
     const h=$("#w3dhint");if(h)h.textContent=matchMedia("(pointer:coarse)").matches?"Tap a spot to move · Drag to look around · Pinch to zoom":"Pick a spot to move · Drag to look around · Pinch to zoom";}).catch(()=>{});}
 function render(){const h=location.hash.slice(1)||"home";$("#root").innerHTML="";const old=$(".sheet");if(old)old.remove();$(".bar")&&$(".bar").remove();
@@ -1472,13 +1504,14 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
     ${faLine(c)}
     ${art?`<div class="art">${art}</div>`:""}
     ${(x=>x?`<div class="updbox"><b>Updated ${x.when}</b><span>${esc(x.what)}. ${x.n} climbers flagged it.</span></div>`:"")(changeOf(c.id))}
-    <div class="q"><span class="ql">Did you send it?</span>${pick("status",Q.status)}<div class="tries" id="tries" hidden><span class="tl">Attempts <span class="opt">optional</span></span><div class="step"><button id="tminus" aria-label="One less attempt">−</button><output id="tval" aria-live="polite"></output><button id="tplus" aria-label="One more attempt">+</button></div></div></div>
+    <div class="q"><span class="ql">Ascent</span>${pick("status",Q.status)}<div class="tries" id="tries" hidden><span class="tl">Attempts</span><div class="step"><button id="tminus" aria-label="One less attempt">−</button><output id="tval" aria-live="polite"></output><button id="tplus" aria-label="One more attempt">+</button></div></div></div>
     <div class="q"><span class="ql">Grade felt</span>${pick("felt",Q.felt)}
       <div class="crowd" id="crowd" ${draft.felt?"":"hidden"}><span class="cl">What others felt${(cr=>cr?` · ${cr.n} climbers <span class="ex">Example</span>`:"")(crowd(c.id))}</span>${crowdBar(crowd(c.id),1)}</div></div>
-    <div class="q"><span class="ql">How good was it?</span><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="${(draft.stars||0)>=n}">${star}</button>`).join("")}</div></div>
-    <div class="q"><span class="ql">Anything stand out? <span class="opt">optional</span></span><div class="chips tags">${Q.good.map(v=>`<button class="g" data-m="good" data-v="${esc(v)}" aria-pressed="${draft.good.includes(v)}">${v}</button>`).join("")}${Q.bad.map(v=>`<button class="b" data-m="bad" data-v="${esc(v)}" aria-pressed="${draft.bad.includes(v)}">${v}</button>`).join("")}</div><div class="flag" id="flag" hidden>Safety issue. Staff will check it today.</div><button class="nudge" id="nudge" hidden>Add your height so setters can read this in context →</button></div>
+    <div class="q qrow"><span class="ql">Quality</span><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="${(draft.stars||0)>=n}">${star}</button>`).join("")}</div></div>
+    <details class="more" id="more" ${draft.good.length||draft.bad.length||draft.note?"open":""}><summary><span>Add details</span><small>${(n=>n?`${n} added`:"Tags, note for setters")(draft.good.length+draft.bad.length+(draft.note?1:0))}</small><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="q"><span class="ql">Anything stand out?</span><div class="chips tags">${Q.good.map(v=>`<button class="g" data-m="good" data-v="${esc(v)}" aria-pressed="${draft.good.includes(v)}">${v}</button>`).join("")}${Q.bad.map(v=>`<button class="b" data-m="bad" data-v="${esc(v)}" aria-pressed="${draft.bad.includes(v)}">${v}</button>`).join("")}</div><div class="flag" id="flag" hidden>Safety issue. Staff will check it today.</div><button class="nudge" id="nudge" hidden>Add your height so setters can read this in context →</button></div>
     <div class="q where" id="where" hidden>${art?`<span class="ql">Where? <span class="opt">tap the move · optional</span></span><div class="art pinart" id="pinart">${art}</div>`:`<span class="ql">Which part? <span class="opt">optional</span></span>${multi("where",Q.where)}`}</div>
-    <div class="q">${draft.note?"":`<div id="starters"><span class="ql">Add a note? <span class="opt">optional</span></span><div class="chips starters">${NOTE_STARTS.map(t=>`<button data-t="${esc(t)}">${t==="" ?"Write my own":esc(t.replace(/___/g,"…"))}</button>`).join("")}</div></div>`}<div id="notebox" ${draft.note?"":"hidden"}><label class="ql" for="note">Note for the setters <span class="opt">optional</span></label><textarea id="note" maxlength="400" placeholder="Be specific and kind. Which move?">${esc(draft.note||"")}</textarea></div></div>
+    <div class="q">${draft.note?"":`<div id="starters"><span class="ql">Add a note? <span class="opt">optional</span></span><div class="chips starters">${NOTE_STARTS.map(t=>`<button data-t="${esc(t)}">${t==="" ?"Write my own":esc(t.replace(/___/g,"…"))}</button>`).join("")}</div></div>`}<div id="notebox" ${draft.note?"":"hidden"}><label class="ql" for="note">Note for the setters <span class="opt">optional</span></label><textarea id="note" maxlength="400" placeholder="Be specific and kind. Which move?">${esc(draft.note||"")}</textarea></div></div></details>
   </div>`;
   if(inl){inl.host.hidden=true;inl.host.after(el);}else document.body.appendChild(el);
   const bar=document.createElement("div");bar.className=inl?"bar inl":"bar";bar.innerHTML=`<div class="in"><button class="primary" id="send"></button></div>`;(inl?el.querySelector(".app"):document.body).appendChild(bar);
