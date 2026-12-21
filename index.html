@@ -368,6 +368,11 @@ details[open] .gchev{transform:rotate(180deg)}
 .gh i{font-style:normal;font-size:12px;color:var(--accent);font-weight:700}
 
 /* ===== Hub */
+.mebtn{margin-left:auto;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:right;color:var(--ink)}
+.mlv{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.mlv b{font:800 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.mlv small{font:700 10px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.mbar{display:block;width:84px;height:3px;background:#1C1D21}.mbar i{display:block;height:100%;background:var(--accent);box-shadow:0 0 8px rgba(255,46,63,.8)}
+.mebtn .me{margin-left:0;display:block}.strip2.one{grid-template-columns:1fr}
 .arow input{flex:1 1 auto!important;width:auto!important}.arow button{flex:none!important;width:auto!important;min-width:0;padding:0 18px}.pfold .gchev{margin-left:auto}.prof .ph .ql{margin:0;flex:1}
 .pfold .fbody{padding:12px;display:flex;flex-direction:column;gap:12px}.pfold .fbody>.list{padding:0}
 .ptabs{display:flex}.ptabs button{flex:1}.ptab{display:flex;flex-direction:column;gap:12px}
@@ -1032,7 +1037,7 @@ function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
   const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz);
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
-    <div class="top">${LOGO}<b>Ascent NHV</b><button class="me" id="me" aria-label="Your profile">${avatar()}</button></div>
+    <div class="top">${LOGO}<b>Ascent NHV</b><button class="mebtn" id="me" aria-label="Your profile, level ${p.li+1} ${p.name}"><span class="mlv"><b>${p.name}</b><span class="mbar"><i style="width:${Math.round(p.pct*100)}%"></i></span><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span><span class="me">${avatar()}</span></button></div>
     <button class="rate" id="rate"><span class="rplus">+</span><span><b>Rate a climb</b><small>${pilotOn()?`Zone ${pz} · 3 taps`:"Just climbed? 3 taps."}</small></span></button>
     ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
       <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
@@ -1040,10 +1045,9 @@ function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
       <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(c.color)} ${esc(c.grade||"")}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(gradeLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div></section>`
     :`<section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
       ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>Need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>`}
-    <div class="strip2">
+    <div class="strip2 one">
       <button class="sc ${ok?"done":""}" id="chal"><span class="ic">${ok?`<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>`:`<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`}</span>
         <span class="sm"><small>${ok?"Challenge done":"Today"}</small><b>${esc(ch.title)}</b><span class="dots">${Array.from({length:ch.goal},(_,i)=>`<i class="${i<ch.have?"on":""}"></i>`).join("")}</span></span></button>
-      <div class="sl">${hexBadge("#FF2E3F",1,p.li+1)}<span><b>${p.name}</b><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span></div>
     </div>
     <h3 class="gh"><span>Zones</span><em>${pilotOn()?"More open after the pilot":"Tap a zone"}</em><i>8</i></h3>
     <div class="gmap">${gmapSvg()}</div>
