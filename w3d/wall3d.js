@@ -19,7 +19,7 @@ export function mount(el,zone,opt={}){
       for(let i=0;i<n;i++){A.fromArray(p,i*6);B.fromArray(p,i*6+3);D.subVectors(B,A);const L=D.length();Q.setFromUnitVectors(Y,D.normalize());Sc.set(1,L,1);M.compose(A.clone().add(B).multiplyScalar(.5),Q,Sc);im.setMatrixAt(i,M);}
       im.renderOrder=add?4:0;sc.add(im);}}
   // wall look: 1 gray panels (default), 2 blackout (near-black panels, white seams, red grid floor), 3 neon wire (black panels, red seams)
-  const STY={1:{wall:0x44464f,edge:0xF4F4F5,eo:.8,dot:0x16171b,floor:0x0f1013},2:{wall:0x141418,edge:0xF4F4F5,eo:.95,dot:0x3b1217,floor:0x050505,grid:.22,tube:.009},3:{wall:0x0b0b0e,edge:0xFF2E3F,eo:1,dot:0x2a2a31,floor:0x050505,grid:.14,tube:.012}}[(typeof location!=='undefined'&&new URLSearchParams(location.search).get('w3s'))||opt.style||2]||{};
+  const STY={1:{wall:0x44464f,edge:0xF4F4F5,eo:.8,dot:0x16171b,floor:0x0f1013},2:{wall:0x44464f,edge:0xF4F4F5,eo:.95,dot:0x16171b,floor:0x050505,grid:.22,tube:.009},3:{wall:0x0b0b0e,edge:0xFF2E3F,eo:1,dot:0x2a2a31,floor:0x050505,grid:.14,tube:.012}}[(typeof location!=='undefined'&&new URLSearchParams(location.search).get('w3s'))||opt.style||2]||{};
   const R=W.r[zone];const XF=new Set((W.x&&W.x[zone])||[]);const XV=new Set();XF.forEach(t=>{for(let k=0;k<3;k++)XV.add(W.i[t*3+k]);});const inZ=(a,t)=>(a>=R[0]&&a<=R[1])||(t!=null&&XF.has(t));
   for(const me of (opt.all?[false,true]:[true])){const g=geo(me?inZ:(a,t)=>!inZ(a,t));g.computeVertexNormals();
     const m=new THREE.MeshStandardMaterial({color:me?STY.wall:0x1c1d22,roughness:.9,metalness:0,flatShading:true,side:THREE.DoubleSide});
