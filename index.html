@@ -1144,7 +1144,7 @@ function figSvg(P,s,gear){const n=P.n||[1,0],to=LEN.to*s,hm=v2.lerp(P.lh,P.rh,.5
   if(g.back==="pad")out+=G("pad",[30,38],mid,ang);
   // thin dark outline under each part (legs, torso, arms, drawn in that order) so crossing limbs stay readable
   const ol=(...q)=>`<path class="ol" style="stroke-width:${(7.6*s).toFixed(2)}" d="M${q.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")}"/>`;
-  out+=ol(P.hip,kl,lf)+pl(P.hip,kl,lf)+ol(P.hip,kr,rf)+pl(P.hip,kr,rf)+ol(P.hip,sh)+pl(P.hip,sh)+ol(lh,el,sh,er,rh)+pl(lh,el,sh,er,rh);
+  out+=ol(P.hip,kl,lf)+pl(P.hip,kl,lf)+ol(P.hip,kr,rf)+pl(P.hip,kr,rf)+ol(P.hip,sh)+pl(P.hip,sh)+ol(sh,el,lh)+pl(sh,el,lh)+ol(sh,er,rh)+pl(sh,er,rh);
   if(g.feet)out+=G("shoesB",[16,72],lf)+G("shoesF",[44,72],rf);
   if(g.legs==="knee")out+=G("knee",[39,57],kr);
   if(g.back==="bag")out+=G("bag",[30,38],mid,ang);
@@ -1189,54 +1189,155 @@ function stageSvg(lv,gear){const col=gear&&gear.glow?GLOWC[gear.glow]:"";
 // ===== Face-on view: the camera looks at the rock face from behind the climber
 const FCX=232;
 function frontW(lv){return 74+lv*16;}
-function frontRoute(lv,r){const w=WALLS[lv],top=w.sy+2,F=SC.F,R=[],cp=()=>({h:h.map(p=>[...p]),f:f.map(p=>[...p])});
-  let h=[[FCX-6,F-37],[FCX+5,F-35]],f=[[FCX-7,F],[FCX+7,F]];R.push(cp());
-  while(true){const lo=h[0][1]>h[1][1]?0:1,hi=1-lo,st=11+r()*5;if(h[hi][1]-st<top+6)break;
-    const side=lo===0?-1:1,sf=lo===0?1:0,ff=1-sf;
-    // 1. feet first: high-step the support foot (opposite the reaching hand) up under the body
-    const want=Math.max(h[0][1],h[1][1])+26+r()*3;if(f[sf][1]>want+2){f[sf]=[FCX+(sf?1:-1)*(3+r()*4),Math.min(F,want)];R.push(cp());}
-    // 2. stand up on it and reach, flagging the other leg out for balance
-    h[lo]=[FCX+side*(3+r()*10)+(r()-.5)*6,h[hi][1]-st];R.push(Object.assign(cp(),{flag:side,sf,ff}));
-    // 3. bring the flagged foot back onto a hold
-    f[ff]=[FCX+side*(5+r()*5),Math.min(F,f[sf][1]+3+r()*6)];R.push(cp());}
-  return R;}
-function frontHip(h,f,s){const hm=v2.lerp(h[0],h[1],.5),fm=v2.lerp(f[0],f[1],.5),leg=(LEN.th+LEN.sh)*s*.96,arm=(LEN.ua+LEN.fa)*s*.96,to=LEN.to*s;
-  let hip=[(hm[0]+fm[0])/2,fm[1]-leg*.8];
-  for(let i=0;i<20;i++){const up=v2.norm(v2.sub(hm,hip)),sh=v2.add(hip,v2.mul(up,to));h.forEach(p=>{const d=v2.sub(p,sh),L=v2.len(d);if(L>arm)hip=v2.add(hip,v2.mul(v2.norm(d),(L-arm)*.6));});
-    f.forEach(p=>{const d=v2.sub(hip,p),L=v2.len(d);if(L>leg)hip=v2.add(p,v2.mul(v2.norm(d),leg));});}
+// height of the rock's top edge at x (the same dome the drawing uses)
+function frontTop(lv,x){const c=Math.max(-1,Math.min(1,(x-FCX)/(frontW(lv)/2)));return SC.F-(SC.F-WALLS[lv].sy)*Math.pow(Math.sqrt(1-c*c),.35);}
+// Each level has its own signature sequence. The route is a list of moves (o = kind of move) plus the holds to draw.
+//  1 Warm-up rock: a smooth ladder.  2 The block: a deadpoint to a crimp.  3 Leaning boulder: a cross-through, then a heel hook.
+//  4 The highball: a dyno to the lip with a feet-cut swing.  5 The cave: sit start, feet cut, campus, double clutch to the lip, heel hook over.
+function frontRoute(lv,r){const F=SC.F,cx=FCX,R=[],holds=[],j=a=>(r()-.5)*a,lip=x=>{const p=[x,frontTop(lv,x)+1];p.lip=1;return p;};
+  let h,f;
+  const hold=(p,k)=>{if(p[1]<F-1&&!p.lip)holds.push({p,k:k||"jug"});return p;};
+  const start=(x0,hs,fs,sit)=>{R.x0=x0;h=hs.map(p=>hold(p));f=fs.map(p=>hold(p,"foot"));R.push({o:"start",h:[...h],f:[...f],sit});};
+  const foot=(i,p)=>{f[i]=hold(p,"foot");R.push({o:"feet",i,p});};
+  // feet follow the hands. Before a reach to height y the foot opposite the reaching hand high-steps (pre). The other leg trails during the reach and steps up after (post).
+  const fx=(i,xc)=>xc+(i?1:-1)*(5.5+r()*3);
+  const pre=(y,xc,hi)=>{const i=1-hi;if(f[i][1]>y+33)foot(i,[fx(i,xc),Math.min(F,y+29+r()*3)]);};
+  const post=(y,xc,hi)=>{if(f[hi][1]>y+33)foot(hi,[fx(hi,xc),Math.min(F,y+31+r()*3)]);};
+  const feet=(y,xc)=>{(f[0][1]>=f[1][1]?[0,1]:[1,0]).forEach(i=>{if(f[i][1]>y+33)foot(i,[fx(i,xc),Math.min(F,y+29+r()*3+i)]);});};
+  // one full move: high-step, reach, bring the trailing foot up
+  const go=(o,i,p,x,xc)=>{xc=xc===undefined?cx:xc;pre(p[1],xc,i);mv(o,i,p,x);post(p[1],xc,i);};
+  const mv=(o,i,p,x)=>{h[i]=hold(p,x&&x.k);R.push(Object.assign({o,i,p},x));};
+  const std=()=>start(cx,[[cx-8,117+j(2)],[cx+8,115+j(2)]],[[cx-7,F],[cx+7,F]]);
+  R.mx=cx;R.dir=1;
+  if(lv===0){std();
+    go("reach",0,[cx-9+j(3),104+j(2)]);go("reach",1,[cx+9+j(3),96+j(2)]);
+    go("reach",0,lip(cx-7));mv("reach",1,lip(cx+7));}
+  else if(lv===1){std();
+    go("reach",0,[cx-10+j(2),102+j(2)]);go("reach",1,[cx+10+j(2),93+j(2)],{flag:1});
+    feet(82,cx);mv("dead",0,[cx-6+j(2),78+j(1.5)],{k:"crimp"});
+    feet(70,cx);mv("reach",1,lip(cx+7));mv("reach",0,lip(cx-7));R.q=.88;}
+  else if(lv===2){const x0=cx-28;start(x0,[[x0-7,117+j(2)],[x0+6,115+j(2)]],[[x0-7,F],[x0+7,F]]);
+    go("reach",1,[x0+10+j(2),101+j(2)],0,x0+4);
+    go("cross",0,[x0+23+j(2),93+j(1.5)],0,x0+16);
+    go("reach",1,[x0+36+j(2),84+j(1.5)],0,x0+28);
+    R.push({o:"heel",i:1,p:hold([x0+47,81],"jug")});f=[null,f[1]];
+    mv("reach",0,lip(cx-2),{hang:1});mv("reach",1,lip(cx+12),{hang:1});R.mx=cx+5;R.dir=-1;}
+  else if(lv===3){std();
+    go("reach",0,[cx-9+j(2),103+j(2)],{q:1});go("reach",1,[cx+9+j(2),91+j(2)],{q:1});
+    go("reach",0,[cx-9+j(2),79+j(1.5)],{q:1});go("reach",1,[cx+8+j(2),68+j(1.5)],{q:1});
+    foot(0,[cx-8,97]);foot(1,[cx+8,95]);
+    R.push({o:"dyno",p:[lip(cx-7),lip(cx+7)]});
+    const ly=frontTop(lv,cx)+1;R.push({o:"on",p:[hold([cx-6,ly+35],"foot"),hold([cx+7,ly+33],"foot")]});R.slow=1;R.q=.78;}
+  else{start(cx,[[cx-7,128+j(1.5)],[cx+6,126+j(1.5)]],[[cx-10,147],[cx+9,145]],1);
+    mv("reach",1,[cx+10+j(2),113+j(1.5)]);foot(0,[cx-8,139]);
+    mv("reach",0,[cx-9+j(2),104+j(1.5)]);
+    R.push({o:"cut",d:1});
+    mv("campus",1,[cx+9+j(2),94+j(1.5)]);mv("campus",0,[cx-8+j(2),84+j(1.5)]);mv("campus",1,[cx+9+j(2),75+j(1.5)]);mv("campus",0,[cx-7+j(2),67+j(1.5)]);
+    R.push({o:"clutch",p:[lip(cx-7),lip(cx+7)]});R.heel=1;R.q=.9;}
+  R.holds=holds;return R;}
+// where the hips sit for a set of hand and foot contacts (a foot can be null = hanging free). g = wanted spot, moved only as far as the limbs need.
+function frontHip(h,f,s,g,st){const Fe=f.filter(Boolean),hm=v2.lerp(h[0],h[1],.5),leg=(LEN.th+LEN.sh)*s*.96,arm=(LEN.ua+LEN.fa)*s*.96,to=LEN.to*s;
+  const fm=Fe.length?v2.lerp(Fe[0],Fe[Fe.length-1],.5):null;
+  // default: hang on straight arms from the higher hand with the knees bent, the way climbers rest
+  let hip=g?[...g]:fm?[(hm[0]+fm[0])/2,Math.min(fm[1]-leg*.5,Math.min(h[0][1],h[1][1])+arm*.9+to)]:[hm[0],hm[1]+arm*.9+to];
+  for(let i=0;i<24;i++){let up=v2.norm(v2.sub(hm,hip));if(st)up=v2.norm(v2.lerp(up,[0,-1],.75));const sh=v2.add(hip,v2.mul(up,to));
+    h.forEach(p=>{const d=v2.sub(p,sh),L=v2.len(d);if(L>arm)hip=v2.add(hip,v2.mul(v2.norm(d),(L-arm)*.6));});
+    Fe.forEach(p=>{const d=v2.sub(hip,p),L=v2.len(d);if(L>leg)hip=v2.add(p,v2.mul(v2.norm(d),leg));});}
   return hip;}
-function frontKeys(lv,r,o){const w=WALLS[lv],s=SC.S,K=[],idle=[118,SC.F],pace=.85+r()*.35,route=o.route,st0=[FCX,SC.F];
-  const k=(pose,t,e)=>K.push(Object.assign({t:Math.round((t||420)*pace*(.88+r()*.24)),e:e||"io",fv:1},pose));
-  const pose=m=>({lh:m.h[0],rh:m.h[1],lf:m.f[0],rf:m.f[1],hip:frontHip(m.h,m.f,s)});
+function frontKeys(lv,r,o){const s=SC.S,F=SC.F,K=[],idle=[118,F],pace=.9+r()*.2,route=o.route,st0=[route.x0,F];
+  let sp=1;const k=(pose,t,e)=>K.push(Object.assign({t:Math.round((t||420)*sp*pace*(.93+r()*.14)),e:e||"io",fv:1},pose));
+  const leg=(LEN.th+LEN.sh)*s,arm=(LEN.ua+LEN.fa)*s,to=LEN.to*s,T=x=>frontTop(lv,x);
+  let h,f,hip;
+  // pose from the current contacts. x.sw swings free legs sideways (radians).
+  const P=(g,x)=>{x=Object.assign({st:1},x);const hp=frontHip(h,f,s,g,x.st),a=x.sw||0,q={lh:h[0],rh:h[1],hip:hp,n:[0,1]};
+    q.lf=f[0]||[hp[0]-2+Math.sin(a)*leg*.97,hp[1]+Math.cos(a)*leg*.97];q.rf=f[1]||[hp[0]+2+Math.sin(a*1.15)*leg*.94,hp[1]+Math.cos(a*1.15)*leg*.94];
+    hip=hp;const c=Object.assign(q,x);delete c.sw;return c;};
+  // hanging from the hands: the whole body swings like a pendulum, a = how far (radians at the feet)
+  const hang=a=>{const hm=v2.lerp(h[0],h[1],.5),L=arm*.9+to,b=(a||0)*.5;return[hm[0]+Math.sin(b)*L,hm[1]+Math.cos(b)*L];};
+  // swing free legs from angle a0 through the bottom to a1, fast at the bottom and slow at the ends like a pendulum
+  const swing=(a0,a1,t)=>{const m=(a0+a1)/2;k(P(hang(m),{st:0,sw:m}),t*.5,"in");k(P(hang(a1),{st:0,sw:a1}),t*.5,"out");};
   if(o.start){k(standPose(st0,s),200);k(standPose(st0,s,"squat"),260);k(standPose(st0,s),240);}
   else{k(standPose(idle,s),200);walkKeys(k,idle,st0,s);k(standPose(st0,s),200);}
-  k(Object.assign(standPose(st0,s,"reach"),{fv:1}),280);
-  const fallAt=o.fall===undefined?-1:o.fall;
-  for(let i=0;i<route.length;i++){const m=route[i],p=pose(m),pv=i?route[i-1]:null;
-    const handMv=pv&&(pv.h[0][1]!==m.h[0][1]||pv.h[1][1]!==m.h[1][1]);
-    if(handMv&&m.flag){const sup=m.f[m.sf],fk=m.ff?"rf":"lf",sk=m.sf?"rf":"lf",fl=hp=>v2.add(hp,[m.flag*15*s,9*s]);
-      // stand up: hips rise over the support foot, the other leg swings out as a flag
-      const q={lh:pv.h[0],rh:pv.h[1],hip:frontHip(pv.h,[sup,sup],s)};q.hip=v2.add(v2.lerp(q.hip,[sup[0],q.hip[1]],.5),[0,-2]);q[sk]=sup;q[fk]=fl(q.hip);k(q,320,"io");
-      // reach with the free hand while the flag holds the balance
-      const rr={lh:m.h[0],rh:m.h[1],hip:frontHip(m.h,[sup,sup],s)};rr[sk]=sup;rr[fk]=fl(rr.hip);k(rr,260,"out");
-      // settle: arms straighten, hips sink a little
-      const st2=Object.assign({},rr,{hip:v2.add(rr.hip,[0,1.5])});st2[fk]=fl(st2.hip);k(st2,260,"io");k(Object.assign({},st2),120,"lin");p.hip=st2.hip;Object.assign(p,{lf:st2.lf,rf:st2.rf});
-      if(fallAt>=0&&i>=fallAt){const g=[p.hip[0]+(r()-.5)*10,SC.F];k(Object.assign(tuck(v2.add(p.hip,[0,8*s]),s),{lh:v2.add(p.lh,[0,8*s]),rh:v2.add(p.rh,[0,8*s])}),180,"in");
-        k(standPose(g,s,"squat"),260,"in");k(standPose(g,s,"squat"),300);k(standPose(g,s,"shrug"),420);k(standPose(g,s),300);const e=o.end==="start"?st0:idle;walkKeys(k,g,e,s);k(standPose(e,s),220);return K;}
-      continue;}
-    if(handMv){const q=pose(pv),hold=pv.h[0][1]===m.h[0][1]?pv.h[0]:pv.h[1];q.hip=v2.add(v2.lerp(q.hip,[hold[0],q.hip[1]],.45),[0,-3*s]);k(q,280,"io");
-      k(Object.assign({},p,{hip:v2.lerp(p.hip,q.hip,.5)}),250,"out");k(p,300,"io");
-      if(fallAt>=0&&i>=fallAt){const g=[p.hip[0]+(r()-.5)*10,SC.F];k(Object.assign(tuck(v2.add(p.hip,[0,8*s]),s),{lh:v2.add(p.lh,[0,8*s]),rh:v2.add(p.rh,[0,8*s])}),180,"in");
-        k(standPose(g,s,"squat"),260,"in");k(standPose(g,s,"squat"),300);k(standPose(g,s,"shrug"),420);k(standPose(g,s),300);const e=o.end==="start"?st0:idle;walkKeys(k,g,e,s);k(standPose(e,s),220);return K;}
-      if(r()<.2){const c=Object.assign({},p),fr=pv.h[0][1]===m.h[0][1]?"rh":"lh";c[fr]=v2.add(c.hip,[fr==="lh"?-3:3,-2]);k(c,280);k(Object.assign({},c),240,"lin");k(p,260);}}
-    else k(p,i?300:380,"io");}
-  // top out over the edge, stand on top, celebrate, hop off the side
-  const top=w.sy,tp=[FCX,top],last=K[K.length-1];
-  k({lh:[FCX-6,top+1],rh:[FCX+6,top+1],lf:last.lf,rf:last.rf,hip:[FCX,top+14]},420);
-  k({lh:[FCX-8,top],rh:[FCX+8,top],lf:[FCX-6,top+3],rf:[FCX+5,top-1],hip:[FCX,top-6]},460);
-  k(standPose(tp,s),360);const cel=["pump","point","wave"][Math.floor(r()*3)];k(standPose(tp,s,cel),300,"out");k(standPose(tp,s,cel),420);
-  const land=[FCX+frontW(lv)/2+16,SC.F],flips=w.flip&&r()<.7?1:0;k(standPose(tp,s,"squat"),220);
-  if(flips)for(let f=1;f<=4;f++){const t=f/4,c=[tp[0]+(land[0]-tp[0])*t,tp[1]+(land[1]-tp[1])*t*t-Math.sin(Math.PI*t)*22];k(Object.assign(tuck(c,s),{rot:360*t}),110,"lin");}
+  // longer climbs move at a quicker tempo so the whole thing stays watchable
+  sp=route.q||1;
+  const fallAt=o.fall===undefined?-1:o.fall,HAND={reach:1,dead:1,cross:1,campus:1,dyno:1,clutch:1};
+  for(let i=0;i<route.length;i++){const m=route[i];
+    if(m.o==="start"){h=[...m.h];f=[...m.f];
+      // sit start: squat down under the roof and pull on. Otherwise chalk up and reach for the start holds.
+      if(m.sit){k(standPose(st0,s,"squat"),260);k(P([st0[0],F-7]),340);k(P([st0[0],F-7]),160,"lin");}
+      else{k(standPose(st0,s,"reach"),260);k(P(),300);}}
+    else if(m.o==="feet"){f[m.i]=m.p;P();
+      // a high step lifts the hips with it, so the leg never ends up level with the hips
+      k(hip[1]>m.p[1]-leg*.5?P([hip[0],m.p[1]-leg*.5]):P(),200);}
+    else if(m.o==="reach"){const still=h[1-m.i],q=m.q?.82:1;
+      if(m.hang){h[m.i]=m.p;k(P([hip[0],hip[1]-2]),300,"out");k(P([hip[0],hip[1]+1]),140);}
+      else{
+        // shift the weight over the holding hand, stand up into the reach, settle
+        k(P([hip[0]+(still[0]-hip[0])*.4,hip[1]-2]),190*q);
+        h[m.i]=m.p;
+        // stand tall on the foot opposite the reaching hand. A foot left too low comes off and trails until it steps up.
+        const su=1-m.i,g=[(m.p[0]+f[su][0])/2,f[su][1]-leg*.92],keep=f[m.i],tr=m.flag||v2.len(v2.sub(keep,g))>leg*.95;
+        if(tr)f[m.i]=null;
+        // flag: the free leg swings out to the side to hold the balance
+        k(P(g,m.flag?{sw:(m.i?1:-1)*.9}:{}),(m.flag?280:230)*q,"out");
+        if(m.flag)k(P([hip[0],hip[1]+1],{sw:(m.i?1:-1)*.8}),260);
+        k(P(tr?[hip[0],hip[1]+1.5]:null),170*q);f[m.i]=keep;if(m.flag)k(P(),240);}}
+    else if(m.o==="dead"){const pf=1-m.i,keep=f[pf];
+      // deadpoint: sink on straight arms, drive up fast, latch the crimp at the top of the rise, then sag onto it as a foot pops
+      k(P([hip[0],hip[1]+5]),320);k(P([hip[0],hip[1]+.6]),110,"lin");
+      h[m.i]=m.p;k(P([hip[0]+(m.p[0]-hip[0])*.3,hip[1]-13]),200,"out");
+      f[pf]=null;k(P([hip[0],hip[1]+2.5],{sw:(pf?1:-1)*.7}),190,"out");k(P([hip[0],hip[1]+.5],{sw:(pf?1:-1)*.25}),200);
+      f[pf]=keep;k(P(),260);}
+    else if(m.o==="cross"){const d=Math.sign(m.p[0]-h[1-m.i][0])||1;
+      // cross-through: hips turn (both knees point the way of travel, the back knee drops) and the hand crosses over the other arm
+      k(P([hip[0]+d*3,hip[1]-1],{wk:d}),240);
+      h[m.i]=m.p;k(P([hip[0]+d*4,hip[1]-3],{wk:d}),300,"out");k(P([hip[0],hip[1]+1.5],{wk:d}),170);k(P([hip[0],hip[1]],{wk:d}),150,"lin");}
+    else if(m.o==="heel"){const sd=m.i?1:-1;
+      // heel hook: one foot comes up beside the hands, the other leg hangs as a flag
+      f[m.i]=m.p;f[1-m.i]=null;k(P([hip[0]+sd*3,hip[1]-2],{sw:-sd*.3}),340);k(P([hip[0],hip[1]+1],{sw:-sd*.45}),180);}
+    else if(m.o==="cut"){const d=m.d||1;
+      // feet cut: both feet come off and the legs swing out and back
+      f=[null,null];k(P(hang(.8*d),{st:0,sw:.8*d}),260,"out");swing(.8*d,-.55*d,360);swing(-.55*d,.25*d,300);}
+    else if(m.o==="campus"){const a=(m.i?1:-1)*.38;
+      // campus: hands only, legs swing against each pull
+      k(P([hip[0],hip[1]-3.5],{sw:-a*.6}),150);h[m.i]=m.p;k(P(hang(a),{st:0,sw:a}),200,"out");k(P(hang(0),{st:0,sw:a*.3}),120);}
+    else if(m.o==="dyno"){const fm=v2.lerp(f[0],f[1],.5),ext=[fm[0],fm[1]-leg*.97];
+      // dyno: sink low, bounce once, then explode. Both hands and both feet leave the rock.
+      k(P([fm[0],fm[1]-5]),340);k(P([fm[0],fm[1]-9.5]),190);k(P([fm[0],fm[1]-4]),230);k(P([fm[0],fm[1]-4]),90,"lin");
+      k({lh:[ext[0]-3,ext[1]-to-arm*.93],rh:[ext[0]+3,ext[1]-to-arm*.93],lf:f[0],rf:f[1],hip:ext,n:[0,1],air:1},150,"in");
+      h=[...m.p];f=[null,null];const hg=hang(0);
+      // latch the lip at the top of the flight, then drop onto straight arms as the legs swing
+      k(P([hg[0],hg[1]-3.5],{air:1}),300,"out");
+      k(P(hang(.95),{st:0,sw:.95}),240,"out");swing(.95,-.7,400);swing(-.7,.4,340);swing(.4,-.15,260);k(P(hang(0),{st:0,sw:0}),180);}
+    else if(m.o==="clutch"){
+      // double clutch: pull, let go with both hands at once, catch the lip, ride out the swing
+      k(P([hip[0],hip[1]-4.5],{sw:-.35}),210);k(P([hip[0],hip[1]-4.5],{sw:-.35}),70,"lin");
+      h=[...m.p];const hg=hang(0);k(P([hg[0],hg[1]-3.5],{air:1,sw:.15}),270,"out");
+      k(P(hang(.9),{st:0,sw:.9}),240,"out");swing(.9,-.6,380);swing(-.6,.3,320);}
+    else if(m.o==="on"){f=[...m.p];k(P([hip[0],hip[1]]),300);k(P([hip[0],hip[1]]),120,"lin");}
+    if(HAND[m.o]&&fallAt>=0&&i>=fallAt){const p=K[K.length-1],g=[p.hip[0]+(r()-.5)*10,F];
+      k(Object.assign(tuck(v2.add(p.hip,[0,8*s]),s),{lh:v2.add(p.lh,[0,8*s]),rh:v2.add(p.rh,[0,8*s])}),180,"in");
+      k(standPose(g,s,"squat"),200+(F-p.hip[1])*1.6,"in");k(standPose(g,s,"squat"),300);k(standPose(g,s,"shrug"),420);k(standPose(g,s),300);
+      sp=1;const e=o.end==="start"?st0:idle;walkKeys(k,g,e,s);k(standPose(e,s),220);return K;}}
+  // top out with a mantle: pull up, press out on straight arms, high-step one foot onto the lip, rock over it and stand
+  const mx=route.mx,d=route.dir,top=T(mx),tm=route.slow?1.4:1,fi=d>0?1:0,ly=x=>T(x)+1;let fo=12;
+  if(route.heel){fo=15.5;
+    // the cave: hook a heel out wide on the lip, pull until that leg is straight along the lip, then rock over the heel
+    f=[null,null];f[fi]=[mx+d*fo,T(mx+d*fo)+1];k(P([mx+d*3,top+15],{sw:-d*.4}),360);k(P([hip[0],hip[1]],{sw:-d*.15}),170,"lin");
+    k(P([mx+d*1,top+8],{sw:-d*.1}),300);k(P([mx-d*3,top+1.3],{st:1}),340);k(P([hip[0],hip[1]],{st:1}),100,"lin");}
+  else{
+    if(Math.abs(hip[0]-mx)>2||f.some(p=>!p)){f=[null,null];k(P(hang(0)),280);}
+    f=[null,null];k(P([mx,top+12.5],{st:1}),320*tm);
+    k(P([mx,top+1.5],{st:1}),340*tm);if(route.slow)k(P([mx,top+1.5],{st:1}),200,"lin");
+    h=[[mx-5,ly(mx-5)],[mx+5,ly(mx+5)]];f[fi]=[mx+d*fo,T(mx+d*fo)+.3];k(P([mx+d,top-.5],{st:1}),320*tm);k(P([hip[0],hip[1]],{st:1}),90*tm,"lin");}
+  const sq={hip:[mx+d*(fo/2+1.5),top-9.5],st:1,n:[0,1]},ft=[[mx+d*(fo-11.5),T(mx+d*(fo-11.5))+.3],f[fi]],hd=[[mx+d*.5,top-7],[mx+d*(fo+3),top-15]];
+  sq.lf=ft[d>0?0:1];sq.rf=ft[d>0?1:0];sq.lh=hd[d>0?0:1];sq.rh=hd[d>0?1:0];k(sq,360*tm);
+  const tp=[mx+d*(fo-7),T(mx+d*(fo-7))+.6];k(standPose(tp,s),360*tm);
+  // a highball top-out is careful: arms out, find the balance, then celebrate
+  if(route.slow){const wb=x=>{const p=standPose(tp,s,"shrug");p.hip=v2.add(p.hip,[x,0]);return p;};k(wb(-1.8),280);k(wb(1.6),320);k(wb(0),240);}
+  sp=1;const cel=route.slow||route.heel?"pump":["pump","point","wave"][Math.floor(r()*3)];k(standPose(tp,s,cel),300,"out");k(standPose(tp,s,cel),420);
+  const w=WALLS[lv],land=[FCX+frontW(lv)/2+16,F],flips=w.flip&&r()<.7?1:0;k(standPose(tp,s,"squat"),220);
+  if(flips)for(let q=1;q<=4;q++){const t=q/4,c=[tp[0]+(land[0]-tp[0])*t,tp[1]+(land[1]-tp[1])*t*t-Math.sin(Math.PI*t)*22];k(Object.assign(tuck(c,s),{rot:360*t}),110,"lin");}
   else{const mid=v2.lerp(tp,land,.5);mid[1]=tp[1]-18;k(tuck(mid,s),300,"out");}
   k(standPose(land,s,"squat"),220,"in");k(standPose(land,s),260);walkKeys(k,land,idle,s);k(standPose(idle,s),220);
   return K;}
@@ -1247,11 +1348,14 @@ function frontSvg(lv,route){const w=WALLS[lv],R=rnd(lv+11),f2=v=>v.toFixed(1),W=
   let sp="";for(let i=0;i<80;i++)sp+=`<circle cx="${f2(FCX-W/2+R()*W)}" cy="${f2(top+R()*(F-top))}" r="${f2(.3+R()*.9)}" class="${R()<.25?"lich":"grain"}"/>`;
   let cr="";for(let c=0;c<3;c++){let p=[FCX-W/3+R()*W*.66,top+4],d=`M${f2(p[0])} ${f2(p[1])}`;for(let i=0;i<6;i++){p=[p[0]+R()*8-4,p[1]+6+R()*10];if(p[1]>146)break;d+=` L${f2(p[0])} ${f2(p[1])}`;}cr+=`<path d="${d}"/>`;}
   let tk="";for(let i=0;i<10;i++)tk+=`<ellipse class="chalk" opacity=".5" cx="${f2(FCX-W/2+8+R()*(W-16))}" cy="${f2(top+8+R()*(F-top-14))}" rx="2.4" ry="1.1"/>`;
-  const used=new Set();(route||[]).forEach(m=>[...m.h,...m.f].forEach(p=>{if(p[1]<F-1)used.add(p.map(f2).join(","));}));
-  const hs=[...used].map(q=>{const[x,y]=q.split(",");return `<ellipse class="rh" cx="${x}" cy="${(+y+1.2).toFixed(1)}" rx="3" ry="1.8"/>`;}).join("");
+  // the cave: the dark underside of the roof, with its lip, where the climb starts
+  const cave=lv===4?`<path d="M${FCX-44} 150 C${FCX-42} 112 ${FCX-20} 99 ${FCX} 99 C${FCX+20} 99 ${FCX+42} 112 ${FCX+44} 150Z" fill="#060607" opacity=".82"/><path d="M${FCX-44} 150 C${FCX-42} 112 ${FCX-20} 99 ${FCX} 99 C${FCX+20} 99 ${FCX+42} 112 ${FCX+44} 150" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1"/>`:"";
+  // holds on the route, in the replayed climb's color or else the level's color: jugs, a thin crimp edge, small footholds
+  const hs=((route&&route.holds)||[]).map(q=>{const x=f2(q.p[0]),y=f2(q.p[1]+1.2),c=`style="fill:var(--rc,${w.hc})"`;
+    return q.k==="crimp"?`<rect class="rh" ${c} x="${f2(q.p[0]-2.6)}" y="${f2(q.p[1]+.4)}" width="5.2" height="1.3" rx=".5"/>`:q.k==="foot"?`<ellipse class="rh" ${c} opacity=".7" cx="${x}" cy="${y}" rx="2" ry="1.2"/>`:`<ellipse class="rh" ${c} cx="${x}" cy="${y}" rx="3" ry="1.8"/>`;}).join("");
   return `<defs><radialGradient id="g${id}" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#46474d"/><stop offset=".6" stop-color="#2a2b30"/><stop offset="1" stop-color="#16171a"/></radialGradient><clipPath id="c${id}"><polygon points="${pts}"/></clipPath></defs>
     <path class="hill" d="M0 150 Q60 126 120 136 T230 128 T340 134 T420 140 V150Z"/>
-    <polygon points="${pts}" fill="url(#g${id})"/><g clip-path="url(#c${id})"><g class="strata">${st.replace(/<path/g,'<path fill="none"')}</g>${sp}<g class="crk">${cr}</g>${tk}${hs}</g>
+    <polygon points="${pts}" fill="url(#g${id})"/><g clip-path="url(#c${id})"><g class="strata">${st.replace(/<path/g,'<path fill="none"')}</g>${sp}<g class="crk">${cr}</g>${tk}${cave}${hs}</g>
     <rect class="gnd" x="0" y="150" width="420" height="40"/>
     <rect class="cp" x="${f2(FCX-40)}" y="144" width="38" height="6" rx="1"/><rect class="cp b" x="${f2(FCX+2)}" y="144.5" width="38" height="5.5" rx="1"/>`;}
 // replay the member's latest rated climb: its color, and whether they flashed, sent after attempts, or are still projecting
@@ -1295,12 +1399,11 @@ function climbGrid(z,pl){const mine=pl.filter(c=>FB[c.id]).length;
   return `<div class="pzp"><span>${mine?`You've rated <b>${mine} of ${pl.length}</b>`:`Rate your first climb in Zone ${z}`}</span><div class="pbar"><i style="width:${Math.round(mine/Math.max(1,pl.length)*100)}%"></i></div></div>
       <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(c.color)} ${esc(c.grade||"")}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(gradeLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div>`;}
 function homePage(){const p=progress();
-  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]);
+  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]),fz=Object.keys(ROUTES).map(Number).filter(z=>isOpen(z)&&!STRIPPED[z]&&ROUTES[z].length&&resetDate(z)).sort((a,b)=>resetDate(b)-resetDate(a))[0],fl=fz?ROUTES[fz].filter((_,i)=>!FB[`z${fz}-${i}`]).length:0;
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
     <div class="top">${LOGO}<b>Ascent NHV</b><button class="mebtn" id="me" aria-label="Your profile, level ${p.li+1} ${p.name}"><span class="mlv"><b>${p.name}</b><span class="mbar"><i style="width:${Math.round(p.pct*100)}%"></i></span><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span><span class="me">${avatar()}</span></button></div>
-    ${nx?`<button class="rate" id="rate" aria-label="Rate your next climb: ${esc(nx.color)} ${esc(gradeLabel(nx))}"><span class="rplus rsw" style="--sw:${HEX[nx.color]}"></span><span><b>Rate next climb</b><small>Zone ${pz} · ${esc(nx.color)} ${esc(gradeLabel(nx))}</small></span></button>`
-      :`<button class="rate" id="rate"><span class="rplus">${pilotOn()?"✓":"+"}</span><span><b>${pilotOn()?"All rated":"Rate a climb"}</b><small>${pilotOn()?`Zone ${pz} · ${pl.length} of ${pl.length} done`:"Just climbed? 3 taps."}</small></span></button>`}
+    ${fz?`<button class="rate" id="rate" aria-label="Climb the freshest zone: Zone ${fz}"><span class="rplus">${fz}</span><span><b>Freshest zone</b><small>Zone ${fz}${resetDate(fz)?` · Reset ${resetDate(fz).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}${fl?` · ${fl} to rate`:" · All rated"}</small></span></button>`:""}
     ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
       <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
       ${climbGrid(pz,pl)}</section>`
@@ -1314,7 +1417,7 @@ function homePage(){const p=progress();
   const tk=$("#tick");if(tk){let ti=0;const showT=()=>{const x=CHANGES[ti%CHANGES.length],c=byId(x.id);tk.dataset.id=c.id;tk.innerHTML=`<span class="tl">Fixed from feedback</span><span class="tt"><span class="sw" style="background:${HEX[c.color]}"></span>${esc(name(c))} · ${esc(x.what)}</span><small>${x.when}</small>`;tk.classList.remove("in");void tk.offsetWidth;tk.classList.add("in");};
     showT();clearInterval(window.TICK);window.TICK=setInterval(()=>{if(!document.body.contains(tk))return clearInterval(window.TICK);ti++;showT();},4500);
     tk.onclick=()=>go(`p-${tk.dataset.id}`);}
-  $("#rate").onclick=nx?()=>go(`p-${nx.id}`):pilotOn()?()=>go(`zone-${pz}`):pickZone;
+  {const rb=$("#rate");if(rb)rb.onclick=()=>go(`zone-${fz}`);}
   $("#me").onclick=()=>go("mine");
   document.querySelectorAll(".pzb").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
   document.querySelectorAll(".frow,.gz,.pzc").forEach(b=>{b.onclick=()=>isOpen(b.dataset.z)?go(`zone-${b.dataset.z}`):note(`Zone ${b.dataset.z} opens after the pilot`);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick();}};});}
