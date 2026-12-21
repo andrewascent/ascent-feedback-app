@@ -368,6 +368,22 @@ details[open] .gchev{transform:rotate(180deg)}
 .gh i{font-style:normal;font-size:12px;color:var(--accent);font-weight:700}
 
 /* ===== Hub */
+.pz{display:flex;flex-direction:column;gap:8px}
+.pzc{position:relative;display:block;width:100%;height:150px;padding:0;border:0;border-radius:6px;overflow:hidden;background:#050505;box-shadow:0 0 0 1px var(--accent),0 0 24px -8px rgba(255,46,63,.7);text-align:left}
+.pzc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
+.pzc::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,5,5,.92) 0,rgba(5,5,5,.55) 55%,rgba(5,5,5,0))}
+.pzm{position:absolute;left:14px;bottom:12px;z-index:1;display:flex;flex-direction:column;gap:2px}.pzm b{font:800 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.pzm small{font:500 13px "JetBrains Mono",monospace;color:var(--muted)}
+.pzc .chev{position:absolute;right:12px;bottom:14px;z-index:1;width:22px;height:22px;stroke:var(--accent)}
+.pzp{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}.pzp b{color:var(--ink)}
+.pzr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pzb{display:flex;align-items:center;gap:7px;min-height:44px;padding:6px 9px;border:0;border-radius:4px;background:var(--surface);box-shadow:0 0 0 1px var(--line);font:700 13px "JetBrains Mono",monospace;color:var(--ink);text-align:left}
+.pzb .sw{width:14px;height:14px;flex:none}.pzb svg{width:15px;height:15px;margin-left:auto;fill:none;stroke:var(--accent);stroke-width:3}
+.pzb.on{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--line))}
+.gz.later{cursor:default}.gz.later polygon{fill:transparent;stroke:#5A5B63;stroke-dasharray:12 9}.gz.later rect{fill:#3A3B42}.gz.later text{fill:#8A8B92}
+.gz.later:hover polygon,.gz.later:active polygon{fill:rgba(255,255,255,.04)}
+.hnote{position:fixed;left:50%;bottom:96px;transform:translate(-50%,12px);opacity:0;z-index:60;padding:10px 14px;border-radius:4px;background:#1A1B20;box-shadow:0 0 0 1px var(--line);font:700 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);transition:.2s;pointer-events:none}
+.hnote.in{opacity:1;transform:translate(-50%,0)}
 .rate{display:flex;align-items:center;gap:16px;width:100%;min-height:84px;padding:14px 18px;border:0;border-radius:6px;background:var(--accent);color:#050505;text-align:left;box-shadow:0 0 0 1px var(--accent),0 0 30px -6px rgba(255,46,63,.8)}
 .rate .rplus{width:52px;height:52px;border-radius:4px;background:#050505;color:var(--accent);display:grid;place-items:center;font:800 40px/1 "Barlow Condensed",sans-serif;flex:none}
 .rate b{display:block;font:800 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em}
@@ -401,6 +417,7 @@ details[open] .gchev{transform:rotate(180deg)}
 .gleg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;margin:-6px 0 0;font:700 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .gleg .k{width:12px;height:12px;display:inline-block;margin-left:8px;box-shadow:inset 0 0 0 2px #FF2E3F;background:rgba(255,46,63,.08)}.gleg .k:first-child{margin-left:0}
 .gleg .k.fresh{background:#FF2E3F}.gleg .k.reset{box-shadow:none;border:2px dashed #8A8B92;background:none}
+.gleg .k.later{box-shadow:none;border:2px dashed #8A8B92;background:none;margin-left:14px}
 .stats.s4{grid-template-columns:repeat(4,1fr);gap:6px}.stats.s4 div{padding:10px 4px;border-radius:4px}.stats.s4 b{font:800 28px/1 "Barlow Condensed",sans-serif}.stats.s4 span{display:block;margin-top:4px;font-size:10px;line-height:1.2;letter-spacing:.04em;text-transform:uppercase}
 .mych{display:flex;flex-direction:column;gap:6px}
 .chg{display:flex;flex-direction:row;align-items:center;gap:12px;width:100%;min-height:56px;border:0;border-radius:6px;background:var(--surface);box-shadow:inset 3px 0 0 var(--accent),0 0 0 1px var(--line);padding:8px 12px;text-align:left}
@@ -612,6 +629,8 @@ function levelCard(p,big){return `<div class="lvl ${big?"big":""}"><span class="
 // ===== Daily challenge: one per day, picked from the date
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function challenge(){const h=hash(TODAY),walls=Object.keys(PHOTO_WALLS).map(Number);
+  if(pilotOn()){const z=PILOT[h%PILOT.length];if(h%2===0){const r=climb(z,(h>>>3)%ROUTES[z].length);return{kind:"one",z,id:r.id,title:`Rate ${r.color} ${gradeLabel(r)} in Zone ${z}`,goal:1,have:FB[r.id]&&FB[r.id].at===TODAY?1:0};}
+    return{kind:"zone",z,title:`Rate 3 climbs in Zone ${z}`,goal:3,have:Math.min(3,ROUTES[z].filter((_,i)=>(FB[`z${z}-${i}`]||{}).at===TODAY).length)};}
   if(h%2===0){const z=walls[h%walls.length],rs=photoRoutes(z),r=rs[(h>>>3)%rs.length].c;
     return{kind:"one",z,id:r.id,title:`Find ${name(r)} in Zone ${z}`,goal:1,have:FB[r.id]&&FB[r.id].at===TODAY?1:0};}
   const z=[...walls,...NEW_ZONES][(h>>>4)%(walls.length+NEW_ZONES.length)];
@@ -1002,37 +1021,43 @@ function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)re
     const wl=root.querySelector(".walls");if(wl)wl.innerHTML=view==="front"?frontSvg(lv,keys.route):lvWallSvg(lv);};
   raf=requestAnimationFrame(frame);}
 
+const gradeLabel=c=>(c.grade||"Not graded").replace(/v/g,"V");
+// Pilot: only these zones are open to testers. Empty the list to open every zone again.
+const PILOT=[1];const pilotOn=()=>PILOT.length>0,isOpen=z=>!pilotOn()||PILOT.includes(+z);
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
+  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz);
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
     <div class="top">${LOGO}<b>Ascent NHV</b><button class="me" id="me" aria-label="Your profile">${avatar()}</button></div>
-    <button class="rate" id="rate"><span class="rplus">+</span><span><b>Rate a climb</b><small>Just climbed? 3 taps.</small></span></button>
-    <section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
-      ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>
+    <button class="rate" id="rate"><span class="rplus">+</span><span><b>Rate a climb</b><small>${pilotOn()?`Zone ${pz} · 3 taps`:"Just climbed? 3 taps."}</small></span></button>
+    ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
+      <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
+      <div class="pzp"><span>${mine?`You've rated <b>${mine} of ${pl.length}</b>`:`Rate your first climb in Zone ${pz}`}</span><div class="pbar"><i style="width:${Math.round(mine/Math.max(1,pl.length)*100)}%"></i></div></div>
+      <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(c.color)} ${esc(c.grade||"")}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(gradeLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div></section>`
+    :`<section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
+      ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>Need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>`}
     <div class="strip2">
       <button class="sc ${ok?"done":""}" id="chal"><span class="ic">${ok?`<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>`:`<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`}</span>
         <span class="sm"><small>${ok?"Challenge done":"Today"}</small><b>${esc(ch.title)}</b><span class="dots">${Array.from({length:ch.goal},(_,i)=>`<i class="${i<ch.have?"on":""}"></i>`).join("")}</span></span></button>
-      <button class="sl" id="lvl">${hexBadge("#FF2E3F",1,p.li+1)}<span><b>${p.name}</b><small>${p.next?`${p.need} to go`:"Top level"}</small></span></button>
+      <button class="sl" id="lvl">${hexBadge("#FF2E3F",1,p.li+1)}<span><b>${p.name}</b><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span></button>
     </div>
-    <h3 class="gh"><span>Zones</span><em>Tap a zone</em><i>8</i></h3>
+    <h3 class="gh"><span>Zones</span><em>${pilotOn()?"More open after the pilot":"Tap a zone"}</em><i>8</i></h3>
     <div class="gmap">${gmapSvg()}</div>
-    <p class="gleg"><span class="k fresh"></span>New set<span class="k set"></span>Set<span class="k reset"></span>Being reset</p>
-    <button class="tick" id="tick" aria-live="polite"></button>
+    <p class="gleg">${pilotOn()?`<span class="k fresh"></span>Open now<span class="k later"></span>Coming soon`:`<span class="k fresh"></span>New set<span class="k set"></span>Set<span class="k reset"></span>Being reset`}</p>
+    ${pilotOn()?"":`<button class="tick" id="tick" aria-live="polite"></button>`}
   </main>`;
-  let ti=0;const tk=$("#tick"),showT=()=>{const x=CHANGES[ti%CHANGES.length],c=byId(x.id);tk.dataset.id=c.id;tk.innerHTML=`<span class="tl">Fixed from feedback</span><span class="tt"><span class="sw" style="background:${HEX[c.color]}"></span>${esc(name(c))} · ${esc(x.what)}</span><small>${x.when}</small>`;tk.classList.remove("in");void tk.offsetWidth;tk.classList.add("in");};
-  showT();clearInterval(window.TICK);window.TICK=setInterval(()=>{if(!document.body.contains(tk))return clearInterval(window.TICK);ti++;showT();},4500);
-  tk.onclick=()=>go(`p-${tk.dataset.id}`);
-  $("#rate").onclick=pickZone;
+  const tk=$("#tick");if(tk){let ti=0;const showT=()=>{const x=CHANGES[ti%CHANGES.length],c=byId(x.id);tk.dataset.id=c.id;tk.innerHTML=`<span class="tl">Fixed from feedback</span><span class="tt"><span class="sw" style="background:${HEX[c.color]}"></span>${esc(name(c))} · ${esc(x.what)}</span><small>${x.when}</small>`;tk.classList.remove("in");void tk.offsetWidth;tk.classList.add("in");};
+    showT();clearInterval(window.TICK);window.TICK=setInterval(()=>{if(!document.body.contains(tk))return clearInterval(window.TICK);ti++;showT();},4500);
+    tk.onclick=()=>go(`p-${tk.dataset.id}`);}
+  $("#rate").onclick=pilotOn()?()=>go(`zone-${pz}`):pickZone;
   $("#lvl").onclick=$("#me").onclick=()=>go("mine");
   $("#chal").onclick=()=>go(ch.kind==="one"?`p-${ch.id}`:`zone-${ch.z}`);
-  document.querySelectorAll(".frow,.gz").forEach(b=>{b.onclick=()=>go(`zone-${b.dataset.z}`);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick();}};});}
-function pickZone(){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Pick a zone");
-  el.innerHTML=`<div class="pin"><h2>Which zone?</h2><div class="pgrid">${Object.keys(ROUTES).map(z=>`<button data-z="${z}" ${STRIPPED[z]?"disabled":""}>${z}${STRIPPED[z]?"<small>Resetting</small>":""}</button>`).join("")}</div><button class="ghost" id="pcl">Cancel</button></div>`;
-  document.body.appendChild(el);el.onclick=e=>{if(e.target===el)el.remove();};el.querySelector("#pcl").onclick=()=>el.remove();
-  el.querySelectorAll(".pgrid button").forEach(b=>b.onclick=()=>{el.remove();go(`zone-${b.dataset.z}`);});}
+  document.querySelectorAll(".pzb").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
+  document.querySelectorAll(".frow,.gz,.pzc").forEach(b=>{b.onclick=()=>isOpen(b.dataset.z)?go(`zone-${b.dataset.z}`):note(`Zone ${b.dataset.z} opens after the pilot`);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick();}};});}
+function note(t){let n=$(".hnote");if(!n){n=document.createElement("div");n.className="hnote";n.setAttribute("role","status");document.body.appendChild(n);}n.textContent=t;n.classList.remove("in");void n.offsetWidth;n.classList.add("in");clearTimeout(window.NT);window.NT=setTimeout(()=>n.classList.remove("in"),2200);}
 function gmapSvg(){return `<svg viewBox="0 0 1060 510" role="group" aria-label="Gym map, top down">${ROCKS.map(r=>`<polygon class="rock" points="${r}"/>`).join("")}
   ${Object.entries(ZONES).map(([z,g])=>{const pts=g.p.split(" ").map(p=>p.split(",").map(Number)),cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length,st=zoneStatus(z),n=needCount(z);
-    return `<g class="gz ${st.k}" data-z="${z}" tabindex="0" role="button" aria-label="Zone ${z}, ${st.t}${n?`, ${n} need ratings`:""}"><polygon points="${g.p}"/><rect x="${cx-38}" y="${cy-38}" width="76" height="76"/><text x="${cx}" y="${cy+3}">${z}</text></g>`;}).join("")}</svg>`;}
+    const op=isOpen(z);return `<g class="gz ${op?(pilotOn()?"fresh":st.k):"later"}" data-z="${z}" tabindex="0" role="button" aria-label="Zone ${z}, ${op?st.t:"opens after the pilot"}${op&&n?`, ${n} need ratings`:""}"><polygon points="${g.p}"/><rect x="${cx-38}" y="${cy-38}" width="76" height="76"/><text x="${cx}" y="${cy+3}">${z}</text></g>`;}).join("")}</svg>`;}
 function mapSvg(){return `<svg viewBox="0 0 1060 510">${ROCKS.map(r=>`<polygon class="rock" points="${r}"/>`).join("")}
   ${Object.entries(ZONES).map(([z,g])=>{const pts=g.p.split(" ").map(p=>p.split(",").map(Number)),cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
     return `<g class="zn ${NEW_ZONES.includes(+z)?"new":""}" data-z="${z}" style="--zc:${ZC[z]};--zt:${ZT[z]}"><polygon points="${g.p}"/><circle cx="${cx}" cy="${cy}" r="40"/><text x="${cx}" y="${cy+2}">${z}</text></g>`;}).join("")}</svg>`;}
