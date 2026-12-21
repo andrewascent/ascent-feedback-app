@@ -95,9 +95,9 @@ export function mount(el,zone,opt={}){
       d=Math.max(2.5,Math.min(dist*2.2,d*need*1.25));}
     flyTo(ctr.clone().addScaledVector(n,d),ctr);};
   // set viewing spots: each zone gets a few fixed positions; at each one you can only look around a little
-  const GUARD=!opt.free&&opt.az==null&&!opt.fit;const VIEWS=[];
+  const GUARD=!opt.free&&opt.az==null&&!opt.fit;const VIEWS=[];let ISORB=false;
   {const ORB=opt.orb||{2:[['Front',0,1],['Corner 1',1.05,.8],['Tip',1.5,.85],['Corner 2',2.1,1],['Back',2.9,1]],5:[['Left',1.0],['Front',0],['Right',-1.0]]}[zone];
-    if(ORB){const ctr=box.getCenter(new THREE.Vector3());ctr.y=Math.min(ctr.y,2.3);const crn=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])crn.push(new THREE.Vector3(x,y,z));
+    if(ORB){ISORB=true;const ctr=box.getCenter(new THREE.Vector3());ctr.y=Math.min(ctr.y,2.3);const crn=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])crn.push(new THREE.Vector3(x,y,z));
       const th=Math.tan(cam.fov*Math.PI/360),M=new THREE.Matrix4();
       for(const [nm,a,k] of ORB){const o=home.clone().sub(tgt);o.y=0;o.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),a);
         // stand on the mats at eye height and back off until the whole outcrop fits (like the wall photos)
@@ -107,9 +107,9 @@ export function mount(el,zone,opt={}){
         d*=k||1;const P=ctr.clone().addScaledVector(o,d);P.y=1.7;VIEWS.push({n:nm,p:P,t:ctr.clone()});}}
     else{let u0=1e9,u1=-1e9;for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z]){const u=new THREE.Vector3(x,0,z).sub(tgt).dot(HR);u0=Math.min(u0,u);u1=Math.max(u1,u);}
       const w=u1-u0,c=(u0+u1)/2,sh=u=>HR.clone().multiplyScalar(u);
-      if(w>7){VIEWS.push({n:'Left',p:home.clone().add(sh(c-w/4)),t:tgt.clone().add(sh(c-w/4))});VIEWS.push({n:'Center',p:home.clone(),t:tgt.clone()});VIEWS.push({n:'Right',p:home.clone().add(sh(c+w/4)),t:tgt.clone().add(sh(c+w/4))});}
+      if(w>7){VIEWS.push({n:'Left',p:home.clone().add(sh(c-w/4)),t:tgt.clone().add(sh(c-w/4))});const cc=zone==1?c:0;VIEWS.push({n:'Center',p:home.clone().add(sh(cc)),t:tgt.clone().add(sh(cc))});VIEWS.push({n:'Right',p:home.clone().add(sh(c+w/4)),t:tgt.clone().add(sh(c+w/4))});}
       else VIEWS.push({n:'Center',p:home.clone(),t:tgt.clone()});}}
-  let cur=Math.max(0,VIEWS.findIndex(v=>v.p.distanceTo(home)<1e-3));const ORBZ=VIEWS.length&&VIEWS[0].t.distanceTo(tgt)>1e-3;
+  const ORBZ=VIEWS.length&&ISORB;let cur=Math.max(0,VIEWS.findIndex(v=>v.n==='Center'));if(!ORBZ&&VIEWS[cur]&&VIEWS[cur].n==='Center'){home.copy(VIEWS[cur].p);tgt.copy(VIEWS[cur].t);cam.position.copy(home);ctl.target.copy(tgt);}
   function unlim(){if(!GUARD)return;ctl.minAzimuthAngle=-Infinity;ctl.maxAzimuthAngle=Infinity;ctl.minDistance=0.5;ctl.maxDistance=200;}
   function lim(P,T){if(!GUARD)return;const o=P.clone().sub(T),th=Math.atan2(o.x,o.z),d=o.length();ctl.minAzimuthAngle=th-0.4;ctl.maxAzimuthAngle=th+0.4;ctl.minDistance=Math.max(1.5,d*0.5);ctl.maxDistance=d*1.3;}
   const goView=i=>{if(i<0||i>=VIEWS.length)return;cur=i;if(picked){picked=null;paint();if(opt.onPick)opt.onPick(null,0);}flyTo(VIEWS[i].p,VIEWS[i].t);if(opt.onView)opt.onView(i);};
