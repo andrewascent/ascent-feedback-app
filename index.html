@@ -368,6 +368,13 @@ details[open] .gchev{transform:rotate(180deg)}
 .gh i{font-style:normal;font-size:12px;color:var(--accent);font-weight:700}
 
 /* ===== Hub */
+.arow input{flex:1 1 auto!important;width:auto!important}.arow button{flex:none!important;width:auto!important;min-width:0;padding:0 18px}.pfold .gchev{margin-left:auto}.prof .ph .ql{margin:0;flex:1}
+.pfold .fbody{padding:12px;display:flex;flex-direction:column;gap:12px}.pfold .fbody>.list{padding:0}
+.ptabs{display:flex}.ptabs button{flex:1}.ptab{display:flex;flex-direction:column;gap:12px}
+.acctf{display:flex;flex-direction:column;gap:14px}.arow{display:flex;gap:8px}.arow input{flex:1;min-width:0;min-height:48px;border:0;border-radius:6px;background:#0A0A0C;color:var(--ink);box-shadow:0 0 0 1px var(--line);padding:10px 12px;font:600 16px Inter,sans-serif}
+.aval{margin:2px 0;font-size:16px;color:var(--ink)}.amut{font-size:13px;color:var(--muted)}.amsg{margin:0;font:700 12px "JetBrains Mono",monospace;text-transform:uppercase;color:var(--accent)}.amsg:empty{display:none}
+.prof{padding-top:14px;border-top:1px solid var(--line)}.sout{width:100%}
+.empty p{margin:0 0 10px;color:var(--muted)}
 .pz{display:flex;flex-direction:column;gap:8px}
 .pzc{position:relative;display:block;width:100%;height:150px;padding:0;border:0;border-radius:6px;overflow:hidden;background:#050505;box-shadow:0 0 0 1px var(--accent),0 0 24px -8px rgba(255,46,63,.7);text-align:left}
 .pzc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
@@ -1306,8 +1313,8 @@ const UGR=GSCALE;
 const hText=p=>p.hIn?(p.unit==="cm"?`${Math.round(p.hIn*2.54)} cm`:`${Math.floor(p.hIn/12)}′${p.hIn%12}″`):"";
 function profCard(){const u=PROF.unit||"ft",h=PROF.hIn||0;
   const opt=(v,l,cur)=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`;
-  return `<section class="card prof" id="prof"><div class="ph"><h2>About you</h2><span class="ex">Optional</span></div>
-    <p class="how">Never shown with your name.</p>
+  return `<section class="prof" id="prof"><div class="ph"><span class="ql">Climber details</span><span class="ex">Optional</span></div>
+    <p class="how">Helps setters. Never shown with your name.</p>
     <div class="pf"><span class="ql">Height</span><div class="hrow">
       <div class="seg" role="group" aria-label="Units"><button data-u="ft" aria-pressed="${u==="ft"}">ft/in</button><button data-u="cm" aria-pressed="${u==="cm"}">cm</button></div>
       ${u==="ft"?`<select id="hft" aria-label="Feet">${opt("","ft",h?Math.floor(h/12):"")}${[4,5,6,7].map(f=>opt(f,f+" ft",h?Math.floor(h/12):"")).join("")}</select><select id="hin" aria-label="Inches">${opt("","in",h?h%12:"")}${Array.from({length:12},(_,i)=>opt(i,i+" in",h?h%12:"")).join("")}</select>`
@@ -1315,7 +1322,7 @@ function profCard(){const u=PROF.unit||"ft",h=PROF.hIn||0;
     <div class="pf"><label class="ql" for="ape">Ape index</label><select id="ape">${opt("","Not sure",PROF.ape??"")}${APE.map(([v,l])=>opt(v,l,PROF.ape??"")).join("")}</select></div>
     <div class="pf"><label class="ql" for="ugr">Usual grade</label><select id="ugr">${opt("","Skip",PROF.grade||"")}${UGR.map(g=>opt(g,g,PROF.grade||"")).join("")}</select></div>
     <div class="psaved" id="psaved" aria-live="polite">${PROF.hIn||PROF.ape!=null||PROF.grade?"Saved":""}</div></section>`;}
-function wireProf(){const sv=()=>{saveProf();const e=$("#psaved");if(e)e.textContent="Saved";};
+function wireProf(){if(!$("#prof"))return;const sv=()=>{saveProf();const e=$("#psaved");if(e)e.textContent="Saved";};
   document.querySelectorAll("#prof .seg button").forEach(b=>b.onclick=()=>{PROF.unit=b.dataset.u;saveProf();const y=scrollY;minePage();scrollTo(0,y);});
   const ft=$("#hft"),inn=$("#hin"),cm=$("#hcm");
   if(ft)ft.onchange=inn.onchange=()=>{if(ft.value===""){delete PROF.hIn;}else PROF.hIn=(+ft.value)*12+(+inn.value||0);sv();};
@@ -1323,6 +1330,23 @@ function wireProf(){const sv=()=>{saveProf();const e=$("#psaved");if(e)e.textCon
   $("#ape").onchange=e=>{if(e.target.value==="")delete PROF.ape;else PROF.ape=+e.target.value;sv();};
   $("#ugr").onchange=e=>{if(e.target.value==="")delete PROF.grade;else PROF.grade=e.target.value;sv();};}
 
+// Profile layouts (Dec 21 trial): a = stats on top + folders, b = tabs, c = everything folded
+const PLAYOUT=()=>{try{return localStorage.getItem("ascent-playout")||"a";}catch(e){return "a";}};const PTAB={t:"climbs"};
+function acctBody(){const nm=(LIVE&&SES&&SES.name)||PROF.name||"",em=LIVE&&SES?SES.email||"":"";
+  return `<div class="acctf"><div class="pf"><label class="ql" for="anm">Name</label><div class="arow"><input id="anm" value="${esc(nm)}" autocomplete="name" placeholder="Your name"><button class="ghost" id="anms">Save</button></div></div>
+    ${LIVE&&SES?`<div class="pf"><span class="ql">Email</span><p class="aval">${esc(em)}</p><small class="amut">To change your email, ask a staff member.</small></div>
+    <div class="pf"><label class="ql" for="apw2">New password</label><div class="arow"><input id="apw2" type="password" autocomplete="new-password" minlength="6" placeholder="6+ characters"><button class="ghost" id="apws">Save</button></div></div>`:`<p class="amut">Demo mode. Sign in on the live app to see your email and password.</p>`}
+    <p class="amsg" id="amsg" aria-live="polite"></p></div>
+    ${profCard()}
+    ${LIVE&&SES?`<button class="ghost sout" id="sout">Sign out</button>`:""}`;}
+function wireAcct(){const msg=t=>{const e=$("#amsg");if(e)e.textContent=t;};
+  const ns=$("#anms");if(ns)ns.onclick=async()=>{const v=$("#anm").value.trim().slice(0,60);if(!v)return msg("Name can't be empty.");PROF.name=v;saveProf();
+    if(LIVE&&SES){try{await sbRest("PATCH","profiles?id=eq."+SES.uid,{name:v},"return=minimal");SES.name=v;setSes(SES);}catch(e){return msg("Couldn't save. Check your connection.");}}
+    msg("Name saved.");const h=$(".zhead h1");if(h)h.textContent=v;};
+  const ps=$("#apws");if(ps)ps.onclick=async()=>{const v=$("#apw2").value;if(v.length<6)return msg("Use at least 6 characters.");
+    try{const t=await token();const r=await fetch(SB.url+"/auth/v1/user",{method:"PUT",headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({password:v})});
+      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.msg||j.message||"Couldn't change it.");}$("#apw2").value="";msg("Password changed.");}catch(e){msg(e.message);}};
+  const so=$("#sout");if(so)so.onclick=signOut;}
 function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).filter(([c])=>c).sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""));
   const felt=Object.fromEntries(Q.felt);
   const p=progress();
@@ -1336,28 +1360,34 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   const proj=(()=>{const n={};items.forEach(([c,f])=>{const k=bi(c);if(f.status==="proj"&&k>=0)n[k]=(n[k]||0)+1;});const ks=Object.keys(n).map(Number);return ks.length?GBANDS[Math.max(...ks)].label:"–";})();
   const tr=GBANDS.slice(0,-1).map((b,k)=>{const t=items.filter(([c,f])=>bi(c)===k&&(f.status==="sent"||f.status==="flash")).map(([,f])=>f.status==="flash"?1:f.tries).filter(Boolean);return t.length?{g:b.label,n:t.length,avg:t.reduce((a,x)=>a+x,0)/t.length}:null;}).filter(Boolean);
   const tmax=Math.max(1,...tr.map(x=>x.avg));
-  const insights=sends.length||proj!=="–"?`<section class="card ins"><h3 class="gh"><span>Your climbing</span></h3>
-      <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
-      ${tr.length?`<div class="trs"><p class="ql">Avg attempts to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em></div>`).join("")}</div>`:""}</section>`:"";
+  const insBody=sends.length||proj!=="–"?`<div class="ins"><div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
+      ${tr.length?`<div class="trs"><p class="ql">Avg attempts to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em></div>`).join("")}</div>`:""}</div>`:"";
+  const L=PLAYOUT();
+  const fold=(k,t,n,body,open)=>`<details class="ggrp pfold" data-g="${k}" ${OPEN.has("m"+k)||(open&&!OPEN.has("x"+k))?"open":""}><summary class="gh"><span>${t}</span>${n!=null?`<i>${n}</i>`:""}<svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">${body}</div></details>`;
+  const stageH=`<section class="mehd"><div class="stage"><span class="tagr">${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">${lastClimb()?"Tap to replay":"Tap to climb"}</span><span class="replay"></span></div><div class="mi">${levelCard(p)}${custBtn()}</div></section>`;
+  const statsB=`<div class="stats ${mych.length?"s4":"s3"}"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Rated</span></div>${mych.length?`<div><b>${mych.length}</b><span>Changes</span></div>`:""}</div>`;
+  const badgesB=`<div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div>`;
+  const chgB=mych.length?`<section class="mych">${mych.map(x=>{const c=byId(x.id);return `<button class="chg" data-id="${c.id}">${sw(c)}<span class="ct"><b>${esc(name(c))} · Zone ${c.z}</b><small>${esc(x.what)} · ${x.when}</small></span></button>`;}).join("")}</section>`:"";
+  const climbsB=items.length?(items.length>NEST?mgroups.map(([g,cs])=>{const sn=cs.filter(([,f])=>f.status==="sent"||f.status==="flash").length,fl=cs.filter(([,f])=>f.status==="flash").length;
+        return `<details class="ggrp" data-g="${g.label}" ${OPEN.has("m"+g.label)?"open":""}><summary class="gh"><span>${g.label}</span><em>${sn?`${sn} sent${fl?` · ${fl} flashed`:""}`:"None sent"}</em><i>${cs.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="list">${cs.map(mrow).join("")}</div></details>`;}).join("")
+      :`<div class="list">${items.map(mrow).join("")}</div>`)
+      :`<div class="empty"><p>Nothing yet</p><button class="primary" id="start">Rate a climb</button></div>`;
+  const acctB=acctBody();
+  let body;
+  if(L==="b"){const T=PTAB.t;body=`${stageH}<div class="seg ptabs" role="tablist">${[["climbs","Climbs"],["stats","Stats"],["acct","Account"]].map(([k,t])=>`<button role="tab" data-t="${k}" aria-pressed="${T===k}">${t}</button>`).join("")}</div>
+      <div class="ptab">${T==="climbs"?climbsB:T==="stats"?`<section class="card prog">${statsB}${badgesB}</section>${chgB}${insBody?`<section class="card">${insBody}</section>`:""}`:acctB}</div>`;}
+  else if(L==="c"){body=`${stageH}${fold("stats","Stats & badges",null,statsB+badgesB+chgB)}${insBody?fold("ins","Your climbing",null,insBody):""}${fold("climbs","My climbs",items.length,climbsB)}${fold("acct","Account & details",null,acctB)}`;}
+  else body=`${stageH}<section class="card prog">${statsB}${badgesB}</section>${chgB}${fold("climbs","My climbs",items.length,climbsB)}${insBody?fold("ins","Your climbing",null,insBody):""}${fold("acct","Account & details",null,acctB)}`;
   $("#root").innerHTML=`<main class="app mine">
     <div class="zhead">${BACK}<h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"Profile")}</h1></div>
-    <section class="mehd"><div class="stage"><span class="tagr">${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">${lastClimb()?"Tap to replay":"Tap to climb"}</span><span class="replay"></span></div><div class="mi">${levelCard(p)}${custBtn()}</div></section>
-    <section class="card prog">
-      <div class="stats ${mych.length?"s4":"s3"}"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Rated</span></div>${mych.length?`<div><b>${mych.length}</b><span>Changes</span></div>`:""}</div>
-      <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div></section>
-    ${mych.length?`<section class="mych"><h3 class="gh"><span>Your feedback changed</span><i>${mych.length}</i></h3>${mych.map(x=>{const c=byId(x.id);return `<button class="chg" data-id="${c.id}">${sw(c)}<span class="ct"><b>${esc(name(c))} · Zone ${c.z}</b><small>${esc(x.what)} · ${x.when}</small></span></button>`;}).join("")}</section>`:""}
-    ${insights}
-    ${items.length?`<h3 class="gh"><span>My climbs</span><i>${items.length}</i></h3>`:""}
-    ${items.length?(items.length>NEST?mgroups.map(([g,cs])=>{const sn=cs.filter(([,f])=>f.status==="sent"||f.status==="flash").length,fl=cs.filter(([,f])=>f.status==="flash").length;
-        return `<details class="ggrp" data-g="${g.label}" ${OPEN.has("m"+g.label)?"open":""}><summary class="gh"><span>${g.label}</span><em>${sn?`${sn} sent${fl?` · ${fl} flashed`:""}`:"None sent yet"}</em><i>${cs.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="list">${cs.map(mrow).join("")}</div></details>`;}).join("")
-      :`<div class="list">${items.map(mrow).join("")}</div>`)
-      :`<div class="empty card"><h2>Nothing yet</h2><button class="primary" id="start">Rate a climb</button></div>`}
-    ${profCard()}
-    ${LIVE&&SES?`<section class="acct"><span>Signed in as <b>${esc(SES.name||SES.email||"")}</b>${SES.admin?` · Admin`:""}</span><button class="ghost" id="sout">Sign out</button></section>`:""}
+    ${body}
   </main>`;
+  document.querySelectorAll(".ptabs button").forEach(b=>b.onclick=()=>{PTAB.t=b.dataset.t;minePage();});
+  document.querySelectorAll("details.pfold").forEach(d=>d.addEventListener("toggle",e=>{if(e.target!==d)return;const k=d.dataset.g;if(d.open){OPEN.add("m"+k);OPEN.delete("x"+k);}else{OPEN.delete("m"+k);OPEN.add("x"+k);}}));
+  wireAcct();
   document.querySelectorAll(".row,.chg").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
-  document.querySelectorAll("details.ggrp").forEach(d=>d.ontoggle=()=>{const k="m"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
-  const so=$("#sout");if(so)so.onclick=signOut;wireGear();
+  document.querySelectorAll("details.ggrp:not(.pfold)").forEach(d=>d.ontoggle=()=>{const k="m"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
+  wireGear();
   const stg=document.querySelector(".stage");if(stg)stagePlay(stg,p.li,gearOn());
   $("#back").onclick=()=>go("home");const s=$("#start");if(s)s.onclick=()=>go(pilotOn()?`zone-${PILOT[0]}`:"home");wireProf();}
 
