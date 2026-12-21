@@ -733,7 +733,7 @@ function gearGrid(){const st=gearStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4
     return `<details class="ggrp gslot" data-g="${sl}" ${OPEN.has("gear"+sl)?"open":""}><summary class="gh"><span>${lab}</span><em>${w?`Wearing ${w[2]}`:u?`${u} unlocked`:"Locked"}</em><i>${u}/${its.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ggrid">${its.map(tile).join("")}</div></details>`;}).join("")}</div>`;}
 // Customize: gear lives in its own sheet so the profile stays short
 function custBtn(){const st=gearStats(),got=GEAR.filter(x=>x[4](st)).length;
-  return `<button class="cust" id="cust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Customize</b><small>${got}/${GEAR.length} gear unlocked</small></button>`;}
+  return `<button class="cust" id="cust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Customize</b><small>${got}/${GEAR.length}</small></button>`;}
 function openCustomize(){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Customize your climber");
   const draw=()=>{const y=el.querySelector(".pin")?el.querySelector(".pin").scrollTop:0;
     el.innerHTML=`<div class="pin cpin"><div class="chd">${avatar(1)}<div><h2>Customize</h2><p class="muted">Earn gear by giving feedback.</p></div></div>${gearGrid()}<button class="primary" id="cdone">Done</button></div>`;
@@ -1307,12 +1307,12 @@ const hText=p=>p.hIn?(p.unit==="cm"?`${Math.round(p.hIn*2.54)} cm`:`${Math.floor
 function profCard(){const u=PROF.unit||"ft",h=PROF.hIn||0;
   const opt=(v,l,cur)=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`;
   return `<section class="card prof" id="prof"><div class="ph"><h2>About you</h2><span class="ex">Optional</span></div>
-    <p class="how">Helps setters tell "too reachy" from "too reachy for shorter climbers." Never shown with your name.</p>
+    <p class="how">Never shown with your name.</p>
     <div class="pf"><span class="ql">Height</span><div class="hrow">
       <div class="seg" role="group" aria-label="Units"><button data-u="ft" aria-pressed="${u==="ft"}">ft/in</button><button data-u="cm" aria-pressed="${u==="cm"}">cm</button></div>
       ${u==="ft"?`<select id="hft" aria-label="Feet">${opt("","ft",h?Math.floor(h/12):"")}${[4,5,6,7].map(f=>opt(f,f+" ft",h?Math.floor(h/12):"")).join("")}</select><select id="hin" aria-label="Inches">${opt("","in",h?h%12:"")}${Array.from({length:12},(_,i)=>opt(i,i+" in",h?h%12:"")).join("")}</select>`
         :`<input id="hcm" type="number" inputmode="numeric" min="120" max="230" placeholder="cm" value="${h?Math.round(h*2.54):""}" aria-label="Height in cm">`}</div></div>
-    <div class="pf"><label class="ql" for="ape">Ape index <span class="opt">wingspan minus height</span></label><select id="ape">${opt("","Not sure",PROF.ape??"")}${APE.map(([v,l])=>opt(v,l,PROF.ape??"")).join("")}</select></div>
+    <div class="pf"><label class="ql" for="ape">Ape index</label><select id="ape">${opt("","Not sure",PROF.ape??"")}${APE.map(([v,l])=>opt(v,l,PROF.ape??"")).join("")}</select></div>
     <div class="pf"><label class="ql" for="ugr">Usual grade</label><select id="ugr">${opt("","Skip",PROF.grade||"")}${UGR.map(g=>opt(g,g,PROF.grade||"")).join("")}</select></div>
     <div class="psaved" id="psaved" aria-live="polite">${PROF.hIn||PROF.ape!=null||PROF.grade?"Saved":""}</div></section>`;}
 function wireProf(){const sv=()=>{saveProf();const e=$("#psaved");if(e)e.textContent="Saved";};
@@ -1329,30 +1329,29 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   const sends=items.filter(([,f])=>f.status==="sent"||f.status==="flash"),flashes=sends.filter(([,f])=>f.status==="flash").length;
   const mych=CHANGES.filter(x=>FB[x.id]&&byId(x.id));
   const tick=f=>f.status==="flash"?`<span class="tk fl">Flashed</span>`:f.status==="sent"?`<span class="tk">Sent${f.tries?` · ${f.tries>=30?"30+":f.tries} attempts`:""}</span>`:f.status==="proj"?`<span class="tk pj">Not yet${f.tries?` · ${f.tries>=30?"30+":f.tries} ${f.tries===1?"attempt":"attempts"}`:""}</span>`:"";
-  const NEST=6,mrow=([c,f])=>`<button class="row" data-id="${c.id}">${sw(c)}<div><b>${esc(name(c))}</b><small>Zone ${c.z}${f.stars?` · ${"★".repeat(f.stars)}`:""}${f.felt?` · ${felt[f.felt]}`:""}</small>${tick(f)}</div>${CHEV}</button>`;
+  const NEST=6,mrow=([c,f])=>`<button class="row" data-id="${c.id}">${sw(c)}<div><b>${esc(name(c))}</b><small>${[pilotOn()?"":`Zone ${c.z}`,f.stars?"★".repeat(f.stars):"",f.felt?felt[f.felt]:""].filter(Boolean).join(" · ")}</small>${tick(f)}</div>${CHEV}</button>`;
   const used=new Set(),mgroups=GBANDS.map(b=>[b,items.filter(([c])=>!used.has(c.id)&&b.has(c.grade)&&used.add(c.id))]).filter(([,cs])=>cs.length);
   // Climbing insights from ticks and attempts already logged
   const bi=c=>{const k=GBANDS.findIndex(b=>b.has(c.grade));return k<GBANDS.length-1?k:-1;},top=fn=>{let m=-1;items.forEach(([c,f])=>{if(fn(f))m=Math.max(m,bi(c));});return m<0?"–":GBANDS[m].label;};
   const proj=(()=>{const n={};items.forEach(([c,f])=>{const k=bi(c);if(f.status==="proj"&&k>=0)n[k]=(n[k]||0)+1;});const ks=Object.keys(n).map(Number);return ks.length?GBANDS[Math.max(...ks)].label:"–";})();
   const tr=GBANDS.slice(0,-1).map((b,k)=>{const t=items.filter(([c,f])=>bi(c)===k&&(f.status==="sent"||f.status==="flash")).map(([,f])=>f.status==="flash"?1:f.tries).filter(Boolean);return t.length?{g:b.label,n:t.length,avg:t.reduce((a,x)=>a+x,0)/t.length}:null;}).filter(Boolean);
   const tmax=Math.max(1,...tr.map(x=>x.avg));
-  const insights=sends.length||proj!=="–"?`<section class="card ins"><h3 class="gh"><span>Your climbing</span><em>From your ticks</em></h3>
+  const insights=sends.length||proj!=="–"?`<section class="card ins"><h3 class="gh"><span>Your climbing</span></h3>
       <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
-      ${tr.length?`<div class="trs"><p class="ql">Attempts it usually takes you to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em><small>${x.n} send${x.n>1?"s":""}</small></div>`).join("")}</div>`:""}</section>`:"";
+      ${tr.length?`<div class="trs"><p class="ql">Avg attempts to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em></div>`).join("")}</div>`:""}</section>`:"";
   $("#root").innerHTML=`<main class="app mine">
-    <div class="zhead">${BACK}<h1>Profile</h1></div>
-    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1} · ${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">${(l=>l?`Tap to replay your last climb`:"Tap to climb")(lastClimb())}</span><span class="replay"></span></div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${custBtn()}</div></section>
+    <div class="zhead">${BACK}<h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"Profile")}</h1></div>
+    <section class="mehd"><div class="stage"><span class="tagr">${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">${lastClimb()?"Tap to replay":"Tap to climb"}</span><span class="replay"></span></div><div class="mi">${levelCard(p)}${custBtn()}</div></section>
     <section class="card prog">
-      <div class="stats s4"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Feedback given</span></div><div><b>${mych.length}</b><span>Changes made</span></div></div>
-      <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div>
-      <p class="how">Detailed feedback counts more. Notes that lead to a change count the most.</p></section>
+      <div class="stats ${mych.length?"s4":"s3"}"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Rated</span></div>${mych.length?`<div><b>${mych.length}</b><span>Changes</span></div>`:""}</div>
+      <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div></section>
     ${mych.length?`<section class="mych"><h3 class="gh"><span>Your feedback changed</span><i>${mych.length}</i></h3>${mych.map(x=>{const c=byId(x.id);return `<button class="chg" data-id="${c.id}">${sw(c)}<span class="ct"><b>${esc(name(c))} · Zone ${c.z}</b><small>${esc(x.what)} · ${x.when}</small></span></button>`;}).join("")}</section>`:""}
     ${insights}
-    ${items.length?`<h3 class="gh"><span>My climbs</span><em>Ticks and attempts</em><i>${items.length}</i></h3>`:""}
+    ${items.length?`<h3 class="gh"><span>My climbs</span><i>${items.length}</i></h3>`:""}
     ${items.length?(items.length>NEST?mgroups.map(([g,cs])=>{const sn=cs.filter(([,f])=>f.status==="sent"||f.status==="flash").length,fl=cs.filter(([,f])=>f.status==="flash").length;
         return `<details class="ggrp" data-g="${g.label}" ${OPEN.has("m"+g.label)?"open":""}><summary class="gh"><span>${g.label}</span><em>${sn?`${sn} sent${fl?` · ${fl} flashed`:""}`:"None sent yet"}</em><i>${cs.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="list">${cs.map(mrow).join("")}</div></details>`;}).join("")
       :`<div class="list">${items.map(mrow).join("")}</div>`)
-      :`<div class="empty card"><h2>Nothing yet</h2><p>Pick a zone and rate a problem.</p><button class="primary" id="start">Pick a zone</button></div>`}
+      :`<div class="empty card"><h2>Nothing yet</h2><button class="primary" id="start">Rate a climb</button></div>`}
     ${profCard()}
     ${LIVE&&SES?`<section class="acct"><span>Signed in as <b>${esc(SES.name||SES.email||"")}</b>${SES.admin?` · Admin`:""}</span><button class="ghost" id="sout">Sign out</button></section>`:""}
   </main>`;
@@ -1360,7 +1359,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   document.querySelectorAll("details.ggrp").forEach(d=>d.ontoggle=()=>{const k="m"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
   const so=$("#sout");if(so)so.onclick=signOut;wireGear();
   const stg=document.querySelector(".stage");if(stg)stagePlay(stg,p.li,gearOn());
-  $("#back").onclick=()=>go("home");const s=$("#start");if(s)s.onclick=()=>go("home");wireProf();}
+  $("#back").onclick=()=>go("home");const s=$("#start");if(s)s.onclick=()=>go(pilotOn()?`zone-${PILOT[0]}`:"home");wireProf();}
 
 // ===== Pilot backend (Supabase). Only runs on the hosted app; the Claude preview stays a phone-only demo.
 const SB={url:"https://naibzfhrzavkgihdqtrl.supabase.co",key:"sb_publishable_R6BIMlJPU4fCqggCTaR_iA_KrFR0Rek"};
