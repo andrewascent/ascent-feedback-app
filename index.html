@@ -802,8 +802,8 @@ const TITLES=[
  ["dynodoc","Dyno Doctor","Reach Route Doctor",x=>x.lvl>=5]];
 // Card moves: short looping animations on an overhang, seen from the side. Built from dynamic-climbing coaching:
 // deadpoint = latch at the top of the body's rise with feet still on; dyno = both hands and feet leave;
-// paddle dyno = tap a hold mid-flight to redirect toward the next; campus = hands only, no feet; A-frame foot cut = feet rip off on a big move up a steep panel, ride the swing, then reach over the apex.
-const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["aframe","A-frame foot cut"],["heel","Roof heel hook"],["cut","Cut feet"],["slab","Slab rock-over"],["chimney","Chimney"]];
+// paddle dyno = tap a hold mid-flight to redirect toward the next; campus = hands only, no feet; A-frame gaston = inside two overhangs that lean together, a big gaston out to the far panel, the feet cut and swing, then match and get established on the other side.
+const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["aframe","A-frame gaston"],["heel","Roof heel hook"],["cut","Cut feet"],["slab","Slab rock-over"],["chimney","Chimney"]];
 // A wall is a base point plus segments [length, angle]. Angle is degrees past vertical toward the climber:
 // 0 vertical, 30 overhang, 45 steep, 90 roof, negative = slab. W(u,v): u along the face from the base, v out from it.
 function mkWall(B,segs){const S=[];let p=B,u0=0;segs.forEach(([L,a])=>{const r=a*Math.PI/180,d=[-Math.sin(r),-Math.cos(r)],o=[-Math.cos(r),Math.sin(r)];S.push({p,u0,L,d,o});p=[p[0]+d[0]*L,p[1]+d[1]*L];u0+=L;});
@@ -878,19 +878,19 @@ const CMOVE={
    [hg(1,...m(1),0,-8,2),450],
    [hg(1,...m(1),45,8,26,14,24),200,"in"],[hg(3,r(1),r(3),12,0,24,20),110,"out"],[hg(3,...m(3),10,10,30),140,"out"],...arc((a,t,l)=>hg(3,...m(3),a,t,l),[10,10,30],[-4,-13,-14],320,"io",3),...arc((a,t,l)=>hg(3,...m(3),a,t,l),[-4,-13,-14],[1,-7,4],220,"io",2),
    [hg(3,...m(3),45,8,26,14,24),200,"in"],[hg(5,r(3),r(5),12,0,24,20),110,"out"],[hg(5,...m(5),10,10,30),140,"out"],...arc((a,t,l)=>hg(5,...m(5),a,t,l),[10,10,30],[-4,-13,-14],320,"io",3),...arc((a,t,l)=>hg(5,...m(5),a,t,l),[-4,-13,-14],[0,-8,2],300,"io",2)],400)};},
- // A-frame foot cut: a steep panel that rolls back over an apex. Load, throw for the jugs under the lip, the feet rip off and the body swings out on straight arms: out, back, a smaller out, settle. Toes back on, then reach over the apex and pull onto it.
- aframe:()=>{const w=mkWall([112,130],[[100,40],[70,-30]]),W=w.W,n=w.norm(40),n2=w.norm(110),p=mkP(w,n),A=W(92,2.6),B=W(88,2.6),M=mid2(A,B),hg=(a,t,l,o)=>hangP(w,M,A,B,n,a,t,l,o),X=W(100,0),ab=(x,y)=>({a:[X[0]+x,X[1]+y]});
-   return{w,holds:[[124,"crimp"],[110,"jug"],[105,"jug"],[92,"jug"],[88,"jug"],[62,"jug"],[58,"jug"],[76,"foot"],[60,"foot"],[50,"foot"],[42,"foot"],[8,"foot"],[3,"foot"]],view:[ad(X,-6,-30)],hero:9,frames:fadeLoop([
-   [p({s:[44,12],h:[28,14.5],lh:62,rh:58,lf:8,rf:3}),500],[p({s:[43.5,13.5],h:[27.5,18],lh:62,rh:58,lf:8,rf:3}),320],
-   [p({s:[51,10],h:[35,11.5],lh:62,rh:[70,8],lf:8,rf:{t:[10,6]}}),170,"in"],
-   [p({s:[64,9.5],h:[48,10.5],lh:62,rh:[84,5],lf:{t:[22,10]},rf:{t:[24,6]}}),120,"lin"],
-   [p({s:[73,9],h:[57,10.5],lh:[80,6],rh:92,lf:{t:[30,13]},rf:{t:[32,8]}}),100,"out"],
-   ...arc(hg,[-19,-35,-36],[17,19,48],340,"out",5),...arc(hg,[17,19,48],[-7,-15,-24],440),...arc(hg,[-7,-15,-24],[6,5,14],380),...arc(hg,[6,5,14],[-2,-9,-3],340),
-   [p({s:[73,12.5],h:[57,15],lh:92,rh:88,lf:50,rf:42}),380],
-   [p({s:[84,10.5],h:[68,13.5],lh:92,rh:88,lf:50,rf:60}),400],
-   [p({s:[87,10],h:[71,13.2],lh:[101,6],rh:88,lf:50,rf:60}),170,"in"],[p({s:[89,9.5],h:[73,13],lh:105,rh:88,lf:50,rf:60}),140,"out"],
-   [p({s:ab(-4,11.5),h:ab(1.5,27),lh:105,rh:[101,7],lf:{d:[7,27]},rf:60,x:{fix:0}}),180,"in"],[p({s:ab(-7,8),h:ab(-4.5,23.8),lh:105,rh:110,lf:{d:[3,28]},rf:60,x:{fix:0}}),160,"out"],
-   [p({s:ab(-7,-5),h:ab(-8,11),lh:105,rh:110,lf:{d:[1,28.5]},rf:76,x:{n:n2,fix:0}}),520]],600)};},
+ // A-frame gaston: two overhanging panels that lean together into a peak, the climber inside. Start on the right panel, load, throw a big gaston out to the far panel (elbows up, pressing the two walls apart),
+ // the feet cut as the body commits and it swings between the two hands, then on the swing toward the far panel the trailing hand lets go and matches, and the toes stab on. One wall with two faces: u runs up the right panel to the peak at L, then down the left.
+ aframe:()=>{const L=105,w=mkWall([127.5,121],[[L,30],[L,150]]),W=w.W,nR=w.norm(40),nL=w.norm(L+40),p=mkP(w,nR),ab=(x,y)=>({a:[x,y]}),r=d=>L-d,l=d=>L+d;
+   const A=W(r(42),2.6),G=W(l(34),2.6),M=mid2(A,G),hg=(a,t,lg,arm)=>hangP(w,M,A,G,[0,-1],a,t,lg,{arm,x:{eb:[1,1],hk:.3}}),lx={n:nL,kh:-1};
+   return{w,holds:[[r(42),"jug"],[r(47),"jug"],[r(84),"foot"],[r(89),"foot"],[l(34),"crimp"],[l(40),"jug"],[l(80),"foot"],[l(85),"foot"]],view:[W(8,0),W(2*L-8,0),ad(W(L,0),0,-6)],hero:4,frames:fadeLoop([
+   [p({s:[r(57),13],h:[r(72),18.5],lh:r(42),rh:r(47),lf:r(84),rf:r(89)}),500],[p({s:[r(58),15],h:[r(73),22],lh:r(42),rh:r(47),lf:r(84),rf:r(89)}),340],
+   [p({s:ab(86,78),h:ab(95,91.5),lh:r(42),rh:{d:[-17,-3]},lf:r(84),rf:r(89),x:{fix:0,eb:[0,1]}}),200,"in"],
+   [hg(-5,-30,-44,9.4),140,"out"],[hg(-4,-27,-40,9.6),200],
+   ...arc(hg,[-4,-27,-40,9.6],[5,22,46,9.8],380,"out",5),...arc(hg,[5,22,46,9.8],[-3,-13,-22,9.8],460),...arc(hg,[-3,-13,-22,9.8],[6,18,38,9.8],400),
+   [p({s:ab(68,77),h:ab(66,93),lh:{d:[11,3]},rh:l(34),lf:{t:[l(76),10]},rf:{t:[l(82),7]},x:{n:nL,fix:0,eb:[0,1]}}),200,"in"],
+   [p({s:[l(47),13],h:[l(62),18],lh:l(40),rh:l(34),lf:l(80),rf:[l(83),6],x:lx}),180,"out"],
+   [p({s:[l(50),14.5],h:[l(65),20.5],lh:l(40),rh:l(34),lf:l(80),rf:l(85),x:lx}),260,"out"],
+   [p({s:[l(49),13],h:[l(64),18.5],lh:l(40),rh:l(34),lf:l(80),rf:l(85),x:lx}),300]],650)};},
  // Roof heel hook: hang the roof, swing a leg through and hook the heel on a jug ahead of the hands, pull with the leg, reach.
  heel:()=>{const w=mkWall([130,128],[[44,0],[130,90]]),n=[0,-1],p=mkP(w,n),H={n:[1,0],hk:1,fix:0},K={hk:1,kh:-1,fix:0},dn=x=>({d:x});
    return{w,holds:[[115,"jug"],[102,"jug"],[84,"jug"],[78,"jug"],[12,"foot"],[6,"foot"]],hero:4,frames:fadeLoop([
@@ -1246,7 +1246,7 @@ function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)re
 const gradeLabel=c=>(c.grade||"Not graded").replace(/v/g,"V");
 // Pilot: only these zones are open to testers. Empty the list to open every zone again.
 const PILOT=[1];const pilotOn=()=>PILOT.length>0,isOpen=z=>!pilotOn()||PILOT.includes(+z);
-function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
+function homePage(){const p=progress();
   const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz);
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
@@ -1258,10 +1258,6 @@ function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
       <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(c.color)} ${esc(c.grade||"")}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(gradeLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div></section>`
     :`<section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
       ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>Need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>`}
-    <div class="strip2 one">
-      <button class="sc ${ok?"done":""}" id="chal"><span class="ic">${ok?`<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>`:`<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`}</span>
-        <span class="sm"><small>${ok?"Challenge done":"Today"}</small><b>${esc(ch.title)}</b><span class="dots">${Array.from({length:ch.goal},(_,i)=>`<i class="${i<ch.have?"on":""}"></i>`).join("")}</span></span></button>
-    </div>
     <h3 class="gh"><span>Zones</span><em>${pilotOn()?"More open after the pilot":"Tap a zone"}</em><i>8</i></h3>
     <div class="gmap">${gmapSvg()}</div>
     <p class="gleg">${pilotOn()?`<span class="k fresh"></span>Open now<span class="k later"></span>Coming soon`:`<span class="k fresh"></span>New set<span class="k set"></span>Set<span class="k reset"></span>Being reset`}</p>
@@ -1272,7 +1268,6 @@ function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
     tk.onclick=()=>go(`p-${tk.dataset.id}`);}
   $("#rate").onclick=pilotOn()?()=>go(`zone-${pz}`):pickZone;
   $("#me").onclick=()=>go("mine");
-  $("#chal").onclick=()=>go(ch.kind==="one"?`p-${ch.id}`:`zone-${ch.z}`);
   document.querySelectorAll(".pzb").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
   document.querySelectorAll(".frow,.gz,.pzc").forEach(b=>{b.onclick=()=>isOpen(b.dataset.z)?go(`zone-${b.dataset.z}`):note(`Zone ${b.dataset.z} opens after the pilot`);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick();}};});}
 function note(t){let n=$(".hnote");if(!n){n=document.createElement("div");n.className="hnote";n.setAttribute("role","status");document.body.appendChild(n);}n.textContent=t;n.classList.remove("in");void n.offsetWidth;n.classList.add("in");clearTimeout(window.NT);window.NT=setTimeout(()=>n.classList.remove("in"),2200);}
@@ -1514,7 +1509,7 @@ function thanks(c,el,bar,before,newFA,inl){const z=c.z,next=ROUTES[z].map((_,i)=
     ${up?`<div class="lvup">${hexBadge("#FF2E3F",1,p.li+1)}<b>You're now ${p.name}</b></div>`:""}
     ${newB.map(([,n,,col])=>`<div class="lvup">${hexBadge(col,1)}<b>Badge: ${n}</b></div>`).join("")}
     <div class="card" style="width:100%;text-align:left">${levelCard(p)}</div>
-    ${chDone?`<p>Today's challenge is done. Thank you!</p>`:""}</div>
+</div>
     <div style="display:flex;flex-direction:column;gap:10px">${next?`<button class="primary" id="nx">Next: ${esc(name(next))}</button>`:""}<button class="ghost" id="bz">Back to Zone ${z}</button></div></div>`;
   bar.remove();el.scrollTop=0;
   requestAnimationFrame(()=>{const i=el.querySelector(".pbar i");if(i){const w=i.style.width;i.style.width=Math.round((up?0:before.pct)*100)+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{i.style.width=w;}));}});
@@ -1524,7 +1519,7 @@ function thanks(c,el,bar,before,newFA,inl){const z=c.z,next=ROUTES[z].map((_,i)=
 // ===== My feedback
 // ===== Optional climber profile: helps setters read reach feedback
 const PKEY="ascent-prof-v1";let PROF={};try{PROF=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
-if(PROF.move==="gaston")PROF.move="aframe"; // the gaston card move became the A-frame foot cut
+if(PROF.move==="gaston")PROF.move="aframe"; // the gaston card move became the A-frame gaston
 const saveProf=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PROF));}catch(e){}};
 const APE=[["-3","-3 in or less"],["-2","-2 in"],["-1","-1 in"],["0","0 (even)"],["1","+1 in"],["2","+2 in"],["3","+3 in"],["4","+4 in"],["5","+5 in"],["6","+6 in or more"]];
 const UGR=GSCALE;
