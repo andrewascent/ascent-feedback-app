@@ -803,56 +803,86 @@ const TITLES=[
 // Card moves: short looping animations on an overhang, seen from the side. Built from dynamic-climbing coaching:
 // deadpoint = latch at the top of the body's rise with feet still on; dyno = both hands and feet leave;
 // paddle dyno = tap a hold mid-flight to redirect toward the next; campus = hands only, no feet; gaston = push the hold outward, elbow out.
-const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["gaston","Crazy gaston"],["heel","Heel hook"],["cut","Cut feet"]];
-const CW={B:[96,112],d:[-.44,-.9],o:[-.9,.44]},W=(u,v)=>[CW.B[0]+CW.d[0]*u+CW.o[0]*v,CW.B[1]+CW.d[1]*u+CW.o[1]*v],ad=(p,dx,dy)=>[p[0]+dx,p[1]+dy];
-const CN=[.9,-.44],mid2=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
-// a hanging body under two hands (feet off); sw swings it out (-) or in (+)
-const hangP=(lh,rh,sw=0,up=0)=>{const hip=ad(mid2(lh,rh),-10+sw,31-up);return{lh,rh,hip,lf:ad(hip,-5+sw*.6,26),rf:ad(hip,1+sw*.6,27),n:CN,air:1};};
-const SET=()=>({lh:W(60,1.5),rh:W(53,1.5),lf:W(26,1.5),rf:W(20,1.5),hip:W(37,17),n:CN});
-const pz=(o,q)=>Object.assign({},o,q);
-// each move: holds [u, type], frames [pose, ms, ease], hero = the frame shown when motion is off
+const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["gaston","Crazy gaston"],["heel","Roof heel hook"],["cut","Cut feet"],["slab","Slab rock-over"],["chimney","Chimney"]];
+// A wall is a base point plus segments [length, angle]. Angle is degrees past vertical toward the climber:
+// 0 vertical, 30 overhang, 45 steep, 90 roof, negative = slab. W(u,v): u along the face from the base, v out from it.
+function mkWall(B,segs){const S=[];let p=B,u0=0;segs.forEach(([L,a])=>{const r=a*Math.PI/180,d=[-Math.sin(r),-Math.cos(r)],o=[-Math.cos(r),Math.sin(r)];S.push({p,u0,L,d,o});p=[p[0]+d[0]*L,p[1]+d[1]*L];u0+=L;});
+  const seg=u=>S.find(s=>u<=s.u0+s.L)||S[S.length-1];
+  const W=(u,v)=>{const s=seg(u),t=u-s.u0;return[s.p[0]+s.d[0]*t+s.o[0]*v,s.p[1]+s.d[1]*t+s.o[1]*v];};
+  const face=[...S.map(s=>s.p),W(u0,0)],last=S[S.length-1],first=S[0];
+  const far=[W(u0,0)[0]+last.d[0]*200,W(u0,0)[1]+last.d[1]*200],back=k=>[k[0]-first.o[0]*0,k[1]];
+  const poly=[[B[0]-first.d[0]*60,B[1]-first.d[1]*60],...face,far,[far[0]-last.o[0]*300,far[1]-last.o[1]*300],[B[0]-first.d[0]*60-first.o[0]*300,B[1]-first.d[1]*60-first.o[1]*300]];
+  return{W,norm:u=>{const s=seg(u);return[-s.o[0],-s.o[1]];},poly,face:[[B[0]-first.d[0]*60,B[1]-first.d[1]*60],...face,far],U:u0};}
+const ad=(p,dx,dy)=>[p[0]+dx,p[1]+dy],mid2=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],pz=(o,q)=>Object.assign({},o,q);
+// body hanging from two hands under gravity; sw swings it out (-) or back in (+), up pulls it up
+const hangP=(lh,rh,sw=0,up=0,n=[.9,-.44])=>{const hip=ad(mid2(lh,rh),-9+sw,35-up);return{lh,rh,hip,lf:ad(hip,-5+sw*.6,26),rf:ad(hip,1+sw*.6,27),n,air:1};};
 const CMOVE={
- dead:()=>{const s=SET();return{holds:[[78,"crimp"],[58,"jug"],[52,"jug"],[28,"foot"],[22,"foot"]],hero:3,frames:[
-   [s,650],[pz(s,{hip:W(35,17)}),320],[pz(s,{hip:W(50,6),rh:W(70,5)}),220,"out"],[pz(s,{hip:W(52,5),rh:W(78,1.2)}),120,"out"],
-   [pz(s,{hip:W(48,9),rh:W(78,1.2)}),380],[pz(s,{hip:W(48,9),rh:W(78,1.2)}),800],[s,650]]};},
- dyno:()=>{const s=SET(),L=W(98,1.2),R=W(94,1.2),hm=mid2(L,R);return{holds:[[96,"jug"],[58,"jug"],[52,"jug"],[28,"foot"],[22,"foot"]],hero:4,frames:[
-   [s,650],[pz(s,{hip:W(33,18)}),350],[pz(s,{hip:W(52,4),lh:W(70,6),rh:W(68,7)}),200,"out"],
-   [(()=>{const hip=W(66,6);return{hip,lh:W(86,6),rh:W(84,7),lf:ad(hip,-6,22),rf:ad(hip,0,25),n:CN,air:1};})(),180,"out"],
-   [hangP(L,R,6,8),150,"out"],[hangP(L,R,-12),380,"io"],[hangP(L,R,6),420,"io"],[hangP(L,R,-3),380,"io"],[hangP(L,R,0),600],
-   [(()=>{const hip=W(54,14);return{hip,lh:W(70,8),rh:W(68,9),lf:ad(hip,-4,22),rf:ad(hip,2,24),n:CN,air:1};})(),300,"in"],[s,350,"out"]]};},
- paddle:()=>{const s=SET(),L=W(98,1.2);return{holds:[[98,"jug"],[75,"sloper"],[58,"jug"],[52,"jug"],[28,"foot"],[22,"foot"]],hero:3,frames:[
-   [s,650],[pz(s,{hip:W(34,17)}),330],[pz(s,{hip:W(54,5),rh:W(70,4)}),200,"out"],
-   [(()=>{const hip=W(62,6);return{hip,rh:W(75,1.2),lh:W(74,8),lf:ad(hip,-6,22),rf:ad(hip,0,25),n:CN,air:1};})(),140,"out"],
-   [(()=>{const hip=W(72,8);return{hip,rh:W(80,5),lh:W(90,4),lf:ad(hip,-7,22),rf:ad(hip,-1,25),n:CN,air:1};})(),150,"lin"],
-   [pz(hangP(L,ad(L,-7,17),4,8),{}),150,"out"],[hangP(L,ad(L,-9,18),-10),380],[hangP(L,L,4),500],[hangP(L,L,0),600],
-   [(()=>{const hip=W(54,14);return{hip,lh:W(70,8),rh:W(68,9),lf:ad(hip,-4,22),rf:ad(hip,2,24),n:CN,air:1};})(),300,"in"],[s,350,"out"]]};},
- campus:()=>{const P=u=>W(u,1.2);return{holds:[[90,"pocket"],[80,"pocket"],[70,"pocket"],[60,"pocket"],[50,"pocket"]],hero:6,frames:[
-   [hangP(P(60),P(50)),600],[hangP(P(60),P(50),2,12),260],[hangP(P(60),P(70),2,12),170,"out"],[hangP(P(60),P(70)),300],
-   [hangP(P(60),P(70),2,12),240],[hangP(P(80),P(70),2,12),170,"out"],[hangP(P(80),P(90),2,14),190,"out"],[hangP(P(80),P(90),-4),380],[hangP(P(80),P(90)),700],
-   [hangP(P(60),P(50),-2,0),600,"io"]]};},
- gaston:()=>{const s=SET();return{holds:[[92,"jug"],[68,"crimp"],[58,"jug"],[52,"jug"],[34,"foot"],[22,"foot"]],hero:4,frames:[
-   [s,650],[pz(s,{rh:W(68,1.2),hip:W(44,10)}),420],[pz(s,{rh:W(68,1.2),hip:W(50,7),rf:W(34,1.5)}),360],
-   [pz(s,{rh:W(68,1.2),lh:W(80,6),hip:W(56,5),rf:W(34,1.5)}),260,"out"],[pz(s,{rh:W(68,1.2),lh:W(92,1.2),hip:W(60,6),rf:W(34,1.5)}),180,"out"],
-   [pz(s,{rh:W(68,1.2),lh:W(92,1.2),hip:W(58,9),rf:W(34,1.5)}),800],[s,650]]};},
- heel:()=>{const s=SET();return{holds:[[92,"jug"],[78,"jug"],[58,"jug"],[52,"jug"],[28,"foot"],[22,"foot"]],hero:4,frames:[
-   [s,650],[pz(s,{hip:W(40,17),rf:W(52,9)}),300],[pz(s,{hip:W(44,20),rf:W(78,2)}),320,"out"],[pz(s,{hip:W(54,16),rf:W(78,2),lf:ad(W(54,16),-6,25)}),340],
-   [pz(s,{hip:W(64,14),rf:W(78,2),lh:W(92,1.2),lf:ad(W(64,14),-7,24)}),260,"out"],[pz(s,{hip:W(62,16),rf:W(78,2),lh:W(92,1.2),lf:ad(W(62,16),-7,24)}),800],[s,700]]};},
- cut:()=>{const L=W(86,1.2),R=W(80,1.2),on={lh:L,rh:R,lf:W(46,1.5),rf:W(40,1.5),hip:W(62,12),n:CN};return{holds:[[86,"jug"],[80,"jug"],[46,"foot"],[40,"foot"]],hero:2,frames:[
-   [on,650],[pz(on,{hip:W(60,15)}),260],[hangP(L,R,-16,4),300,"out"],[hangP(L,R,8),420],[hangP(L,R,-6),380],[hangP(L,R,0),400],[on,450,"io"]]};}};
-function holdSvg(u,type,col){const q=W(u,.6),f=v=>v.toFixed(1),T=`transform="rotate(-64 ${f(q[0])} ${f(q[1])})"`;
-  if(type==="crimp")return `<rect x="${f(q[0]-3.2)}" y="${f(q[1]-.9)}" width="7.6" height="2.2" rx=".6" fill="${col}" ${T}/>`;
-  if(type==="pocket")return `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="4" fill="${col}"/><circle cx="${f(q[0]+.7)}" cy="${f(q[1]+.3)}" r="1.8" fill="#050505"/>`;
-  if(type==="sloper"){const c=W(u,-1);return `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="6.4" ry="4.2" fill="${col}" ${T}/>`;}
-  if(type==="foot")return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="2.6" ry="1.6" fill="${col}" opacity=".8" ${T}/>`;
-  return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="5.4" ry="3.2" fill="${col}" ${T}/>`;}
-const lerpPose=(a,b,u)=>{const o={n:CN};["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],u));o.air=u<.5?a.air:b.air;return o;};
-function cardScene(move,gear,col){const M=(CMOVE[move]||CMOVE.heel)(),f=v=>v.toFixed(1),g=gear||{},glow=g.glow?GLOWC[g.glow]:"";
-  const e0=W(-30,0),e1=W(175,0),wall=`<polygon class="cwall" points="${f(e0[0])},${f(e0[1])} ${f(e1[0])},${f(e1[1])} 160,${f(e1[1])} 160,${f(e0[1])}"/><line class="cedge" x1="${f(e0[0])}" y1="${f(e0[1])}" x2="${f(e1[0])}" y2="${f(e1[1])}"/>`;
-  let dots="";for(let u=4;u<136;u+=9)for(let v=-4;v>-90;v-=9){const q=W(u,v);if(q[0]<150&&q[1]>-20&&q[1]<140)dots+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r=".5"/>`;}
-  return `<svg class="cscene" viewBox="14 2 112 124" aria-hidden="true" data-mv="${move}" data-gear='${esc(JSON.stringify(g))}'${glow?` style="--fc:${glow}"`:""}><rect x="-40" y="-30" width="200" height="180" class="cbg"/>${wall}<g class="cdots">${dots}</g>${M.holds.map(([u,t])=>holdSvg(u,t,col)).join("")}<g class="who">${figSvg(M.frames[M.hero][0],1,g)}</g></svg>`;}
-// play every card scene on screen; each loop stops by itself once its card is gone
+ dead:()=>{const w=mkWall([70,124],[[130,4]]),W=w.W,n=w.norm(40),s={lh:W(62,1.5),rh:W(55,1.5),lf:W(26,1.5),rf:W(18,1.5),hip:W(38,14),n};
+   return{w,holds:[[80,"crimp"],[62,"jug"],[55,"jug"],[26,"foot"],[18,"foot"]],hero:3,frames:[
+   [s,650],[pz(s,{hip:W(34,18)}),320],[pz(s,{hip:W(50,7),rh:W(72,5)}),220,"out"],[pz(s,{hip:W(52,6),rh:W(80,1.2)}),120,"out"],
+   [pz(s,{hip:W(49,10),rh:W(80,1.2)}),380],[pz(s,{hip:W(49,10),rh:W(80,1.2)}),800],[s,650]]};},
+ dyno:()=>{const w=mkWall([92,124],[[140,30]]),W=w.W,n=w.norm(40),s={lh:W(58,1.5),rh:W(52,1.5),lf:W(26,1.5),rf:W(20,1.5),hip:W(37,17),n},L=W(100,1.2),R=W(95,1.2);
+   const fly=(hip,lh,rh)=>({hip,lh,rh,lf:ad(hip,-6,22),rf:ad(hip,0,25),n,air:1});
+   return{w,holds:[[98,"jug"],[58,"jug"],[52,"jug"],[26,"foot"],[20,"foot"]],hero:4,frames:[
+   [s,650],[pz(s,{hip:W(33,20)}),350],[pz(s,{hip:W(52,6),lh:W(70,7),rh:W(68,8)}),200,"out"],[fly(W(66,7),W(88,6),W(86,7)),180,"out"],
+   [hangP(L,R,6,8,n),150,"out"],[hangP(L,R,-12,0,n),380],[hangP(L,R,6,0,n),420],[hangP(L,R,-3,0,n),380],[hangP(L,R,0,0,n),600],
+   [fly(W(52,15),W(70,9),W(68,10)),320,"in"],[s,350,"out"]]};},
+ paddle:()=>{const w=mkWall([100,124],[[150,45]]),W=w.W,n=w.norm(40),s={lh:W(56,1.5),rh:W(50,1.5),lf:W(24,1.5),rf:W(18,1.5),hip:W(34,18),n},L=W(102,1.2);
+   const fly=(hip,lh,rh)=>({hip,lh,rh,lf:ad(hip,-6,22),rf:ad(hip,0,25),n,air:1});
+   return{w,holds:[[102,"jug"],[76,"sloper"],[56,"jug"],[50,"jug"],[24,"foot"],[18,"foot"]],hero:3,frames:[
+   [s,650],[pz(s,{hip:W(30,21)}),330],[pz(s,{hip:W(50,7),rh:W(68,5)}),200,"out"],[fly(W(60,8),W(70,9),W(76,1.2)),140,"out"],
+   [fly(W(72,10),W(92,5),W(82,6)),150,"lin"],[hangP(L,ad(L,-7,17),4,8,n),150,"out"],[hangP(L,ad(L,-9,18),-10,0,n),380],[hangP(L,L,4,0,n),500],[hangP(L,L,0,0,n),600],
+   [fly(W(50,16),W(68,10),W(66,11)),320,"in"],[s,350,"out"]]};},
+ campus:()=>{const w=mkWall([96,128],[[150,45]]),W=w.W,n=w.norm(40),P=u=>W(u,1.2),h=(a,b,sw,up)=>hangP(P(a),P(b),sw,up,n);
+   return{w,holds:[[96,"pocket"],[84,"pocket"],[72,"pocket"],[60,"pocket"],[48,"pocket"]],hero:6,frames:[
+   [h(60,48),600],[h(60,48,2,12),260],[h(60,72,2,12),170,"out"],[h(60,72),300],[h(60,72,2,12),240],[h(84,72,2,12),170,"out"],[h(84,96,2,14),190,"out"],[h(84,96,-4),380],[h(84,96),700],[h(60,48,-2),600,"io"]]};},
+ gaston:()=>{const w=mkWall([74,124],[[130,10]]),W=w.W,n=w.norm(40),s={lh:W(60,1.5),rh:W(54,1.5),lf:W(26,1.5),rf:W(18,1.5),hip:W(38,14),n};
+   return{w,holds:[[94,"jug"],[68,"crimp"],[60,"jug"],[54,"jug"],[34,"foot"],[18,"foot"]],hero:4,frames:[
+   [s,650],[pz(s,{rh:W(68,1.2),hip:W(44,11)}),420],[pz(s,{rh:W(68,1.2),hip:W(50,8),rf:W(34,1.5)}),360],
+   [pz(s,{rh:W(68,1.2),lh:W(82,6),hip:W(56,6),rf:W(34,1.5)}),260,"out"],[pz(s,{rh:W(68,1.2),lh:W(94,1.2),hip:W(61,7),rf:W(34,1.5)}),180,"out"],
+   [pz(s,{rh:W(68,1.2),lh:W(94,1.2),hip:W(59,10),rf:W(34,1.5)}),800],[s,650]]};},
+ heel:()=>{const w=mkWall([112,128],[[56,6],[120,90]]),W=w.W,n=[0,-1];
+   const s={lh:W(90,1.2),rh:W(84,1.2),lf:W(58,1.5),rf:W(54,1.5),hip:W(70,12),n,roof:1};
+   return{w,holds:[[112,"jug"],[98,"jug"],[90,"jug"],[84,"jug"],[58,"foot"],[54,"foot"]],hero:4,frames:[
+   [s,650],[pz(s,{rf:W(74,10),hip:W(72,15)}),320],[pz(s,{rf:W(98,2),hip:W(78,14),lf:W(58,1.5)}),360,"out"],
+   [pz(s,{rf:W(98,2),hip:W(86,10),lf:ad(W(86,10),-6,24)}),380],[pz(s,{rf:W(98,2),lh:W(112,1.2),hip:W(92,10),lf:ad(W(92,10),-6,24)}),240,"out"],
+   [pz(s,{rf:W(98,2),lh:W(112,1.2),hip:W(90,12),lf:ad(W(90,12),-6,24)}),800],[s,700]]};},
+ cut:()=>{const w=mkWall([96,126],[[150,40]]),W=w.W,n=w.norm(40),L=W(88,1.2),R=W(82,1.2),on={lh:L,rh:R,lf:W(46,1.5),rf:W(40,1.5),hip:W(64,14),n};
+   return{w,holds:[[88,"jug"],[82,"jug"],[46,"foot"],[40,"foot"]],hero:2,frames:[
+   [on,650],[pz(on,{hip:W(62,17)}),260],[hangP(L,R,-16,4,n),300,"out"],[hangP(L,R,8,0,n),420],[hangP(L,R,-6,0,n),380],[hangP(L,R,0,0,n),400],[on,450,"io"]]};},
+ slab:()=>{const w=mkWall([52,124],[[140,-20]]),W=w.W,n=w.norm(40),s={lh:W(62,1.5),rh:W(56,1.5),lf:W(18,1),rf:W(28,1),hip:W(42,13),n,st:1};
+   return{w,holds:[[86,"crimp"],[62,"crimp"],[56,"crimp"],[46,"smear"],[28,"smear"],[18,"smear"]],hero:4,frames:[
+   [s,650],[pz(s,{rf:W(46,1)}),380],[pz(s,{rf:W(46,1),hip:W(52,11)}),420],[pz(s,{rf:W(46,1),hip:W(62,13),lf:W(30,1)}),380],
+   [pz(s,{rf:W(46,1),hip:W(64,14),lf:W(30,1),rh:W(86,1.2)}),260,"out"],[pz(s,{rf:W(46,1),hip:W(64,14),lf:W(30,1),rh:W(86,1.2)}),800],[s,700]]};},
+ chimney:()=>{const Lx=44,Rx=88,at=y=>({hip:[Lx+14,y],lh:[Lx+1.5,y-6],rh:[Rx-1.5,y-16],lf:[Rx-1.5,y-4],rf:[Rx-1.5,y+8],n:[-1,0],upv:[-.38,-1]});
+   const w={poly:null,chim:[Lx,Rx]};return{w,holds:[],hero:3,frames:[
+   [at(92),600],[pz(at(92),{rf:[Rx-1.5,80]}),320],[pz(at(92),{rf:[Rx-1.5,80],hip:[Lx+14,82]}),380],[at(78),300],
+   [pz(at(78),{rf:[Rx-1.5,66]}),320],[pz(at(78),{rf:[Rx-1.5,66],hip:[Lx+14,68]}),380],[at(64),700],[at(92),900,"io"]]};}};
+const y2=y=>y;
+function holdSvg(W,u,type,col){const q=W(u,.6),f=v=>v.toFixed(1),q2=W(u+1,.6),ang=Math.atan2(q2[1]-q[1],q2[0]-q[0])*180/Math.PI,T=`transform="rotate(${f(ang)} ${f(q[0])} ${f(q[1])})"`;
+  if(type==="crimp")return `<rect x="${f(q[0]-3.6)}" y="${f(q[1]-1.1)}" width="7.2" height="2.2" rx=".6" fill="${col}" ${T}/>`;
+  if(type==="pocket")return `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="4" fill="${col}"/><circle cx="${f(q[0])}" cy="${f(q[1])}" r="1.8" fill="#050505"/>`;
+  if(type==="sloper"){const c=W(u,-1.4);return `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="6.4" ry="4.2" fill="${col}" ${T}/>`;}
+  if(type==="foot")return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="2.8" ry="1.7" fill="${col}" opacity=".85" ${T}/>`;
+  if(type==="smear")return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="3" ry="1" fill="#F4F4F5" opacity=".18" ${T}/>`;
+  return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="5" ry="3" fill="${col}" ${T}/>`;}
+const lerpPose=(a,b,u)=>{const o={n:u<.5?a.n:b.n};["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],u));o.air=u<.5?a.air:b.air;o.st=a.st&&b.st;o.look=1;if(a.upv||b.upv)o.upv=v2.lerp(a.upv||b.upv,b.upv||a.upv,u);return o;};
+// keep the hips far enough from the hands that the head sits between the arms instead of covering the holds
+function reachFix(M){M.frames.forEach(fr=>{const P=fr[0];if(P.upv||P.roof)return;const hm=mid2(P.lh,P.rh),d=v2.sub(P.hip,hm),L=v2.len(d),min=31;if(L<min&&L>0){const nh=v2.add(hm,v2.mul(d,min/L)),sh=v2.sub(nh,P.hip);fr[0]=Object.assign({},P,{hip:nh});}});return M;}
+let CSN=0;
+function cardScene(move,gear,col){const M=reachFix((CMOVE[move]||CMOVE.dead)()),f=v=>v.toFixed(1),g=gear||{},glow=g.glow?GLOWC[g.glow]:"",id="cd"+(++CSN),w=M.w;
+  // frame the whole move: every joint of every frame, plus the holds
+  const pts=[];M.frames.forEach(([P])=>["lh","rh","lf","rf","hip"].forEach(k=>pts.push(P[k])));M.holds.forEach(([u])=>pts.push(w.W(u,0)));
+  let x0=Math.min(...pts.map(p=>p[0]))-14,x1=Math.max(...pts.map(p=>p[0]))+14,y0=Math.min(...pts.map(p=>p[1]))-20,y1=Math.max(...pts.map(p=>p[1]))+10;
+  const want=.92;let vw=x1-x0,vh=y1-y0;if(vw/vh<want){const nw=vh*want;x0-=(nw-vw)/2;vw=nw;}else{const nh=vw/want;y0-=(nh-vh)/2;vh=nh;}
+  const pat=`<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".5" fill="#F4F4F5" opacity=".28"/></pattern></defs>`;
+  const P=a=>a.map(p=>f(p[0])+","+f(p[1])).join(" ");
+  const wall=w.chim?`<rect x="${x0-20}" y="${y0-20}" width="${w.chim[0]-x0+20}" height="${vh+40}" class="cwall"/><rect x="${x0-20}" y="${y0-20}" width="${w.chim[0]-x0+20}" height="${vh+40}" fill="url(#${id})"/><rect x="${w.chim[1]}" y="${y0-20}" width="${x1-w.chim[1]+40}" height="${vh+40}" class="cwall"/><rect x="${w.chim[1]}" y="${y0-20}" width="${x1-w.chim[1]+40}" height="${vh+40}" fill="url(#${id})"/><line class="cedge" x1="${w.chim[0]}" y1="${y0-20}" x2="${w.chim[0]}" y2="${y0+vh+20}"/><line class="cedge" x1="${w.chim[1]}" y1="${y0-20}" x2="${w.chim[1]}" y2="${y0+vh+20}"/>`
+    :`<polygon class="cwall" points="${P(w.poly)}"/><polygon points="${P(w.poly)}" fill="url(#${id})"/><polyline class="cedge" fill="none" points="${P(w.face)}"/>`;
+  const holds=M.holds.map(([u,t])=>holdSvg(w.W,u,t,col)).join("");
+  return `<svg class="cscene" viewBox="${f(x0)} ${f(y0)} ${f(vw)} ${f(vh)}" aria-hidden="true" data-mv="${move}" data-gear='${esc(JSON.stringify(g))}'${glow?` style="--fc:${glow}"`:""}>${pat}<rect x="${f(x0-40)}" y="${f(y0-40)}" width="${f(vw+80)}" height="${f(vh+80)}" class="cbg"/>${wall}<g class="chold">${holds}</g><g class="who">${figSvg(Object.assign({look:1},M.frames[M.hero][0]),1,g)}</g></svg>`;}
 function playCards(root){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  (root||document).querySelectorAll("svg.cscene:not([data-on])").forEach(sv=>{sv.dataset.on=1;const M=CMOVE[sv.dataset.mv](),g=JSON.parse(sv.dataset.gear||"{}"),who=sv.querySelector(".who");
+  (root||document).querySelectorAll("svg.cscene:not([data-on])").forEach(sv=>{sv.dataset.on=1;const M=reachFix(CMOVE[sv.dataset.mv]()),g=JSON.parse(sv.dataset.gear||"{}"),who=sv.querySelector(".who");
     const fr=M.frames,tot=fr.slice(1).reduce((a,k)=>a+k[1],0),t0=performance.now();
     const step=now=>{if(!sv.isConnected)return;let t=(now-t0)%tot,i=0;while(i<fr.length-2&&t>fr[i+1][1]){t-=fr[i+1][1];i++;}
       const b=fr[i+1],u=EASE[b[2]||"io"](Math.min(1,t/b[1]));who.innerHTML=figSvg(lerpPose(fr[i][0],b[0],u),1,g);requestAnimationFrame(step);};
@@ -994,8 +1024,9 @@ function tuck(c,s){const P=(x,y)=>v2.add(c,[x*s,y*s]);return{hip:P(0,0),lh:P(-6,
 const EASE={io:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,in:t=>t*t,out:t=>1-(1-t)*(1-t),lin:t=>t};
 // one frame of the figure from limb points
 function figSvg(P,s,gear){const n=P.n||[1,0],to=LEN.to*s,hm=v2.lerp(P.lh,P.rh,.5);
-  let up=v2.norm(v2.sub(hm,P.hip));if(P.st&&!P.rot)up=v2.norm(v2.lerp(up,[0,-1],.75));
-  const sh=v2.add(P.hip,v2.mul(up,to)),hd=v2.add(sh,v2.mul(up,LEN.nk*s));
+  let up=P.upv?v2.norm(P.upv):v2.norm(v2.sub(hm,P.hip));if(P.st&&!P.rot)up=v2.norm(v2.lerp(up,[0,-1],.75));
+  // look: tilt the head back from the wall, the way climbers look up at the next hold (keeps hands and holds visible)
+  const sh=v2.add(P.hip,v2.mul(up,to)),hd=v2.add(sh,v2.mul(P.look?v2.norm(v2.add(v2.mul(up,.62),v2.mul(n,-.78))):up,LEN.nk*s));
   const down=(a,b)=>a[1]>b[1],into=(a,b)=>(a[0]*n[0]+a[1]*n[1])>(b[0]*n[0]+b[1]*n[1]);
   const kneeL=P.fv&&!P.wk?(a,b)=>a[0]<b[0]:P.wk?(a,b)=>a[0]*P.wk>b[0]*P.wk:P.st?(a,b)=>a[0]<b[0]:into,kneeR=P.fv&&!P.wk?(a,b)=>a[0]>b[0]:P.wk?kneeL:P.st?(a,b)=>a[0]>b[0]:into;
   const [el,lh]=ik(sh,P.lh,LEN.ua*s,LEN.fa*s,P.fv?(a,b)=>a[0]<b[0]:down),[er,rh]=ik(sh,P.rh,LEN.ua*s,LEN.fa*s,P.fv?(a,b)=>a[0]>b[0]:down);
