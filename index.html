@@ -214,6 +214,7 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .scene .gr{fill:none;stroke:#2b3a2f;stroke-width:.8;stroke-linecap:round}
 .scene .cp{fill:#2d2f36;stroke:#5A9EAD;stroke-width:.6}.scene .cp.b{stroke:#E8A83E}
 .scene .chalk{fill:rgba(255,255,255,.3)}
+.scene .rh{fill:var(--rc,#d9d9de);opacity:.9}
 .stage.climbing .scene .chalk{fill:var(--rc,rgba(255,255,255,.3));opacity:.75}
 .replay{position:absolute;left:14px;top:30px;font:700 10px/1.2 "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:#fff;opacity:0;transition:opacity .3s;max-width:60%}
 .stage.climbing .replay{opacity:1}
@@ -849,8 +850,8 @@ function figSvg(P,s,gear){const n=P.n||[1,0],to=LEN.to*s,hm=v2.lerp(P.lh,P.rh,.5
   let up=v2.norm(v2.sub(hm,P.hip));if(P.st&&!P.rot)up=v2.norm(v2.lerp(up,[0,-1],.75));
   const sh=v2.add(P.hip,v2.mul(up,to)),hd=v2.add(sh,v2.mul(up,LEN.nk*s));
   const down=(a,b)=>a[1]>b[1],into=(a,b)=>(a[0]*n[0]+a[1]*n[1])>(b[0]*n[0]+b[1]*n[1]);
-  const kneeL=P.wk?(a,b)=>a[0]*P.wk>b[0]*P.wk:P.st?(a,b)=>a[0]<b[0]:into,kneeR=P.wk?kneeL:P.st?(a,b)=>a[0]>b[0]:into;
-  const [el,lh]=ik(sh,P.lh,LEN.ua*s,LEN.fa*s,down),[er,rh]=ik(sh,P.rh,LEN.ua*s,LEN.fa*s,down);
+  const kneeL=P.fv&&!P.wk?(a,b)=>a[0]<b[0]:P.wk?(a,b)=>a[0]*P.wk>b[0]*P.wk:P.st?(a,b)=>a[0]<b[0]:into,kneeR=P.fv&&!P.wk?(a,b)=>a[0]>b[0]:P.wk?kneeL:P.st?(a,b)=>a[0]>b[0]:into;
+  const [el,lh]=ik(sh,P.lh,LEN.ua*s,LEN.fa*s,P.fv?(a,b)=>a[0]<b[0]:down),[er,rh]=ik(sh,P.rh,LEN.ua*s,LEN.fa*s,P.fv?(a,b)=>a[0]>b[0]:down);
   const [kl,lf]=ik(P.hip,P.lf,LEN.th*s,LEN.sh*s,kneeL),[kr,rf]=ik(P.hip,P.rf,LEN.th*s,LEN.sh*s,kneeR);
   const pl=(...q)=>`<path d="M${q.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")}"/>`;
   const ang=Math.atan2(up[0],-up[1])*180/Math.PI;
@@ -898,31 +899,89 @@ function lvWallSvg(lv){const w=WALLS[lv],R=rnd(lv+3),f2=v=>v.toFixed(1),pts=a=>a
 function stageSvg(lv,gear){const col=gear&&gear.glow?GLOWC[gear.glow]:"";
   return `<svg class="scene" viewBox="${WALLS[lv].vb||"96 0 256 "+SC.H}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Your climber next to the ${WALLS[lv].name}. Tap to climb."${col?` style="--fc:${col}"`:""}>
     <g class="walls">${lvWallSvg(lv)}</g><g class="who">${figSvg(standPose([118,SC.F],SC.S),SC.S,gear)}</g></svg>`;}
+// ===== Face-on view: the camera looks at the rock face from behind the climber
+const FCX=232;
+function frontW(lv){return 74+lv*16;}
+function frontRoute(lv,r){const w=WALLS[lv],s=SC.S,top=w.sy+2,F=SC.F,R=[];let h=[[FCX-6,F-37],[FCX+5,F-35]],f=[[FCX-7,F],[FCX+7,F]];R.push({h:h.map(p=>[...p]),f:f.map(p=>[...p])});
+  let k=0;while(true){const lo=h[0][1]>h[1][1]?0:1,hi=1-lo,st=11+r()*5;if(h[hi][1]-st<top+6)break;
+    const side=lo===0?-1:1;h[lo]=[FCX+side*(3+r()*10)+(r()-.5)*6,h[hi][1]-st];R.push({h:h.map(p=>[...p]),f:f.map(p=>[...p])});
+    const fl=f[0][1]<f[1][1]?1:0,want=Math.max(h[0][1],h[1][1])+31+r()*4;if(f[fl][1]>want+3){f[fl]=[FCX+(fl?1:-1)*(5+r()*6),Math.min(F,want)];R.push({h:h.map(p=>[...p]),f:f.map(p=>[...p])});}k++;}
+  return R;}
+function frontHip(h,f,s){const hm=v2.lerp(h[0],h[1],.5),fm=v2.lerp(f[0],f[1],.5),leg=(LEN.th+LEN.sh)*s*.96,arm=(LEN.ua+LEN.fa)*s*.96,to=LEN.to*s;
+  let hip=[(hm[0]+fm[0])/2,fm[1]-leg*.8];
+  for(let i=0;i<20;i++){const up=v2.norm(v2.sub(hm,hip)),sh=v2.add(hip,v2.mul(up,to));h.forEach(p=>{const d=v2.sub(p,sh),L=v2.len(d);if(L>arm)hip=v2.add(hip,v2.mul(v2.norm(d),(L-arm)*.6));});
+    f.forEach(p=>{const d=v2.sub(hip,p),L=v2.len(d);if(L>leg)hip=v2.add(p,v2.mul(v2.norm(d),leg));});}
+  return hip;}
+function frontKeys(lv,r,o){const w=WALLS[lv],s=SC.S,K=[],idle=[118,SC.F],pace=.85+r()*.35,route=o.route,st0=[FCX,SC.F];
+  const k=(pose,t,e)=>K.push(Object.assign({t:Math.round((t||420)*pace*(.88+r()*.24)),e:e||"io",fv:1},pose));
+  const pose=m=>({lh:m.h[0],rh:m.h[1],lf:m.f[0],rf:m.f[1],hip:frontHip(m.h,m.f,s)});
+  if(o.start){k(standPose(st0,s),200);k(standPose(st0,s,"squat"),260);k(standPose(st0,s),240);}
+  else{k(standPose(idle,s),200);walkKeys(k,idle,st0,s);k(standPose(st0,s),200);}
+  k(Object.assign(standPose(st0,s,"reach"),{fv:1}),280);
+  const fallAt=o.fall===undefined?-1:o.fall;
+  for(let i=0;i<route.length;i++){const m=route[i],p=pose(m),pv=i?route[i-1]:null;
+    const handMv=pv&&(pv.h[0][1]!==m.h[0][1]||pv.h[1][1]!==m.h[1][1]);
+    if(handMv){const q=pose(pv),hold=pv.h[0][1]===m.h[0][1]?pv.h[0]:pv.h[1];q.hip=v2.add(v2.lerp(q.hip,[hold[0],q.hip[1]],.45),[0,-3*s]);k(q,280,"io");
+      k(Object.assign({},p,{hip:v2.lerp(p.hip,q.hip,.5)}),250,"out");k(p,300,"io");
+      if(fallAt>=0&&i>=fallAt){const g=[p.hip[0]+(r()-.5)*10,SC.F];k(Object.assign(tuck(v2.add(p.hip,[0,8*s]),s),{lh:v2.add(p.lh,[0,8*s]),rh:v2.add(p.rh,[0,8*s])}),180,"in");
+        k(standPose(g,s,"squat"),260,"in");k(standPose(g,s,"squat"),300);k(standPose(g,s,"shrug"),420);k(standPose(g,s),300);const e=o.end==="start"?st0:idle;walkKeys(k,g,e,s);k(standPose(e,s),220);return K;}
+      if(r()<.2){const c=Object.assign({},p),fr=pv.h[0][1]===m.h[0][1]?"rh":"lh";c[fr]=v2.add(c.hip,[fr==="lh"?-3:3,-2]);k(c,280);k(Object.assign({},c),240,"lin");k(p,260);}}
+    else k(p,i?300:380,"io");}
+  // top out over the edge, stand on top, celebrate, hop off the side
+  const top=w.sy,tp=[FCX,top],last=K[K.length-1];
+  k({lh:[FCX-6,top+1],rh:[FCX+6,top+1],lf:last.lf,rf:last.rf,hip:[FCX,top+14]},420);
+  k({lh:[FCX-8,top],rh:[FCX+8,top],lf:[FCX-6,top+3],rf:[FCX+5,top-1],hip:[FCX,top-6]},460);
+  k(standPose(tp,s),360);const cel=["pump","point","wave"][Math.floor(r()*3)];k(standPose(tp,s,cel),300,"out");k(standPose(tp,s,cel),420);
+  const land=[FCX+frontW(lv)/2+16,SC.F],flips=w.flip&&r()<.7?1:0;k(standPose(tp,s,"squat"),220);
+  if(flips)for(let f=1;f<=4;f++){const t=f/4,c=[tp[0]+(land[0]-tp[0])*t,tp[1]+(land[1]-tp[1])*t*t-Math.sin(Math.PI*t)*22];k(Object.assign(tuck(c,s),{rot:360*t}),110,"lin");}
+  else{const mid=v2.lerp(tp,land,.5);mid[1]=tp[1]-18;k(tuck(mid,s),300,"out");}
+  k(standPose(land,s,"squat"),220,"in");k(standPose(land,s),260);walkKeys(k,land,idle,s);k(standPose(idle,s),220);
+  return K;}
+function frontSvg(lv,route){const w=WALLS[lv],R=rnd(lv+11),f2=v=>v.toFixed(1),W=frontW(lv),top=w.sy,F=SC.F,id="fr"+lv;
+  const ol=[];const n=16;for(let i=0;i<=n;i++){const t=i/n,a=Math.PI*t;const x=FCX-Math.cos(a)*W/2*(1+.06*Math.sin(t*9+lv)),y=F-(F-top)*Math.pow(Math.sin(a),.35)*(1+.02*(R()-.5));ol.push([x,i===0||i===n?F:y]);}
+  const pts=ol.map(p=>p.map(f2).join(",")).join(" ");
+  let st="";for(let j=1;j<9;j++){const y=top+j*(F-top)/9+R()*3;st+=`<path d="M${FCX-W/2} ${f2(y)} Q${FCX} ${f2(y+(R()-.5)*8)} ${FCX+W/2} ${f2(y+(R()-.5)*6)}"/>`;}
+  let sp="";for(let i=0;i<80;i++)sp+=`<circle cx="${f2(FCX-W/2+R()*W)}" cy="${f2(top+R()*(F-top))}" r="${f2(.3+R()*.9)}" class="${R()<.25?"lich":"grain"}"/>`;
+  let cr="";for(let c=0;c<3;c++){let p=[FCX-W/3+R()*W*.66,top+4],d=`M${f2(p[0])} ${f2(p[1])}`;for(let i=0;i<6;i++){p=[p[0]+R()*8-4,p[1]+6+R()*10];if(p[1]>146)break;d+=` L${f2(p[0])} ${f2(p[1])}`;}cr+=`<path d="${d}"/>`;}
+  let tk="";for(let i=0;i<10;i++)tk+=`<ellipse class="chalk" opacity=".5" cx="${f2(FCX-W/2+8+R()*(W-16))}" cy="${f2(top+8+R()*(F-top-14))}" rx="2.4" ry="1.1"/>`;
+  const used=new Set();(route||[]).forEach(m=>[...m.h,...m.f].forEach(p=>{if(p[1]<F-1)used.add(p.map(f2).join(","));}));
+  const hs=[...used].map(q=>{const[x,y]=q.split(",");return `<ellipse class="rh" cx="${x}" cy="${(+y+1.2).toFixed(1)}" rx="3" ry="1.8"/>`;}).join("");
+  return `<defs><radialGradient id="g${id}" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#46474d"/><stop offset=".6" stop-color="#2a2b30"/><stop offset="1" stop-color="#16171a"/></radialGradient><clipPath id="c${id}"><polygon points="${pts}"/></clipPath></defs>
+    <path class="hill" d="M0 150 Q60 126 120 136 T230 128 T340 134 T420 140 V150Z"/>
+    <polygon points="${pts}" fill="url(#g${id})"/><g clip-path="url(#c${id})"><g class="strata">${st.replace(/<path/g,'<path fill="none"')}</g>${sp}<g class="crk">${cr}</g>${tk}${hs}</g>
+    <rect class="gnd" x="0" y="150" width="420" height="40"/>
+    <rect class="cp" x="${f2(FCX-40)}" y="144" width="38" height="6" rx="1"/><rect class="cp b" x="${f2(FCX+2)}" y="144.5" width="38" height="5.5" rx="1"/>`;}
 // replay the member's latest rated climb: its color, and whether they flashed, sent after attempts, or are still projecting
 function lastClimb(){const it=Object.entries(FB).filter(([id,f])=>f&&f.status&&byId(id)).sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""))[0];if(!it)return null;
   const c=byId(it[0]),f=it[1],n=f.status==="flash"?1:Math.max(1,Math.min(30,f.tries||(f.status==="proj"?2:2)));
   return{c,f,col:HEX[c.color],label:`${name(c)} · ${f.status==="flash"?"Flashed":f.status==="sent"?`Sent in ${n>=30?"30+":n} attempts`:`Projecting · ${n} attempt${n>1?"s":""}`}`,
     falls:f.status==="flash"?0:f.status==="sent"?Math.min(2,n-1):Math.min(2,n),send:f.status!=="proj"};}
-function climbPlan(lv,last){const r=Math.random;if(!last)return climbKeys(lv,r);
+function climbPlan(lv,last,view){const r=Math.random;
+  if(view==="front"){const route=frontRoute(lv,r),K=[];const falls=last?last.falls:(lv>=1&&r()<.18?1:0),send=last?last.send:true,hi=Math.max(2,route.length-2);
+    for(let a=0;a<falls;a++){const q=frontKeys(lv,r,{route,fall:Math.min(hi,2+Math.floor(r()*hi)),start:a>0,end:(a<falls-1||send)?"start":"idle"});K.push(...(a?q.slice(1):q));}
+    if(send){const q=frontKeys(lv,r,{route,start:falls>0});K.push(...(falls?q.slice(1):q));}
+    K.route=route;return K;}
+  if(!last)return climbKeys(lv,r);
   const K=[];const route=mkRoute(WALLS[lv],r),hi=Math.max(2,route.length-2);
   for(let a=0;a<last.falls;a++){const q=climbKeys(lv,r,{fall:Math.min(hi,2+Math.floor(r()*hi)),start:a>0,end:(a<last.falls-1||last.send)?"start":"idle"});K.push(...(a?q.slice(1):q));}
   if(last.send){const q=climbKeys(lv,r,{fall:-1,start:last.falls>0});K.push(...(last.falls?q.slice(1):q));}
   return K;}
 // play: idle bounce until tapped, then climb
 function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)return;const s=SC.S,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-  let keys=null,t0=0,raf=0;const base=standPose([118,SC.F],s);
+  let keys=null,t0=0,raf=0,view="side";const base=standPose([118,SC.F],s);
   const lerpP=(a,b,t)=>{const o={};["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],t));o.n=v2.lerp(a.n||[1,0],b.n||[1,0],t);
-    o.st=t<.5?a.st:b.st;o.wk=t<.5?a.wk:b.wk;o.rot=(a.rot||0)+((b.rot||0)-(a.rot||0))*t;if(b.rot===undefined&&a.rot)o.rot=a.rot>=359?0:o.rot;
+    o.st=t<.5?a.st:b.st;o.wk=t<.5?a.wk:b.wk;o.fv=t<.5?a.fv:b.fv;o.rot=(a.rot||0)+((b.rot||0)-(a.rot||0))*t;if(b.rot===undefined&&a.rot)o.rot=a.rot>=359?0:o.rot;
     ["lh","rh","lf","rf"].forEach(k=>{const d=v2.len(v2.sub(a[k],b[k]));if(d>3&&!b.air&&!a.air&&!(a.st&&b.st))o[k]=v2.add(o[k],v2.mul(o.n,-Math.sin(Math.PI*t)*Math.min(4,d*.3)));});return o;};
   const frame=now=>{if(!document.body.contains(who))return cancelAnimationFrame(raf);
     if(!keys){if(!still){const b=Math.sin(now/127)*.5+.5,p=Object.assign({},base,{hip:v2.add(base.hip,[0,b*1.3]),lh:v2.add(base.lh,[0,b*1.6]),rh:v2.add(base.rh,[0,b*1.6])});who.innerHTML=figSvg(p,s,gear);}
       raf=requestAnimationFrame(frame);return;}
     let t=now-t0,i=0;while(i<keys.length-1&&t>keys[i+1].t){t-=keys[i+1].t;i++;}
-    if(i>=keys.length-1){keys=null;root.classList.remove("climbing");raf=requestAnimationFrame(frame);return;}
+    if(i>=keys.length-1){keys=null;root.classList.remove("climbing");if(view==="front"){const wl=root.querySelector(".walls");if(wl)wl.innerHTML=lvWallSvg(lv);}raf=requestAnimationFrame(frame);return;}
     const b=keys[i+1];who.innerHTML=figSvg(lerpP(keys[i],b,EASE[b.e||"io"](Math.min(1,t/b.t))),s,gear);raf=requestAnimationFrame(frame);};
   root.onclick=()=>{if(keys)return;const last=lastClimb(),cap=root.querySelector(".replay");
     if(last){root.style.setProperty("--rc",last.col);if(cap)cap.textContent=last.label;}
-    keys=climbPlan(lv,last);keys[0].t=0;t0=performance.now();root.classList.add("climbing");};
+    view=view==="front"?"side":"front";keys=climbPlan(lv,last,view);keys[0].t=0;t0=performance.now();root.classList.add("climbing");
+    const wl=root.querySelector(".walls");if(wl)wl.innerHTML=view==="front"?frontSvg(lv,keys.route):lvWallSvg(lv);};
   raf=requestAnimationFrame(frame);}
 
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
