@@ -368,6 +368,25 @@ details[open] .gchev{transform:rotate(180deg)}
 .gh i{font-style:normal;font-size:12px;color:var(--accent);font-weight:700}
 
 /* ===== Hub */
+button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .chev{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2.4;flex:none}
+.pcard{border-radius:8px;overflow:hidden;background:#0A0A0C;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 55%,var(--line)),0 0 26px -10px rgba(255,46,63,.8)}
+.pcs{position:relative}.cscene{display:block;width:100%;height:auto}
+.cbg{fill:#050505}.cwall{fill:#1B1C21}.cedge{stroke:#F4F4F5;stroke-opacity:.55;stroke-width:.8}.cdots circle{fill:#F4F4F5;opacity:.25}
+.cfx path{fill:none;stroke:#F4F4F5;stroke-opacity:.35;stroke-width:.8;stroke-linecap:round}
+.cscene .fig{fill:none;stroke:var(--fc,#FF2E3F);stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px rgba(255,46,63,.9)) drop-shadow(0 0 4px rgba(255,46,63,.45))}.cscene .hd{fill:var(--fc,#FF2E3F);stroke:none}.cscene .gw{stroke:none;stroke-width:1}
+.pcmv,.pcex{position:absolute;top:10px;padding:3px 8px;border-radius:2px;font:700 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+.pcmv{left:10px;background:var(--accent);color:#050505}.pcex{right:10px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.pcb{padding:14px;display:flex;flex-direction:column;gap:12px}.pct{display:flex;align-items:center;gap:12px}.pct .lb svg{width:40px;height:44px}.pct h2{margin:0;font-size:26px;line-height:1}
+.pctl{margin:4px 0 0;font:700 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.pcst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pcst div{background:#050505;box-shadow:0 0 0 1px var(--line);border-radius:4px;padding:8px 4px;text-align:center}
+.pcst b{display:block;font:800 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pcst span{display:block;margin-top:4px;font:700 10px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pcfa{margin:0;display:flex;align-items:center;gap:8px;font:700 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pcfa .sw{width:12px;height:12px}
+.cpk{display:flex;flex-direction:column;gap:10px}.tlist{padding:10px;display:flex;flex-direction:column;gap:6px}
+.ti{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border:0;border-radius:4px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--ink);text-align:left}
+.ti b{font:800 17px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}.ti small{font:500 11px "JetBrains Mono",monospace;color:var(--muted);text-align:right}
+.ti[aria-pressed="true"]{box-shadow:0 0 0 1px var(--accent)}.ti[aria-pressed="true"] small{color:var(--accent)}.ti.lock{opacity:.45}
+.mvs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mvs button{min-height:44px;border:0;border-radius:4px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--muted);font:700 12px "JetBrains Mono",monospace;text-transform:uppercase}
+.mvs button[aria-pressed="true"]{color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
 .mebtn{margin-left:auto;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:right;color:var(--ink)}
 .mlv{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.mlv b{font:800 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
 .mlv small{font:700 10px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
@@ -611,7 +630,7 @@ function faOf(c){if(MYFA[c.id])return{me:1,who:"You",when:fmtD(new Date(MYFA[c.i
   if(STRIPPED[c.z])return null;const h=hash(c.id+"fa");if(h%4===0)return null;
   const r=resetDate(c.z),now=new Date();let d=r?new Date(r.getTime()+(1+h%6)*864e5):new Date(now.getTime()-(3+h%20)*864e5);if(d>now)d=now;
   return{who:FANAMES[(h>>>3)%FANAMES.length],when:fmtD(d),ex:1};}
-const faLine=c=>{const f=faOf(c);return f?`<div class="fa ${f.me?"me":""}"><b>FA</b><span>${esc(f.who)} · ${f.when}</span>${f.ex?`<span class="ex">Example</span>`:""}</div>`:`<div class="fa open"><b>FA</b><span>Open. Send it first and it's yours.</span></div>`;};
+const faLine=c=>{const f=faOf(c);return f?`<button class="fa ${f.me?"me":""}" data-fa="${c.id}" aria-label="First ascent by ${esc(f.who)}. Open player card."><b>FA</b><span>${esc(f.who)} · ${f.when}</span>${f.ex?`<span class="ex">Example</span>`:""}<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`:`<div class="fa open"><b>FA</b><span>Open. Send it first and it's yours.</span></div>`;};
 // Changes setters made because of feedback (example data)
 const CHANGES=[
   {id:"z8-9",when:"Nov 19",what:"Spinning foot hold tightened",n:4},
@@ -746,16 +765,63 @@ function gearGrid(){const st=gearStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4
 // Customize: gear lives in its own sheet so the profile stays short
 function custBtn(){const st=gearStats(),got=GEAR.filter(x=>x[4](st)).length;
   return `<button class="cust" id="cust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Customize</b><small>${got}/${GEAR.length}</small></button>`;}
+function cardPick(){const st=gearStats(),cd=myCard(),cur=TITLES.find(x=>x[0]===PROF.title&&x[3](st))||TITLES[0];
+  return `<div class="cpk"><h3 class="gh"><span>Player card</span><em>What others see</em></h3>${playerCard(cd)}
+    <details class="ggrp" ${OPEN.has("ctitle")?"open":""} data-k="ctitle"><summary class="gh"><span>Title</span><em>${esc(cur[1])}</em><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="tlist">${TITLES.map(([id,t,how,ok])=>`<button class="ti ${ok(st)?"":"lock"}" data-ti="${id}" ${ok(st)?`aria-pressed="${cur[0]===id}"`:"disabled"}><b>${t}</b><small>${ok(st)?(cur[0]===id?"Showing":"Tap to show"):how}</small></button>`).join("")}</div></details>
+    <span class="ql">Card move</span><div class="mvs" role="group" aria-label="Card move">${MOVES.map(([id,l])=>`<button data-mv="${id}" aria-pressed="${cd.move===id}">${l}</button>`).join("")}</div></div>`;}
 function openCustomize(){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Customize your climber");
   const draw=()=>{const y=el.querySelector(".pin")?el.querySelector(".pin").scrollTop:0;
-    el.innerHTML=`<div class="pin cpin"><div class="chd">${avatar(1)}<div><h2>Customize</h2><p class="muted">Earn gear by giving feedback.</p></div></div>${gearGrid()}<button class="primary" id="cdone">Done</button></div>`;
+    el.innerHTML=`<div class="pin cpin"><div class="chd">${avatar(1)}<div><h2>Customize</h2><p class="muted">Earn gear by giving feedback.</p></div></div>${cardPick()}${gearGrid()}<button class="primary" id="cdone">Done</button></div>`;
     el.querySelector(".pin").scrollTop=y;
     el.querySelectorAll("details.gslot").forEach(d=>d.ontoggle=()=>{const k="gear"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
+    el.querySelectorAll("details[data-k]").forEach(d=>d.ontoggle=()=>{d.open?OPEN.add(d.dataset.k):OPEN.delete(d.dataset.k);});
     el.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();draw();});
+    el.querySelectorAll("[data-ti]").forEach(b=>b.onclick=()=>{PROF.title=b.dataset.ti;saveProf();draw();});
+    el.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{PROF.move=b.dataset.mv;saveProf();draw();});
     el.querySelector("#cdone").onclick=close;};
   const close=()=>{el.remove();const y=scrollY;render();scrollTo(0,y);};
   draw();document.body.appendChild(el);el.onclick=e=>{if(e.target===el)close();};}
 function wireGear(){const b=$("#cust");if(b)b.onclick=openCustomize;}
+// ===== Player card: what others see when they tap a name (FA line). Title + card move are picked in Customize.
+const TITLES=[
+ // [id, title, how to unlock, test(stats)]
+ ["fresh","Fresh Chalk","Everyone starts here",()=>true],
+ ["fa","First Ascensionist","Claim a first ascent",x=>x.fa>=1],
+ ["flash","Flash Fiend","Log 3 flashes",x=>x.flash>=3],
+ ["proj","Project Warrior","Rate 3 climbs you haven't sent",x=>x.proj>=3],
+ ["beta","Beta Whisperer","Write 5 notes to setters",x=>x.notes>=5],
+ ["sweep","Zone Sweeper","Rate every climb in a zone",x=>x.zone],
+ ["change","Setter's Favorite","Your feedback leads to a change",x=>x.changes>=1]];
+const MOVES=[["dyno","Dyno"],["heel","Heel hook"],["cut","Cut feet"]];
+// Card wall: an overhang seen from the side. W(u,v) = u up the face from its base, v out from the face toward the climber.
+const CW={B:[96,112],d:[-.44,-.9],o:[-.9,.44]},W=(u,v)=>[CW.B[0]+CW.d[0]*u+CW.o[0]*v,CW.B[1]+CW.d[1]*u+CW.o[1]*v],ad=(p,dx,dy)=>[p[0]+dx,p[1]+dy];
+const CPOSE={
+ dyno:()=>{const rh=W(100,1.5),sh=ad(rh,-6,18),hip=ad(sh,-7,15);return{rh,lh:ad(sh,-17,6),hip,lf:ad(hip,-16,21),rf:ad(hip,-5,27),n:[.9,-.44],air:1,holds:[100,72,44,22],fx:1};},
+ heel:()=>{const hip=W(64,20);return{rh:W(78,1.5),lh:W(72,1.5),rf:W(89,2),lf:ad(hip,-8,25),hip,n:[.9,-.44],holds:[89,78,72,40]};},
+ cut:()=>{const rh=W(90,1.5),lh=W(80,1.5),sh=ad([(rh[0]+lh[0])/2,(rh[1]+lh[1])/2],-7,17),hip=ad(sh,-1,16);return{rh,lh,hip,lf:ad(hip,-20,19),rf:ad(hip,-13,24),n:[.9,-.44],holds:[90,80,50,26],fx:2};}};
+function cardScene(move,gear,col){const P=(CPOSE[move]||CPOSE.heel)(),f=v=>v.toFixed(1),g=gear||{},glow=g.glow?GLOWC[g.glow]:"";
+  const e0=W(-20,0),e1=W(175,0),wall=`<polygon class="cwall" points="${f(e0[0])},${f(e0[1])} ${f(e1[0])},${f(e1[1])} 160,${f(e1[1])} 160,${f(e0[1])}"/><line class="cedge" x1="${f(e0[0])}" y1="${f(e0[1])}" x2="${f(e1[0])}" y2="${f(e1[1])}"/>`;
+  const holds=P.holds.map(u=>{const q=W(u,.6);return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="4" ry="2.4" fill="${col}" transform="rotate(-64 ${f(q[0])} ${f(q[1])})"/>`;}).join("");
+  let dots="";for(let u=4;u<136;u+=9)for(let v=-4;v>-90;v-=9){const q=W(u,v);if(q[0]<150&&q[1]>-20&&q[1]<122)dots+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r=".5"/>`;}
+  const fx=P.fx===1?`<g class="cfx"><path d="M${f(P.hip[0]-14)} ${f(P.hip[1]+6)} q-6 -10 -1 -22"/><path d="M${f(P.hip[0]-20)} ${f(P.hip[1]+16)} q-7 -8 -4 -20"/></g>`:P.fx===2?`<g class="cfx"><path d="M${f(P.lf[0]-6)} ${f(P.lf[1]-4)} q-5 3 -4 9"/><path d="M${f(P.rf[0]+6)} ${f(P.rf[1]-3)} q5 3 4 9"/></g>`:"";
+  return `<svg class="cscene" viewBox="-4 -12 140 106" aria-hidden="true"${glow?` style="--fc:${glow}"`:""}><rect x="-40" y="-30" width="200" height="160" class="cbg"/>${wall}<g class="cdots">${dots}</g>${holds}${fx}${figSvg(P,1,g)}</svg>`;}
+function myCard(){const st=gearStats(),p=progress(),t=TITLES.find(x=>x[0]===PROF.title&&x[3](st))||TITLES[0];
+  return{name:(LIVE&&SES&&SES.name)||PROF.name||"You",title:t[1],lvl:p.li,lname:p.name,gear:gearOn(),move:PROF.move||"heel",fa:st.fa,sends:st.sends,flash:st.flash,me:1};}
+// Example players until the database can share other climbers' cards
+function exCard(nm){const h=hash(nm),G={};const pick=(sl,ids)=>{const v=ids[(h>>>(sl.length*3))%(ids.length+1)];if(v)G[sl]=v;};
+  pick("head",["band","beanie","cap","lamp","crown"]);pick("hands",["tape","brush","puff"]);pick("back",["bag","pad"]);pick("feet",["shoes"]);pick("legs",["knee"]);pick("glow",["blue","green","gold"]);
+  const lvl=1+h%4,ti=1+(h>>>5)%(TITLES.length-1);
+  return{name:nm,title:TITLES[ti][1],lvl,lname:LEVELS[lvl][1],gear:G,move:MOVES[(h>>>9)%MOVES.length][0],fa:1+(h>>>11)%6,sends:8+(h>>>13)%40,flash:2+(h>>>17)%12,ex:1};}
+function playerCard(cd,c){const col=c?HEX[c.color]:"#FF2E3F",mv=MOVES.find(m=>m[0]===cd.move)||MOVES[1];
+  return `<div class="pcard"><div class="pcs">${cardScene(cd.move,cd.gear,col)}<span class="pcmv">${mv[1]}</span>${cd.ex?`<span class="pcex">Example</span>`:""}</div>
+    <div class="pcb"><div class="pct"><span class="lb">${hexBadge("#FF2E3F",1,cd.lvl+1)}</span><div><h2>${esc(cd.name)}</h2><p class="pctl">${esc(cd.title)}</p></div></div>
+    <div class="pcst"><div><b>${cd.fa}</b><span>FAs</span></div><div><b>${cd.sends}</b><span>Sends</span></div><div><b>${cd.flash}</b><span>Flashes</span></div><div><b>${esc(cd.lname)}</b><span>Level</span></div></div>
+    ${c?`<p class="pcfa"><span class="sw" style="background:${col}"></span>FA of ${esc(name(c))}</p>`:""}</div></div>`;}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-fa]");if(!b)return;const c=byId(b.dataset.fa),f=c&&faOf(c);if(f)openCard(f.me?myCard():exCard(f.who),c);});
+function openCard(cd,c){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label",cd.name+"'s player card");
+  el.innerHTML=`<div class="pin">${playerCard(cd,c)}<button class="ghost" id="pcx">Close</button></div>`;
+  document.body.appendChild(el);el.onclick=e=>{if(e.target===el)el.remove();};el.querySelector("#pcx").onclick=()=>el.remove();}
 // ===== Profile stage: level wall + climbing animation
 // The figure is drawn from joints (hips, hands, feet), so it can climb. Gear rides along on the joints.
 const SC={W:352,H:160,F:150,S:.6};
