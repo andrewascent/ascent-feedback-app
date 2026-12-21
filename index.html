@@ -214,6 +214,8 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .mehd .lvl{width:100%}
 .gear{width:100%;margin-top:4px}
 .ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gslot .ggrid{padding:4px 0 10px}
+.gear>.gh{margin-bottom:4px}
 .gi{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 9px;border:0;border-radius:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--text);text-align:center;min-height:118px}
 .gi .av{width:44px;height:58px}
 .gi b{font:700 12px/1.15 "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase}
@@ -680,10 +682,13 @@ function avatar(big,gear){const g=gear||gearOn(),h=s=>g.hands===s;
       <g class="ab"><path d="M30 30 21 37 18 29"/>${h("tape")?GSVG.tapeB:""}${h("puff")?GSVG.puffB:""}</g>
       <g class="af"><path d="M30 30 40 34 47 27"/>${h("tape")?GSVG.tapeF:""}${h("brush")?GSVG.brush:""}${h("puff")?GSVG.puffF:""}</g>
       <circle class="hd" cx="31" cy="19" r="8"/>${g.head?GSVG[g.head]:""}</g></g></svg></span>`;}
+const SLOTS=[["head","Head"],["hands","Hands"],["back","Back"],["legs","Legs"],["feet","Feet"],["glow","Glow"]];
 function gearGrid(){const st=gearStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4](st)).length;
-  return `<div class="gear"><h3 class="gh"><span>Gear</span><em>Earned by giving feedback</em><i>${got}/${GEAR.length}</i></h3><div class="ggrid">${GEAR.map(([id,slot,nm,how,t])=>{const ok=t(st),on=eq[slot]===id&&ok;
-    return `<button class="gi${ok?"":" lock"}${on?" on":""}" data-id="${id}" data-slot="${slot}" ${ok?`aria-pressed="${on}"`:"disabled"} aria-label="${nm}${ok?"":`, locked. ${how}`}">${avatar(0,{[slot]:id})}<b>${nm}</b>${ok?`<small>${on?"Wearing":"Tap to wear"}</small>`:`<small class="how">${how}</small>`}</button>`;}).join("")}</div></div>`;}
-function wireGear(){document.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();
+  const tile=([id,slot,nm,how,t])=>{const ok=t(st),on=eq[slot]===id&&ok;
+    return `<button class="gi${ok?"":" lock"}${on?" on":""}" data-id="${id}" data-slot="${slot}" ${ok?`aria-pressed="${on}"`:"disabled"} aria-label="${nm}${ok?"":`, locked. ${how}`}">${avatar(0,{[slot]:id})}<b>${nm}</b>${ok?`<small>${on?"Wearing":"Tap to wear"}</small>`:`<small class="how">${how}</small>`}</button>`;};
+  return `<div class="gear"><h3 class="gh"><span>Gear</span><em>Earned by giving feedback</em><i>${got}/${GEAR.length}</i></h3>${SLOTS.map(([sl,lab])=>{const its=GEAR.filter(x=>x[1]===sl),u=its.filter(x=>x[4](st)).length,w=its.find(x=>x[0]===eq[sl]&&x[4](st));
+    return `<details class="ggrp gslot" data-g="${sl}" ${OPEN.has("gear"+sl)?"open":""}><summary class="gh"><span>${lab}</span><em>${w?`Wearing ${w[2]}`:u?`${u} unlocked`:"Locked"}</em><i>${u}/${its.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ggrid">${its.map(tile).join("")}</div></details>`;}).join("")}</div>`;}
+function wireGear(){document.querySelectorAll("details.gslot").forEach(d=>d.ontoggle=()=>{const k="gear"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});document.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();
   const y=scrollY;render();scrollTo(0,y);const av=document.querySelector(".stage .av");if(av){av.classList.add("hop");}});}
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
