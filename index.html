@@ -231,6 +231,14 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .mehd h1{font-size:36px;line-height:1;text-align:center;overflow-wrap:anywhere;text-shadow:0 0 18px rgba(255,46,63,.45)}
 .mehd .lvl{width:100%}
 .gear{width:100%;margin-top:4px}
+.cust{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line);padding:12px 14px;color:var(--text);text-align:left;min-height:48px}
+.cust svg{width:20px;height:20px;fill:none;stroke:#FF2E3F;stroke-width:2;stroke-linecap:round;flex:none}
+.cust b{font:800 16px/1 "Barlow Condensed",var(--f);text-transform:uppercase;letter-spacing:.04em}
+.cust small{margin-left:auto;color:var(--muted);font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase}
+.cpin{max-height:88vh;overflow:auto}
+.chd{display:flex;align-items:center;gap:14px}
+.chd .av{width:54px;height:72px}
+.chd p{margin:2px 0 0;font-size:14px}
 .ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .gslot .ggrid{padding:4px 0 10px}
 .gear>.gh{margin-bottom:4px}
@@ -706,8 +714,19 @@ function gearGrid(){const st=gearStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4
     return `<button class="gi${ok?"":" lock"}${on?" on":""}" data-id="${id}" data-slot="${slot}" ${ok?`aria-pressed="${on}"`:"disabled"} aria-label="${nm}${ok?"":`, locked. ${how}`}">${avatar(0,{[slot]:id})}<b>${nm}</b>${ok?`<small>${on?"Wearing":"Tap to wear"}</small>`:`<small class="how">${how}</small>`}</button>`;};
   return `<div class="gear"><h3 class="gh"><span>Gear</span><em>Earned by giving feedback</em><i>${got}/${GEAR.length}</i></h3>${SLOTS.map(([sl,lab])=>{const its=GEAR.filter(x=>x[1]===sl),u=its.filter(x=>x[4](st)).length,w=its.find(x=>x[0]===eq[sl]&&x[4](st));
     return `<details class="ggrp gslot" data-g="${sl}" ${OPEN.has("gear"+sl)?"open":""}><summary class="gh"><span>${lab}</span><em>${w?`Wearing ${w[2]}`:u?`${u} unlocked`:"Locked"}</em><i>${u}/${its.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ggrid">${its.map(tile).join("")}</div></details>`;}).join("")}</div>`;}
-function wireGear(){document.querySelectorAll("details.gslot").forEach(d=>d.ontoggle=()=>{const k="gear"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});document.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();
-  const y=scrollY;render();scrollTo(0,y);});}
+// Customize: gear lives in its own sheet so the profile stays short
+function custBtn(){const st=gearStats(),got=GEAR.filter(x=>x[4](st)).length;
+  return `<button class="cust" id="cust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Customize</b><small>${got}/${GEAR.length} gear unlocked</small></button>`;}
+function openCustomize(){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Customize your climber");
+  const draw=()=>{const y=el.querySelector(".pin")?el.querySelector(".pin").scrollTop:0;
+    el.innerHTML=`<div class="pin cpin"><div class="chd">${avatar(1)}<div><h2>Customize</h2><p class="muted">Earn gear by giving feedback.</p></div></div>${gearGrid()}<button class="primary" id="cdone">Done</button></div>`;
+    el.querySelector(".pin").scrollTop=y;
+    el.querySelectorAll("details.gslot").forEach(d=>d.ontoggle=()=>{const k="gear"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
+    el.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();draw();});
+    el.querySelector("#cdone").onclick=close;};
+  const close=()=>{el.remove();const y=scrollY;render();scrollTo(0,y);};
+  draw();document.body.appendChild(el);el.onclick=e=>{if(e.target===el)close();};}
+function wireGear(){const b=$("#cust");if(b)b.onclick=openCustomize;}
 // ===== Profile stage: level wall + climbing animation
 // The figure is drawn from joints (hips, hands, feet), so it can climb. Gear rides along on the joints.
 const SC={W:352,H:160,F:150,S:.6};
@@ -1222,7 +1241,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
       <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
       ${tr.length?`<div class="trs"><p class="ql">Attempts it usually takes you to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em><small>${x.n} send${x.n>1?"s":""}</small></div>`).join("")}</div>`:""}</section>`:"";
   $("#root").innerHTML=`<main class="app mine">
-    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1} · ${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">${(l=>l?`Tap to replay your last climb`:"Tap to climb")(lastClimb())}</span><span class="replay"></span></div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${gearGrid()}</div></section>
+    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1} · ${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">${(l=>l?`Tap to replay your last climb`:"Tap to climb")(lastClimb())}</span><span class="replay"></span></div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${custBtn()}</div></section>
     <section class="card prog">
       <div class="stats s4"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Feedback given</span></div><div><b>${mych.length}</b><span>Changes made</span></div></div>
       <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div>
