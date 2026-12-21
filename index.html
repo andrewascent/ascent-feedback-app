@@ -203,10 +203,18 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .me{margin-left:auto;width:48px;height:48px;border-radius:50%;border:0;padding:6px 8px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 0 14px rgba(255,46,63,.25)}
 .me .av{width:100%;height:100%}
 .mehd{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:4px}
-.stage{position:relative;width:100%;height:150px;border-radius:6px;overflow:hidden;background:radial-gradient(ellipse 30% 55% at 50% 55%,rgba(255,46,63,.18),transparent 70%),#0b0b0d;box-shadow:0 0 0 1px var(--line)}
-.stage::before{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-linear-gradient(90deg,rgba(255,46,63,.28) 0 8px,transparent 8px 12px) 0 0/100% 4px no-repeat,repeating-linear-gradient(90deg,rgba(255,46,63,.12) 0 4px,transparent 4px 12px) 6px 10px/100% 4px no-repeat}
-.stage::after{content:"";position:absolute;left:50%;bottom:20px;width:60px;height:4px;transform:translateX(-50%);background:#FF2E3F;box-shadow:0 0 10px #FF2E3F;opacity:.55}
-.stage .av{position:absolute;left:50%;bottom:20px;width:66px;height:88px;transform:translateX(-50%);cursor:pointer}
+.stage{position:relative;width:100%;aspect-ratio:1.6;border-radius:6px;overflow:hidden;background:radial-gradient(ellipse 30% 55% at 50% 55%,rgba(255,46,63,.18),transparent 70%),#0b0b0d;box-shadow:0 0 0 1px var(--line)}
+.stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scene{position:absolute;inset:0;width:100%;height:100%}
+.scene .wl{fill:#17181c;stroke:#2a2b31;stroke-width:1}
+.scene .wf{fill:none;stroke:#FF2E3F;stroke-width:1.4;stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(255,46,63,.8))}
+.scene .wv{fill:#2a2b31;stroke:#3a3b42;stroke-width:.8}
+.scene .fig{fill:none;stroke:var(--fc,#FF2E3F);stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(255,46,63,.9)) drop-shadow(0 0 6px rgba(255,46,63,.45))}
+.scene .hd{fill:var(--fc,#FF2E3F);stroke:none}
+.scene .gw{stroke:none;stroke-width:1}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(90deg,rgba(255,46,63,.3) 0 8px,transparent 8px 12px) 0 0/100% 3px no-repeat}
+.tapc{position:absolute;left:14px;top:30px;font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);transition:opacity .3s}
+.stage.climbing .tapc{opacity:0}
 .stage .tagl,.stage .tagr{position:absolute;top:12px;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .stage .tagl{left:14px}.stage .tagr{right:14px;color:#FF2E3F}
 .mehd .mi{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -689,7 +697,138 @@ function gearGrid(){const st=gearStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4
   return `<div class="gear"><h3 class="gh"><span>Gear</span><em>Earned by giving feedback</em><i>${got}/${GEAR.length}</i></h3>${SLOTS.map(([sl,lab])=>{const its=GEAR.filter(x=>x[1]===sl),u=its.filter(x=>x[4](st)).length,w=its.find(x=>x[0]===eq[sl]&&x[4](st));
     return `<details class="ggrp gslot" data-g="${sl}" ${OPEN.has("gear"+sl)?"open":""}><summary class="gh"><span>${lab}</span><em>${w?`Wearing ${w[2]}`:u?`${u} unlocked`:"Locked"}</em><i>${u}/${its.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ggrid">${its.map(tile).join("")}</div></details>`;}).join("")}</div>`;}
 function wireGear(){document.querySelectorAll("details.gslot").forEach(d=>d.ontoggle=()=>{const k="gear"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});document.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();
-  const y=scrollY;render();scrollTo(0,y);const av=document.querySelector(".stage .av");if(av){av.classList.add("hop");}});}
+  const y=scrollY;render();scrollTo(0,y);});}
+// ===== Profile stage: level wall + climbing animation
+// The figure is drawn from joints (hips, hands, feet), so it can climb. Gear rides along on the joints.
+const SC={W:352,H:160,F:150,S:.6};
+const LEN={th:14.5,sh:15,ua:11,fa:10,to:16,nk:11,hr:8};
+// Each level's wall. face = wall surface from the floor up to the lip. top = the standing spot on top.
+// holds = distances up the face. route = list of [left hand, right hand, left foot, right foot] hold numbers (-1 = off).
+const WALLS=[
+ {name:"Portaboulder",face:[[232,150],[216,90]],shape:[[232,150],[216,90],[254,90],[270,150],[261,150],[248,99],[226,99],[240,150]],top:[[216,90],[254,90]],hc:"#FF6FB5",step:11,flip:0},
+ {name:"Garage board",face:[[236,150],[200,74]],shape:[[236,150],[200,74],[272,74],[272,150]],top:[[200,74],[272,74]],hc:"#E8A83E",step:12,flip:0},
+ {name:"Spray wall",face:[[246,150],[182,68]],shape:[[246,150],[182,68],[292,68],[292,150]],top:[[182,68],[292,68]],hc:"#3BE38A",step:12,heel:1,flip:0},
+ {name:"Comp wall",face:[[264,150],[264,128],[198,62]],shape:[[264,150],[264,128],[198,62],[308,62],[308,150]],top:[[198,62],[308,62]],vol:[[238,102],[225,89],[219,104]],hc:"#F4F4F5",step:12,dyno:1,flip:1},
+ {name:"The cave",face:[[308,150],[308,126],[250,82],[158,62]],shape:[[308,150],[308,126],[250,82],[158,62],[158,50],[352,50],[352,150]],top:[[158,50],[352,50]],hc:"#FF2E3F",step:13,roof:97,flip:2}];
+const v2={add:(a,b)=>[a[0]+b[0],a[1]+b[1]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],mul:(a,k)=>[a[0]*k,a[1]*k],len:a=>Math.hypot(a[0],a[1]),lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+v2.norm=a=>{const l=v2.len(a)||1;return[a[0]/l,a[1]/l];};
+// point d units up the face, and the wall's into-the-wall direction there
+function faceAt(w,d){const f=w.face;for(let i=0;i<f.length-1;i++){const a=f[i],b=f[i+1],L=v2.len(v2.sub(b,a));if(d<=L||i===f.length-2){const u=v2.norm(v2.sub(b,a));return{p:v2.add(a,v2.mul(u,Math.min(d,L))),n:[-u[1],u[0]]};}d-=L;}}
+function holdPt(w,d){const h=faceAt(w,d);return{p:v2.add(h.p,v2.mul(h.n,-2.2)),n:h.n};}
+// build a route up the face: hands leapfrog, feet follow about 24 below the lower hand
+function faceLen(w){let L=0;for(let i=0;i<w.face.length-1;i++)L+=v2.len(v2.sub(w.face[i+1],w.face[i]));return L;}
+function mkRoute(w){if(w.route)return w.route;const L=faceLen(w),st=w.step,R=[];let h=[28,32],f=[2,5],k=0,dy=0;R.push([...h,...f]);
+  while(Math.max(...h)+st<L-5){const lo=h[0]<h[1]?0:1,hi=1-lo,top=h[hi];
+    const roof=w.roof&&top>w.roof,cut=roof&&k%2===0;
+    if(w.dyno&&!dy&&top>40){dy=1;h[lo]=top+st*2.2;R.push(["dyno",h[lo]]);h[hi]=h[lo]+3;R.push([...h,-1,-1]);}
+    else h[lo]=top+st;
+    if(cut&&!(w.dyno&&dy===1))R.push([...h,-1,-1]);
+    if(dy===1)dy=2;
+    const fl=f[0]<f[1]?0:1,want=Math.min(...h)-31;if(f[fl]<want){f[fl]=Math.max(f[1-fl]+2,want);}
+    if(w.heel&&k===3){R.push([h[0],h[1],f[0],Math.max(...h)+2]);}
+    R.push([...h,...f]);k++;}
+  return w.route=R;}
+// two-bone reach: joint between a and c, bones l1,l2, bend picks the side
+function ik(a,c,l1,l2,pick){let d=v2.sub(c,a),D=v2.len(d);const m=l1+l2-.01;if(D>m){c=v2.add(a,v2.mul(v2.norm(d),m));d=v2.sub(c,a);D=m;}
+  D=Math.max(D,Math.abs(l1-l2)+.01);const x=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-x*x)),u=v2.norm(d),pp=[-u[1],u[0]];
+  const b=v2.add(a,v2.mul(u,x)),j1=v2.add(b,v2.mul(pp,h)),j2=v2.add(b,v2.mul(pp,-h));return[pick(j1,j2)?j1:j2,c];}
+// hips go where the limbs can reach, hanging off the wall
+function solveHip(lh,rh,lf,rf,n,s){const hm=v2.lerp(lh,rh,.5),fm=v2.lerp(lf,rf,.5);
+  const a=(LEN.to+(LEN.ua+LEN.fa)*.9)*s,b=(LEN.th+LEN.sh)*.88*s,dot=p=>p[0]*n[0]+p[1]*n[1];
+  return ik(fm,hm,b,a,(j1,j2)=>dot(j1)<dot(j2))[0];}
+// standing poses around a ground point g
+function standPose(g,s,kind){const P=(x,y)=>v2.add(g,[x*s,y*s]);
+  if(kind==="pump")return{lh:P(-9,-64),rh:P(9,-64),lf:P(-12,0),rf:P(12,0),hip:P(0,-26),st:1};
+  if(kind==="squat")return{lh:P(-10,-30),rh:P(14,-34),lf:P(-16,0),rf:P(16,0),hip:P(0,-17),st:1};
+  if(kind==="reach")return{lh:P(-6,-40),rh:P(14,-52),lf:P(-12,0),rf:P(10,0),hip:P(0,-26),st:1};
+  return{lh:P(-12,-43),rh:P(17,-45),lf:P(-14,0),rf:P(14,0),hip:P(0,-26),st:1};}
+// build the whole climb as keyframes
+function climbKeys(lv){const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(w,i).p,idle=[118,SC.F];
+  const k=(pose,t,ease)=>K.push(Object.assign({t:t||420,e:ease||"io"},pose));
+  const on=([a,b,c,d],extra)=>{const lh=H(a),rh=H(b),n=holdPt(w,b).n;
+    const lf=c<0?null:H(c),rf=d<0?null:H(d);let hip,LF=lf,RF=rf;
+    if(!lf){hip=v2.add(v2.lerp(lh,rh,.5),[0,(LEN.to+LEN.ua+LEN.fa*.9)*s]);LF=v2.add(hip,[-3*s,(LEN.th+LEN.sh)*s*.96]);RF=v2.add(hip,[4*s,(LEN.th+LEN.sh)*s*.92]);}
+    else hip=solveHip(lh,rh,lf,rf,n,s);
+    return Object.assign({lh,rh,lf:LF,rf:RF,hip,n},extra||{});};
+  const base=w.face[0],route=mkRoute(w);
+  k(standPose(idle,s),200);
+  k(standPose([base[0]-26,SC.F],s),700,"io");
+  k(standPose([base[0]-24,SC.F],s,"reach"),300);
+  route.forEach((m,i)=>{
+    if(m[0]==="dyno"){const prev=route[i-1],tgt=H(m[1]),p=on(prev);
+      k(Object.assign({},p,{hip:v2.add(p.hip,[4*s,7*s])}),260,"in");
+      const fly=v2.add(tgt,[6*s,(LEN.to+LEN.ua+LEN.fa)*s*.9]);
+      k({lh:v2.add(tgt,[-3,1]),rh:v2.add(tgt,[1,-4]),lf:v2.add(fly,[-6*s,22*s]),rf:v2.add(fly,[4*s,20*s]),hip:fly,air:1},330,"out");
+      return;}
+    const p=on(m);
+    k(p,i===0?380:(m[2]<0&&m[3]<0?300:lv>3&&i>6?320:420),m[2]<0&&m[3]<0?"out":"io");
+    if(m[2]<0&&m[3]<0){const q=on(m);q.lf=v2.add(q.lf,[10*s,-4*s]);q.rf=v2.add(q.rf,[12*s,-2*s]);q.hip=v2.add(q.hip,[5*s,0]);k(q,260,"io");k(on(m),260,"io");}
+  });
+  // top out: hands on the lip, mantle, stand, celebrate
+  const lip=w.top[0],tp=[lip[0]+14,lip[1]],last=K[K.length-1];
+  k({lh:v2.add(lip,[3,-1]),rh:v2.add(lip,[9,-1]),lf:last.lf,rf:last.rf,hip:v2.add(lip,[-6,14]),n:last.n},420);
+  k({lh:v2.add(lip,[6,-1]),rh:v2.add(lip,[12,-1]),lf:v2.add(lip,[-2,4]),rf:v2.add(lip,[1,-1]),hip:v2.add(lip,[0,-6]),n:[0,-1]},460);
+  k(standPose(tp,s),380);
+  k(standPose(tp,s,"pump"),300,"out");k(standPose(tp,s,"pump"),420);
+  // dismount
+  const land=[lip[0]-34,SC.F],mid=v2.lerp(tp,land,.5);mid[1]=tp[1]-24;
+  if(w.flip){k(standPose(tp,s,"squat"),220);
+    for(let f=1;f<=w.flip*4;f++){const t=f/(w.flip*4),c=[tp[0]+(land[0]-tp[0])*t,tp[1]+(land[1]-tp[1])*t*t-Math.sin(Math.PI*t)*26];
+      k(Object.assign(tuck(c,s),{rot:360*w.flip*t}),110,"lin");}}
+  else{k(standPose(tp,s,"squat"),220);k(Object.assign(tuck(mid,s),{}),300,"out");}
+  k(standPose(land,s,"squat"),220,"in");k(standPose(land,s),260);
+  k(standPose(idle,s),Math.max(300,Math.abs(land[0]-idle[0])*9));
+  return K;}
+function tuck(c,s){const P=(x,y)=>v2.add(c,[x*s,y*s]);return{hip:P(0,0),lh:P(-6,-10),rh:P(8,-12),lf:P(-8,12),rf:P(6,13),st:1,air:1};}
+const EASE={io:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,in:t=>t*t,out:t=>1-(1-t)*(1-t),lin:t=>t};
+// one frame of the figure from limb points
+function figSvg(P,s,gear){const n=P.n||[1,0],to=LEN.to*s,hm=v2.lerp(P.lh,P.rh,.5);
+  let up=v2.norm(v2.sub(hm,P.hip));if(P.st&&!P.rot)up=v2.norm(v2.lerp(up,[0,-1],.75));
+  const sh=v2.add(P.hip,v2.mul(up,to)),hd=v2.add(sh,v2.mul(up,LEN.nk*s));
+  const down=(a,b)=>a[1]>b[1],into=(a,b)=>(a[0]*n[0]+a[1]*n[1])>(b[0]*n[0]+b[1]*n[1]);
+  const kneeL=P.st?(a,b)=>a[0]<b[0]:into,kneeR=P.st?(a,b)=>a[0]>b[0]:into;
+  const [el,lh]=ik(sh,P.lh,LEN.ua*s,LEN.fa*s,down),[er,rh]=ik(sh,P.rh,LEN.ua*s,LEN.fa*s,down);
+  const [kl,lf]=ik(P.hip,P.lf,LEN.th*s,LEN.sh*s,kneeL),[kr,rf]=ik(P.hip,P.rf,LEN.th*s,LEN.sh*s,kneeR);
+  const pl=(...q)=>`<path d="M${q.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")}"/>`;
+  const ang=Math.atan2(up[0],-up[1])*180/Math.PI;
+  const G=(k,anchor,at,rot)=>GSVG[k]?`<g transform="translate(${at[0].toFixed(1)} ${at[1].toFixed(1)}) rotate(${(rot||0).toFixed(1)}) scale(${s}) translate(${-anchor[0]} ${-anchor[1]})">${GSVG[k]}</g>`:"";
+  const g=gear||{},mid=v2.lerp(P.hip,sh,.5);
+  let out=`<g class="fig" style="stroke-width:${6*s}"${P.rot?` transform="rotate(${P.rot.toFixed(1)} ${P.hip[0].toFixed(1)} ${P.hip[1].toFixed(1)})"`:""}>`;
+  if(g.back==="pad")out+=G("pad",[30,38],mid,ang);
+  out+=pl(lf,kl,P.hip,kr,rf)+pl(P.hip,sh)+pl(lh,el,sh,er,rh);
+  if(g.feet)out+=G("shoesB",[16,72],lf)+G("shoesF",[44,72],rf);
+  if(g.legs==="knee")out+=G("knee",[39,57],kr);
+  if(g.back==="bag")out+=G("bag",[30,38],mid,ang);
+  if(g.hands==="tape")out+=G("tapeB",[18,29],lh)+G("tapeF",[47,27],rh);
+  if(g.hands==="puff")out+=G("puffB",[18,29],lh)+G("puffF",[47,27],rh);
+  if(g.hands==="brush")out+=G("brush",[47,27],rh);
+  out+=`<circle class="hd" cx="${hd[0].toFixed(1)}" cy="${hd[1].toFixed(1)}" r="${LEN.hr*s}"/>`;
+  if(g.head)out+=G(g.head,[31,19],hd,ang);
+  return out+"</g>";}
+function lvWallSvg(lv){const w=WALLS[lv],pts=a=>a.map(p=>p.join(",")).join(" ");
+  let o=`<polygon class="wl" points="${pts(w.shape)}"/><polyline class="wf" points="${pts(w.face)}"/>`;
+  if(w.vol)o+=`<polygon class="wv" points="${pts(w.vol)}"/>`;
+  const ds=new Set();mkRoute(w).forEach(m=>{if(m[0]==="dyno")ds.add(m[1]);else m.forEach(d=>d>=0&&ds.add(d));});
+  [...ds].forEach(d=>{const h=faceAt(w,d),hp=v2.add(h.p,v2.mul(h.n,-1.2));o+=`<ellipse cx="${hp[0].toFixed(1)}" cy="${hp[1].toFixed(1)}" rx="3" ry="2" fill="${w.hc}" transform="rotate(${(Math.atan2(h.n[1],h.n[0])*180/Math.PI+90).toFixed(0)} ${hp[0].toFixed(1)} ${hp[1].toFixed(1)})"/>`;});
+  return o;}
+function stageSvg(lv,gear){const col=gear&&gear.glow?GLOWC[gear.glow]:"";
+  return `<svg class="scene" viewBox="96 0 256 ${SC.H}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Your climber next to the ${WALLS[lv].name}. Tap to climb."${col?` style="--fc:${col}"`:""}>
+    <g class="walls">${lvWallSvg(lv)}</g><g class="who">${figSvg(standPose([118,SC.F],SC.S),SC.S,gear)}</g></svg>`;}
+// play: idle bounce until tapped, then climb
+function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)return;const s=SC.S,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let keys=null,t0=0,raf=0;const base=standPose([118,SC.F],s);
+  const lerpP=(a,b,t)=>{const o={};["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],t));o.n=v2.lerp(a.n||[1,0],b.n||[1,0],t);
+    o.st=t<.5?a.st:b.st;o.rot=(a.rot||0)+((b.rot||0)-(a.rot||0))*t;if(b.rot===undefined&&a.rot)o.rot=a.rot>=359?0:o.rot;
+    ["lh","rh","lf","rf"].forEach(k=>{const d=v2.len(v2.sub(a[k],b[k]));if(d>3&&!b.air&&!a.air)o[k]=v2.add(o[k],v2.mul(o.n,-Math.sin(Math.PI*t)*Math.min(4,d*.3)));});return o;};
+  const frame=now=>{if(!document.body.contains(who))return cancelAnimationFrame(raf);
+    if(!keys){if(!still){const b=Math.sin(now/127)*.5+.5,p=Object.assign({},base,{hip:v2.add(base.hip,[0,b*1.3]),lh:v2.add(base.lh,[0,b*1.6]),rh:v2.add(base.rh,[0,b*1.6])});who.innerHTML=figSvg(p,s,gear);}
+      raf=requestAnimationFrame(frame);return;}
+    let t=now-t0,i=0;while(i<keys.length-1&&t>keys[i+1].t){t-=keys[i+1].t;i++;}
+    if(i>=keys.length-1){keys=null;root.classList.remove("climbing");raf=requestAnimationFrame(frame);return;}
+    const b=keys[i+1];who.innerHTML=figSvg(lerpP(keys[i],b,EASE[b.e||"io"](Math.min(1,t/b.t))),s,gear);raf=requestAnimationFrame(frame);};
+  root.onclick=()=>{if(keys)return;keys=climbKeys(lv);keys[0].t=0;t0=performance.now();root.classList.add("climbing");};
+  raf=requestAnimationFrame(frame);}
+
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
@@ -1006,7 +1145,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
       <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
       ${tr.length?`<div class="trs"><p class="ql">Attempts it usually takes you to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em><small>${x.n} send${x.n>1?"s":""}</small></div>`).join("")}</div>`:""}</section>`:"";
   $("#root").innerHTML=`<main class="app mine">
-    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1}</span>${avatar(1)}</div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${gearGrid()}</div></section>
+    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1} · ${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">Tap to climb</span></div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${gearGrid()}</div></section>
     <section class="card prog">
       <div class="stats s4"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Feedback given</span></div><div><b>${mych.length}</b><span>Changes made</span></div></div>
       <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div>
@@ -1024,7 +1163,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   document.querySelectorAll(".row,.chg").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
   document.querySelectorAll("details.ggrp").forEach(d=>d.ontoggle=()=>{const k="m"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
   const so=$("#sout");if(so)so.onclick=signOut;wireGear();
-  const av=document.querySelector(".stage .av");if(av)av.onclick=()=>{av.classList.remove("hop");void av.offsetWidth;av.classList.add("hop");};
+  const stg=document.querySelector(".stage");if(stg)stagePlay(stg,p.li,gearOn());
   const s=$("#start");if(s)s.onclick=()=>go("home");wireProf();}
 
 // ===== Pilot backend (Supabase). Only runs on the hosted app; the Claude preview stays a phone-only demo.
