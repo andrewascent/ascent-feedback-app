@@ -417,7 +417,8 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 .hnote.in{opacity:1;transform:translate(-50%,0)}
 .rate{display:flex;align-items:center;gap:16px;width:100%;min-height:84px;padding:14px 18px;border:0;border-radius:6px;background:var(--accent);color:#050505;text-align:left;box-shadow:0 0 0 1px var(--accent),0 0 30px -6px rgba(255,46,63,.8)}
 .rate .rplus{width:52px;height:52px;border-radius:4px;background:#050505;color:var(--accent);display:grid;place-items:center;font:800 40px/1 "Barlow Condensed",sans-serif;flex:none}
-.rate b{display:block;font:800 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.rate .rsw::before{content:"";width:26px;height:26px;border-radius:50%;background:var(--sw);box-shadow:0 0 0 2px #050505,0 0 0 3px var(--accent)}
+.rate b{white-space:nowrap;display:block;font:800 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em}
 .rate small{font:700 13px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em;opacity:.8}
 .fresh{display:flex;flex-direction:column;gap:6px}
 .frow{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 12px;border:0;border-radius:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line);text-align:left}
@@ -881,16 +882,16 @@ const CMOVE={
  // A-frame gaston: two overhanging panels that lean together into a peak, the climber inside. Start on the right panel, load, throw a big gaston out to the far panel (elbows up, pressing the two walls apart),
  // the feet cut as the body commits and it swings between the two hands, then on the swing toward the far panel the trailing hand lets go and matches, and the toes stab on. One wall with two faces: u runs up the right panel to the peak at L, then down the left.
  aframe:()=>{const L=105,w=mkWall([127.5,121],[[L,30],[L,150]]),W=w.W,nR=w.norm(40),nL=w.norm(L+40),p=mkP(w,nR),ab=(x,y)=>({a:[x,y]}),r=d=>L-d,l=d=>L+d;
-   const A=W(r(42),2.6),G=W(l(34),2.6),M=mid2(A,G),hg=(a,t,lg,arm)=>hangP(w,M,A,G,[0,-1],a,t,lg,{arm,x:{eb:[1,1],hk:.3}}),lx={n:nL,kh:-1};
-   return{w,holds:[[r(42),"jug"],[r(47),"jug"],[r(84),"foot"],[r(89),"foot"],[l(34),"crimp"],[l(40),"jug"],[l(80),"foot"],[l(85),"foot"]],view:[W(8,0),W(2*L-8,0),ad(W(L,0),0,-6)],hero:4,frames:fadeLoop([
+   const A=W(r(42),2.6),G=W(l(38),2.6),M=mid2(A,G),hg=(a,t,lg,arm)=>hangP(w,M,A,G,[0,-1],a,t,lg,{arm,x:{eb:[1,1],hk:.3}}),lx={n:nL,kh:-1};
+   return{w,holds:[[r(42),"jug"],[r(47),"jug"],[r(84),"foot"],[r(89),"foot"],[l(38),"crimp"],[l(44),"jug"],[l(84),"foot"],[l(89),"foot"]],view:[W(8,0),W(2*L-8,0),ad(W(L,0),0,-6)],hero:4,frames:fadeLoop([
    [p({s:[r(57),13],h:[r(72),18.5],lh:r(42),rh:r(47),lf:r(84),rf:r(89)}),500],[p({s:[r(58),15],h:[r(73),22],lh:r(42),rh:r(47),lf:r(84),rf:r(89)}),340],
    [p({s:ab(86,78),h:ab(95,91.5),lh:r(42),rh:{d:[-17,-3]},lf:r(84),rf:r(89),x:{fix:0,eb:[0,1]}}),200,"in"],
-   [hg(-5,-30,-44,9.4),140,"out"],[hg(-4,-27,-40,9.6),200],
-   ...arc(hg,[-4,-27,-40,9.6],[5,22,46,9.8],380,"out",5),...arc(hg,[5,22,46,9.8],[-3,-13,-22,9.8],460),...arc(hg,[-3,-13,-22,9.8],[6,18,38,9.8],400),
-   [p({s:ab(68,77),h:ab(66,93),lh:{d:[11,3]},rh:l(34),lf:{t:[l(76),10]},rf:{t:[l(82),7]},x:{n:nL,fix:0,eb:[0,1]}}),200,"in"],
-   [p({s:[l(47),13],h:[l(62),18],lh:l(40),rh:l(34),lf:l(80),rf:[l(83),6],x:lx}),180,"out"],
-   [p({s:[l(50),14.5],h:[l(65),20.5],lh:l(40),rh:l(34),lf:l(80),rf:l(85),x:lx}),260,"out"],
-   [p({s:[l(49),13],h:[l(64),18.5],lh:l(40),rh:l(34),lf:l(80),rf:l(85),x:lx}),300]],650)};},
+   [hg(-8,-38,-56,9.4),110,"out"],[hg(-2,-6,-8,9.9),260,"out"],[hg(0,0,0,10),420],
+   ...arc(hg,[0,0,0,10],[9,30,58,10],360,"out",5),...arc(hg,[9,30,58,10],[-7,-22,-36,10],440),...arc(hg,[-7,-22,-36,10],[8,24,46,10],400),
+   [p({s:ab(68,77),h:ab(66,93),lh:{d:[11,3]},rh:l(38),lf:{t:[l(80),10]},rf:{t:[l(86),7]},x:{n:nL,fix:0,eb:[0,1]}}),200,"in"],
+   [p({s:[l(51),13],h:[l(66),18],lh:l(44),rh:l(38),lf:l(84),rf:[l(87),6],x:lx}),180,"out"],
+   [p({s:[l(54),14.5],h:[l(69),20.5],lh:l(44),rh:l(38),lf:l(84),rf:l(89),x:lx}),260,"out"],
+   [p({s:[l(53),13],h:[l(68),18.5],lh:l(44),rh:l(38),lf:l(84),rf:l(89),x:lx}),300]],650)};},
  // Roof heel hook: hang the roof, swing a leg through and hook the heel on a jug ahead of the hands, pull with the leg, reach.
  heel:()=>{const w=mkWall([130,128],[[44,0],[130,90]]),n=[0,-1],p=mkP(w,n),H={n:[1,0],hk:1,fix:0},K={hk:1,kh:-1,fix:0},dn=x=>({d:x});
    return{w,holds:[[115,"jug"],[102,"jug"],[84,"jug"],[78,"jug"],[12,"foot"],[6,"foot"]],hero:4,frames:fadeLoop([
@@ -1247,11 +1248,12 @@ const gradeLabel=c=>(c.grade||"Not graded").replace(/v/g,"V");
 // Pilot: only these zones are open to testers. Empty the list to open every zone again.
 const PILOT=[1];const pilotOn=()=>PILOT.length>0,isOpen=z=>!pilotOn()||PILOT.includes(+z);
 function homePage(){const p=progress();
-  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz);
+  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]);
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
     <div class="top">${LOGO}<b>Ascent NHV</b><button class="mebtn" id="me" aria-label="Your profile, level ${p.li+1} ${p.name}"><span class="mlv"><b>${p.name}</b><span class="mbar"><i style="width:${Math.round(p.pct*100)}%"></i></span><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span><span class="me">${avatar()}</span></button></div>
-    <button class="rate" id="rate"><span class="rplus">+</span><span><b>Rate a climb</b><small>${pilotOn()?`Zone ${pz} · 3 taps`:"Just climbed? 3 taps."}</small></span></button>
+    ${nx?`<button class="rate" id="rate" aria-label="Rate your next climb: ${esc(nx.color)} ${esc(gradeLabel(nx))}"><span class="rplus rsw" style="--sw:${HEX[nx.color]}"></span><span><b>Rate next climb</b><small>Zone ${pz} · ${esc(nx.color)} ${esc(gradeLabel(nx))}</small></span></button>`
+      :`<button class="rate" id="rate"><span class="rplus">${pilotOn()?"✓":"+"}</span><span><b>${pilotOn()?"All rated":"Rate a climb"}</b><small>${pilotOn()?`Zone ${pz} · ${pl.length} of ${pl.length} done`:"Just climbed? 3 taps."}</small></span></button>`}
     ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
       <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
       <div class="pzp"><span>${mine?`You've rated <b>${mine} of ${pl.length}</b>`:`Rate your first climb in Zone ${pz}`}</span><div class="pbar"><i style="width:${Math.round(mine/Math.max(1,pl.length)*100)}%"></i></div></div>
@@ -1266,7 +1268,7 @@ function homePage(){const p=progress();
   const tk=$("#tick");if(tk){let ti=0;const showT=()=>{const x=CHANGES[ti%CHANGES.length],c=byId(x.id);tk.dataset.id=c.id;tk.innerHTML=`<span class="tl">Fixed from feedback</span><span class="tt"><span class="sw" style="background:${HEX[c.color]}"></span>${esc(name(c))} · ${esc(x.what)}</span><small>${x.when}</small>`;tk.classList.remove("in");void tk.offsetWidth;tk.classList.add("in");};
     showT();clearInterval(window.TICK);window.TICK=setInterval(()=>{if(!document.body.contains(tk))return clearInterval(window.TICK);ti++;showT();},4500);
     tk.onclick=()=>go(`p-${tk.dataset.id}`);}
-  $("#rate").onclick=pilotOn()?()=>go(`zone-${pz}`):pickZone;
+  $("#rate").onclick=nx?()=>go(`p-${nx.id}`):pilotOn()?()=>go(`zone-${pz}`):pickZone;
   $("#me").onclick=()=>go("mine");
   document.querySelectorAll(".pzb").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
   document.querySelectorAll(".frow,.gz,.pzc").forEach(b=>{b.onclick=()=>isOpen(b.dataset.z)?go(`zone-${b.dataset.z}`):note(`Zone ${b.dataset.z} opens after the pilot`);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick();}};});}
