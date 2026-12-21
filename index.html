@@ -498,10 +498,7 @@ details[open] .gchev{transform:rotate(180deg)}
 </head>
 <body>
 <div id="root"></div>
-<nav class="nav" id="nav"><div class="in">
-  <button data-go="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Zones</button>
-  <button data-go="mine"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>My feedback</button>
-</div></nav>
+<!-- Bottom tabs removed Dec 21: the avatar button (top right of the main page) is the one way to the profile -->
 <script>
 const ROUTES={
 1:[["V0/V1","Pink"],["V1/V2","Red"],["V2/V3","Lavender"],["V3/V4","Lavender"],["V3/V4","Blue"],["V5/V6","Green"],["V5/V6","White"],["V6/V7","Black"],["V7/V8","Green"]],
@@ -624,7 +621,7 @@ function progress(){const fs=Object.entries(FB).filter(([id])=>byId(id));const i
 const BADGES=[["first","First review",p=>p.count>=1,"#8A8D94"],["detail","Detail matters",p=>p.det>=5,"#F4F4F5"],["zone","Zone complete",p=>p.zoneDone,"#FF2E3F"],["change","Changemaker",p=>p.impact>=1,"#FF2E3F"]];
 const hexBadge=(col,on,n)=>`<svg viewBox="0 0 44 48" aria-hidden="true"><path d="M22 2l19 11v22L22 46 3 35V13z" fill="${on?col:"var(--chip)"}" stroke="${on?"rgba(0,0,0,.15)":"var(--line)"}" stroke-width="1.5"/>${n!=null?`<text x="22" y="25" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="800" fill="${on?"#fff":"var(--muted)"}">${n}</text>`:`<path d="M15 24.5l5 5 9-10" fill="none" stroke="${on?"#fff":"var(--muted)"}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="${on?1:.5}"/>`}</svg>`;
 function levelCard(p,big){return `<div class="lvl ${big?"big":""}"><span class="lb">${hexBadge("#FF2E3F",1,p.li+1)}</span><div class="lm"><b>${p.name}</b>
-  <div class="pbar"><i style="width:${Math.round(p.pct*100)}%"></i></div><span>${p.next?`${p.need} to ${p.next}`:"Top level"}${p.impact?` · <em>${p.impact} change${p.impact>1?"s":""} from you</em>`:""}</span></div></div>`;}
+  <div class="pbar"><i style="width:${Math.round(p.pct*100)}%"></i></div><span>${p.next?`${p.need} pts to ${p.next}`:"Top level"}${p.impact?` · <em>${p.impact} change${p.impact>1?"s":""} from you</em>`:""}</span></div></div>`;}
 
 // ===== Daily challenge: one per day, picked from the date
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
@@ -1039,7 +1036,7 @@ function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
     <div class="strip2">
       <button class="sc ${ok?"done":""}" id="chal"><span class="ic">${ok?`<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>`:`<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`}</span>
         <span class="sm"><small>${ok?"Challenge done":"Today"}</small><b>${esc(ch.title)}</b><span class="dots">${Array.from({length:ch.goal},(_,i)=>`<i class="${i<ch.have?"on":""}"></i>`).join("")}</span></span></button>
-      <button class="sl" id="lvl">${hexBadge("#FF2E3F",1,p.li+1)}<span><b>${p.name}</b><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span></button>
+      <div class="sl">${hexBadge("#FF2E3F",1,p.li+1)}<span><b>${p.name}</b><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span></div>
     </div>
     <h3 class="gh"><span>Zones</span><em>${pilotOn()?"More open after the pilot":"Tap a zone"}</em><i>8</i></h3>
     <div class="gmap">${gmapSvg()}</div>
@@ -1050,7 +1047,7 @@ function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
     showT();clearInterval(window.TICK);window.TICK=setInterval(()=>{if(!document.body.contains(tk))return clearInterval(window.TICK);ti++;showT();},4500);
     tk.onclick=()=>go(`p-${tk.dataset.id}`);}
   $("#rate").onclick=pilotOn()?()=>go(`zone-${pz}`):pickZone;
-  $("#lvl").onclick=$("#me").onclick=()=>go("mine");
+  $("#me").onclick=()=>go("mine");
   $("#chal").onclick=()=>go(ch.kind==="one"?`p-${ch.id}`:`zone-${ch.z}`);
   document.querySelectorAll(".pzb").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
   document.querySelectorAll(".frow,.gz,.pzc").forEach(b=>{b.onclick=()=>isOpen(b.dataset.z)?go(`zone-${b.dataset.z}`):note(`Zone ${b.dataset.z} opens after the pilot`);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick();}};});}
@@ -1343,6 +1340,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
       <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
       ${tr.length?`<div class="trs"><p class="ql">Attempts it usually takes you to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em><small>${x.n} send${x.n>1?"s":""}</small></div>`).join("")}</div>`:""}</section>`:"";
   $("#root").innerHTML=`<main class="app mine">
+    <div class="zhead">${BACK}<h1>Profile</h1></div>
     <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1} · ${WALLS[p.li].name}</span>${stageSvg(p.li,gearOn())}<span class="tapc">${(l=>l?`Tap to replay your last climb`:"Tap to climb")(lastClimb())}</span><span class="replay"></span></div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${custBtn()}</div></section>
     <section class="card prog">
       <div class="stats s4"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Feedback given</span></div><div><b>${mych.length}</b><span>Changes made</span></div></div>
@@ -1362,7 +1360,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   document.querySelectorAll("details.ggrp").forEach(d=>d.ontoggle=()=>{const k="m"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
   const so=$("#sout");if(so)so.onclick=signOut;wireGear();
   const stg=document.querySelector(".stage");if(stg)stagePlay(stg,p.li,gearOn());
-  const s=$("#start");if(s)s.onclick=()=>go("home");wireProf();}
+  $("#back").onclick=()=>go("home");const s=$("#start");if(s)s.onclick=()=>go("home");wireProf();}
 
 // ===== Pilot backend (Supabase). Only runs on the hosted app; the Claude preview stays a phone-only demo.
 const SB={url:"https://naibzfhrzavkgihdqtrl.supabase.co",key:"sb_publishable_R6BIMlJPU4fCqggCTaR_iA_KrFR0Rek"};
