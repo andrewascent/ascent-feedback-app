@@ -768,11 +768,14 @@ const GEAR=[
  ["green","glow","Green glow","Reach level 4",x=>x.lvl>=4],
  ["gold","glow","Gold glow","Your feedback leads to a change",x=>x.changes>=1]];
 const GLOWC={blue:"#3FA9FF",green:"#3BE38A",gold:"#FFC53D"};
+// artifact preview (any host that isn't the live app or local testing), or ?unlockall: every gear item, title and card move is open to try
+const UNLOCK_ALL=!["localhost","127.0.0.1","andrewascent.github.io"].includes(location.hostname)||/[?&]unlockall\b/.test(location.search);
+function lockStats(){const s=gearStats();return UNLOCK_ALL?Object.assign({},s,{n:1e3,proj:1e3,notes:1e3,flash:1e3,sends:1e3,lvl:9,days:1e3,fa:1e3,changes:1e3,zone:true}):s;}
 function gearStats(){const fs=Object.values(FB),p=progress();
   return{n:fs.length,proj:fs.filter(f=>f.status==="proj").length,notes:fs.filter(f=>f.note&&f.note.trim()).length,flash:fs.filter(f=>f.status==="flash").length,
    sends:fs.filter(f=>f.status==="sent"||f.status==="flash").length,lvl:p.li+1,days:new Set(fs.map(f=>f.at).filter(Boolean)).size,fa:Object.keys(MYFA).length,
    changes:CHANGES.filter(x=>FB[x.id]).length,zone:Object.keys(ROUTES).some(z=>!STRIPPED[z]&&ROUTES[z].length&&ROUTES[z].every((_,i)=>FB[`z${z}-${i}`]))};}
-const gearOn=()=>{const st=gearStats(),eq=PROF.gear||{},out={};GEAR.forEach(([id,slot,,,t])=>{if(eq[slot]===id&&t(st))out[slot]=id;});return out;};
+const gearOn=()=>{const st=lockStats(),eq=PROF.gear||{},out={};GEAR.forEach(([id,slot,,,t])=>{if(eq[slot]===id&&t(st))out[slot]=id;});return out;};
 const GW='#F4F4F5';
 const GSVG={
  bag:`<g class="gx"><rect x="22" y="42" width="6" height="7" rx="1.5" fill="${GW}"/><path d="M22 44h6" stroke="#0a0a0b" stroke-width="1"/></g>`,
@@ -800,15 +803,15 @@ function avatar(big,gear){const g=gear||gearOn(),h=s=>g.hands===s;
       <g class="af"><path class="ol" d="M30 30 40 34 47 27"/><path d="M30 30 40 34 47 27"/>${h("tape")?GSVG.tapeF:""}${h("brush")?GSVG.brush:""}${h("puff")?GSVG.puffF:""}</g>
       <circle class="hd" cx="31" cy="19" r="8"/>${g.head?GSVG[g.head]:""}</g></g></svg></span>`;}
 const SLOTS=[["head","Head"],["hands","Hands"],["back","Back"],["legs","Legs"],["feet","Feet"],["glow","Glow"]];
-function gearGrid(){const st=gearStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4](st)).length;
+function gearGrid(){const st=lockStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4](st)).length;
   const tile=([id,slot,nm,how,t])=>{const ok=t(st),on=eq[slot]===id&&ok;
     return `<button class="gi${ok?"":" lock"}${on?" on":""}" data-id="${id}" data-slot="${slot}" ${ok?`aria-pressed="${on}"`:"disabled"} aria-label="${nm}${ok?"":`, locked. ${how}`}">${avatar(0,{[slot]:id})}<b>${nm}</b>${ok?`<small>${on?"Wearing":"Tap to wear"}</small>`:`<small class="how">${how}</small>`}</button>`;};
   return `<div class="gear"><h3 class="gh"><span>Gear</span><em>Earned by giving feedback</em><i>${got}/${GEAR.length}</i></h3>${SLOTS.map(([sl,lab])=>{const its=GEAR.filter(x=>x[1]===sl),u=its.filter(x=>x[4](st)).length,w=its.find(x=>x[0]===eq[sl]&&x[4](st));
     return `<details class="ggrp gslot" data-g="${sl}" ${OPEN.has("gear"+sl)?"open":""}><summary class="gh"><span>${lab}</span><em>${w?`Wearing ${w[2]}`:u?`${u} unlocked`:"Locked"}</em><i>${u}/${its.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ggrid">${its.map(tile).join("")}</div></details>`;}).join("")}</div>`;}
 // Customize: gear lives in its own sheet so the profile stays short
-function custBtn(){const st=gearStats(),got=GEAR.filter(x=>x[4](st)).length;
+function custBtn(){const st=lockStats(),got=GEAR.filter(x=>x[4](st)).length;
   return `<button class="cust" id="cust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Customize</b><small>${got}/${GEAR.length}</small></button>`;}
-function cardPick(){const st=gearStats(),cd=myCard(),cur=TITLES.find(x=>x[0]===PROF.title&&x[3](st))||TITLES[0];
+function cardPick(){const st=lockStats(),cd=myCard(),cur=TITLES.find(x=>x[0]===PROF.title&&x[3](st))||TITLES[0];
   return `<div class="cpk"><h3 class="gh"><span>Player card</span><em>What others see</em></h3>${playerCard(cd)}
     <details class="ggrp" ${OPEN.has("ctitle")?"open":""} data-k="ctitle"><summary class="gh"><span>Title</span><em>${esc(cur[1])}</em><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="tlist">${TITLES.map(([id,t,how,ok])=>`<button class="ti ${ok(st)?"":"lock"}" data-ti="${id}" ${ok(st)?`aria-pressed="${cur[0]===id}"`:"disabled"}><b>${t}</b><small>${ok(st)?(cur[0]===id?"Showing":"Tap to show"):how}</small></button>`).join("")}</div></details>
@@ -845,13 +848,13 @@ const TITLES=[
  ["dynodoc","Dyno Doctor","Reach Route Doctor",x=>x.lvl>=5]];
 // Card moves: short looping animations on an overhang, seen from the side. Built from dynamic-climbing coaching:
 // deadpoint = latch at the top of the body's rise with feet still on; dyno = both hands and feet leave;
-// paddle dyno = tap a hold mid-flight to redirect toward the next; campus = hands only, no feet; wall-to-wall dyno = jump the open gap between two walls; figure 4 = a leg hooked over the holding arm to reach long; bat hang = upside down from the toes; mantle = press out over the lip and stand on top; A-frame gaston = inside two overhangs that lean together, a big gaston out to the far panel, the feet cut and swing, then match and get established on the other side.
-const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["aframe","A-frame gaston"],["heel","Roof heel hook"],["cut","Cut feet"],["slab","Slab run and jump"],["chimney","Chimney"],["bat","Bat hang"],["mantle","Top-out mantle"],["fig4","Figure 4"],["gap","Wall-to-wall dyno"]];
+// paddle dyno = tap a hold mid-flight to redirect toward the next; campus = hands only, no feet; wall-to-wall dyno = jump the open gap between two walls; figure 4 = a leg hooked over the holding arm to reach long; bat hang = upside down from the toes; kneebar = a knee jammed under a feature against a foot hold, good enough to let go with both hands and rest; mantle = press out over the lip and stand on top; A-frame gaston = inside two overhangs that lean together, a big gaston out to the far panel, the feet cut and swing, then match and get established on the other side.
+const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["aframe","A-frame gaston"],["heel","Roof heel hook"],["cut","Cut feet"],["slab","Slab run and jump"],["chimney","Chimney"],["bat","Bat hang"],["mantle","Top-out mantle"],["fig4","Figure 4"],["kneebar","No-hands kneebar"],["gap","Wall-to-wall dyno"]];
 // card moves are earned by giving feedback and using the app: [id, how to unlock, test(stats)], easiest first (stats from gearStats; lvl 1 = Gumby)
 const MOVE_EARN=[["dead","Everyone starts here",()=>true],["slab","Rate 2 climbs",x=>x.n>=2],["cut","Rate 5 climbs",x=>x.n>=5],["heel","Write 2 notes to setters",x=>x.notes>=2],
-  ["dyno","Log 3 sends",x=>x.sends>=3],["campus","Rate on 3 different days",x=>x.days>=3],["bat","Rate 10 climbs",x=>x.n>=10],["mantle","Claim a first ascent",x=>x.fa>=1],["chimney","Rate every climb in a zone",x=>x.zone],
+  ["dyno","Log 3 sends",x=>x.sends>=3],["campus","Rate on 3 different days",x=>x.days>=3],["kneebar","Rate on 5 different days",x=>x.days>=5],["bat","Rate 10 climbs",x=>x.n>=10],["mantle","Claim a first ascent",x=>x.fa>=1],["chimney","Rate every climb in a zone",x=>x.zone],
   ["paddle","Log 3 flashes",x=>x.flash>=3],["fig4","Write 5 notes to setters",x=>x.notes>=5],["aframe","Reach Crux Reader",x=>x.lvl>=4],["gap","Reach Route Doctor",x=>x.lvl>=5]];
-const moveOk=(id,st)=>{const m=MOVE_EARN.find(x=>x[0]===id);return !!m&&m[2](st||gearStats());};
+const moveOk=(id,st)=>{const m=MOVE_EARN.find(x=>x[0]===id);return !!m&&m[2](st||lockStats());};
 // A wall is a base point plus segments [length, angle]. Angle is degrees past vertical toward the climber:
 // 0 vertical, 30 overhang, 45 steep, 90 roof, negative = slab. W(u,v): u along the face from the base, v out from it.
 function mkWall(B,segs){const S=[];let p=B,u0=0;segs.forEach(([L,a])=>{const r=a*Math.PI/180,d=[-Math.sin(r),-Math.cos(r)],o=[-Math.cos(r),Math.sin(r)];S.push({p,u0,L,d,o});p=[p[0]+d[0]*L,p[1]+d[1]*L];u0+=L;});
@@ -884,7 +887,7 @@ const mkP=(w,n,base)=>q=>{const W=w.W,B=Object.assign({n},base,q.x),pt=x=>x.a||W
 // keep bent knees and elbows out of the wall: a knee that would sink in is turned out toward the viewer (the leg draws shorter), an elbow flips to its other side
 const EBF=[(a,b)=>a[1]>b[1],(a,b)=>a[1]<b[1],(a,b)=>a[0]>b[0],(a,b)=>a[0]<b[0]];
 function fitP(w,P){const L=LEN.th+LEN.sh,sh=v2.add(P.hip,v2.mul(v2.norm(P.upv),LEN.to));
-  if(!P.lsc)P.lsc=["lf","rf"].map(k=>{const D=v2.len(v2.sub(P[k],P.hip)),lo=Math.min(1,(D+.4)/L);let c=1;for(;c>.6;c-=.02){if(c<=lo||w.V(ik(P.hip,P[k],LEN.th*c,LEN.sh*c,()=>P.kh<0)[0])>=3.4)break;}return Math.max(c,lo,.6);});
+  if(!P.lsc)P.lsc=["lf","rf"].map((k,i)=>{const D=v2.len(v2.sub(P[k],P.hip)),lo=Math.min(1,(D+.4)/L);let c=1;for(;c>.6;c-=.02){if(c<=lo||w.V(ik(P.hip,P[k],LEN.th*c,LEN.sh*c,()=>(P.kh[i]||P.kh)<0)[0])>=3.4)break;}return Math.max(c,lo,.6);});
   if(!P.eb)P.eb=["lh","rh"].map(k=>[0,3,1,2].find(c=>w.V(ik(sh,P[k],LEN.ua,LEN.fa,EBF[c])[0])>=2.6)||0);
   return P;}
 // Body hanging from the hands with the feet off: angles from straight down, + swings away from the wall. a = arms, t = torso, l = legs.
@@ -973,19 +976,18 @@ const CMOVE={
    [p({s:[98,16],h:[82.5,12.5],lh:V1,rh:V2,lf:[55,2.6],rf:70}),300,"out"],
    [p({s:[100,17.5],h:[85,14],lh:V1,rh:V2,lf:[60,4],rf:82}),360],
    [p({s:[102,17.5],h:[87,13.5],lh:V1,rh:V2,lf:70,rf:82}),340]],620)};},
- // Figure 4: hang a far-off hold with no feet, swing a leg up and over the holding arm so the knee sits on the wrist, sit up on that leg and reach long with the free hand.
- fig4:()=>{const w=mkWall([104,130],[[150,40]]),W=w.W,n=w.norm(40),H=W(96,2.6),H2=W(100,2.6),T=W(130,2.6),R=(x,y)=>[H[0]+x,H[1]+y],M=mid2(H,H2),
-   hg=(a,t,l,o)=>hangP(w,M,H2,H,n,a,t,l,o),f=(hip,ta,q,x)=>freeP(w,R(hip[0],hip[1]),ta,q,Object.assign({n,hk:.5},x)),d=(x,y)=>({d:[x,y]});
-   return{w,holds:[[130,"crimp"],[100,"jug"],[96,"jug"]],hero:11,frames:fadeLoop([
-   [hg(0,-8,2),450],...arc(hg,[0,-8,2],[7,5,18],280,"io",2),
-   [f([-3,25],49,{lh:H2,rh:H,lf:R(-12,0),rf:d(1,28)}),300,"in"],
-   [f([-2.5,15],62,{lh:H2,rh:H,lf:R(-9,-9),rf:d(-3,28)}),240,"lin"],
-   [f([-5,11],56,{lh:H2,rh:H,lf:R(4,10),rf:d(-6,27)}),240,"out"],
-   [f([-5,11.5],55,{lh:H2,rh:H,lf:R(4,10),rf:d(-5,27.5)}),220],
-   [f([-7.5,9.5],47,{lh:d(2,12),rh:H,lf:R(3.5,9.5),rf:d(-3,28.5)}),320,"in"],
-   [f([-10,7.5],38,{lh:d(6,-7),rh:H,lf:R(3,9),rf:d(0,28.5)}),300,"lin"],
-   [f([-10,7],35,{lh:T,rh:H,lf:R(3,9),rf:d(3,28)}),240,"out"],
-   [f([-10,7.5],36,{lh:T,rh:H,lf:R(3,9),rf:d(2,28.5)}),300]],700)};},
+ // Figure 4: on a steep wall, hang one good hold, swing a leg up and hook the back of the knee over the wrist of the holding arm, shin hanging down the far side, the body slung level underneath.
+ // Then sit up on that leg: the hips swing under the knee, the shoulders rise to the hold, and the free hand reaches a full body length up the wall. Unhook and drop back onto both arms.
+ fig4:()=>{const w=mkWall([150,112],[[150,60]]),W=w.W,n=w.norm(40),H=W(60,2.6),H2=W(64,2.6),T=W(90,2.6),R=(x,y)=>[H[0]+x,H[1]+y],M=mid2(H,H2),d=(x,y)=>({d:[x,y]}),
+   hg=(a,t,l,o)=>hangP(w,M,H2,H,n,a,t,l,o),f=(hx,hy,ta,q,x)=>freeP(w,R(hx,hy),ta,Object.assign({rh:H},q),Object.assign({n,hk:.8,kh:1,lo:1,lsc:[1,1]},x)),
+   // K: the hooked leg is turned a little toward the viewer, which keeps its knee off the wall
+   K={lsc:[.85,1]},tuck=f(7,29,54,{lh:d(3,-17),lf:R(13,24),rf:d(3,28)}),hook=(s)=>f(4,16.2+s,89,{lh:d(-3,19.5),lf:R(11,14.5+s),rf:d(7,27.5)},K),
+   sit=(s)=>f(-6,12.6+s,57.3,{lh:T,lf:R(3,15.6+s),rf:d(3,28.5)},K);
+   return{w,holds:[[90,"crimp"],[64,"jug"],[60,"jug"]],hero:10,frames:[
+   [hg(0,-8,2),0],[hg(0,-8,2),450],...arc(hg,[0,-8,2],[-8,-6,-18],260,"io",2),
+   [tuck,300,"in"],[hook(0),300,"out"],[hook(1),200],[hook(.5),240],
+   [f(-3,14.5,72,{lh:d(-6,-18),lf:R(6,16.3),rf:d(8,27)},K),220,"in"],[sit(0),230,"out"],[sit(.8),260],[sit(.4),400],
+   [hook(.5),340],[tuck,280,"in"],...arc(hg,[-8,-6,-18],[6,12,14],400,"out"),...arc(hg,[6,12,14],[0,-8,2],320)]};},
  // Bat hang: from the roof jugs, bring the toes up and hook them over a bar, let go with both hands and swing upside down, spread the arms like wings, then crunch back up and drop the feet.
  bat:()=>{const w=mkWall([132,132],[[46,0],[130,90]]),W=w.W,HL=W(86,2.6),HR=W(80,2.6),FL=W(120,2.6),FR=W(116,2.6),F=mid2(FL,FR),d=(x,y)=>({d:[x,y]}),X={n:[1,0],hk:.2,kh:-1},
    f=(hip,ta,q,x)=>freeP(w,hip,ta,q,Object.assign({},X,x)),rr=(g,L)=>[Math.sin(g*Math.PI/180)*L,Math.cos(g*Math.PI/180)*L],
@@ -997,20 +999,40 @@ const CMOVE={
    [f([70,113],-122,{lh:d(5,-19),rh:d(9,-17),lf:FL,rf:FR}),150,"in"],
    ...arc(inv,[20,-40,-50,0],[-13,-20,-34,0],330,"lin",3),...arc(inv,[-13,-20,-34,0],[9,14,20,0],420),...arc(inv,[9,14,20,0],[-3,-5,-6,1],420),[inv(0,0,0,1),300],[inv(0,0,0,1),480],
    [inv(-8,-14,-20,.55),260,"in"],[f([70,113],-122,{lh:d(5,-19),rh:d(9,-17),lf:FL,rf:FR}),260,"lin"],[hook,170,"out"],[hook,140],[tuck,300,"in"],[hang,380,"out"]]};},
- // Top-out mantle: hang the lip, pull, turn the hands over and press out to straight arms, step a foot up beside the hands, rock over it and stand up on top.
- mantle:()=>{const w=mkWall([92,152],[[64,0],[120,-90]]),W=w.W,HL=W(70,2.6),HR=W(67,2.6),f1=W(26,2.6),f0=W(18,2.6),TL=W(68,2.6),TR=W(75,2.6),d=(x,y)=>({d:[x,y]}),
-   f=(hip,ta,q,x)=>freeP(w,hip,ta,q,Object.assign({n:[1,0],hk:.4},x)),K={kh:-1,eb:[3,3]},E={eb:[3,3]};
-   return{w,holds:[[26,"foot"],[18,"foot"]],hero:9,frames:fadeLoop([
-   [f([83,115],-7,{lh:HL,rh:HR,lf:f1,rf:f0},K),480],
-   [f([82,118.5],-9,{lh:HL,rh:HR,lf:f1,rf:f0},K),260],
-   [f([84,104],-7,{lh:HL,rh:HR,lf:f1,rf:d(-1,28.5)},K),360,"in"],
-   [f([87,82],-28,{lh:HL,rh:HR,lf:d(-4,28.5),rf:d(-1,28)},K),400,"out"],
-   [f([87.5,82],-29,{lh:HL,rh:HR,lf:d(-5,28.5),rf:d(-5,10)},K),200],
-   [f([90,81],-26,{lh:HL,rh:HR,lf:d(-5,28.5),rf:TR},K),300],
-   [f([97,72],-12,{lh:d(-7,19),rh:d(11,12),lf:d(-9,27.5),rf:TR},{kh:-1}),420],
-   [f([100,64],-4,{lh:d(-9,15),rh:d(11,13),lf:[93,84],rf:TR},{kh:-1}),300],
-   [f([99.5,57.3],0,{lh:d(-12,-17),rh:d(12,-17),lf:TL,rf:TR},{hk:0,eb:[3,2]}),300,"out"],
-   [f([99.5,57.8],0,{lh:d(-13,-16),rh:d(13,-16),lf:TL,rf:TR},{hk:0,eb:[3,2]}),300]],700)};},
+ // Top-out mantle: hang the lip, pull the chin over it, turn the hands and press out to straight arms with the legs hanging down the face,
+ // then the high step: the knee comes up by the chest and the foot lands on the lip past the hands. Rock the hips over that foot, stand up, one quiet fist.
+ mantle:()=>{const w=mkWall([92,152],[[64,0],[120,-90]]),W=w.W,HL=W(69,2.6),HR=W(66,2.6),f1=W(22,2.6),f0=W(14,2.6),TL=W(72,2.6),TR=W(79,2.6),d=(x,y)=>({d:[x,y]}),
+   f=(hip,ta,q,x)=>freeP(w,hip,ta,q,Object.assign({n:[1,0],hk:.4,eb:[3,3]},x)),on={lh:HL,rh:HR};
+   return{w,holds:[[22,"foot"],[14,"foot"]],hero:8,frames:fadeLoop([
+   [f([79.8,115.3],-8,{...on,lf:f1,rf:f0}),480],
+   [f([79.4,116],-9.5,{...on,lf:f1,rf:f0}),260],
+   [f([84,104],-5,{...on,lf:d(2,28.5),rf:d(4,28)}),340,"in"],
+   [f([86,78.5],-42,{...on,lf:d(-2.5,29),rf:d(-.5,29)},{lsc:[1,1]}),420,"out"],
+   [f([86,79],-42,{...on,lf:d(-2.5,29),rf:d(-.5,29)},{lsc:[1,1]}),160],
+   [f([85,78.5],-43,{...on,lf:d(-2,29),rf:[82,96]},{lsc:[1,.7]}),180,"in"],
+   [f([84.5,78.5],-44,{...on,lf:d(-1.5,29),rf:[90,82.4]},{lsc:[1,.6]}),180,"lin"],
+   [f([86,79],-44,{...on,lf:d(-2,29),rf:TR},{lsc:[1,1]}),220,"out"],
+   [f([86.5,79.5],-44,{...on,lf:d(-2,29),rf:TR},{lsc:[1,1]}),200],
+   [f([91.5,76.3],-36,{lh:d(-4.5,20.2),rh:d(1,17),lf:[84.6,99.6],rf:TR},{lsc:[.86,1],eb:[3,0]}),210,"in"],
+   [f([97,73],-28,{lh:d(-7,19.5),rh:d(6,12),lf:[84,93.6],rf:TR},{lsc:[.84,1],eb:[3,0]}),210,"out"],
+   [f([100.5,69],-20,{lh:d(-7,18.5),rh:d(7,13),lf:[94,82.5],rf:TR},{eb:[3,0]}),200,"in"],
+   [f([103,64],-12,{lh:d(-7,18),rh:d(8,14),lf:TL,rf:TR},{eb:[3,0]}),200,"out"],
+   [f([103.5,57],0,{lh:d(-6,19),rh:d(6,19),lf:TL,rf:TR},{hk:0,eb:[3,2]}),300,"out"],
+   [f([103.5,57.4],0,{lh:d(-6,19.5),rh:d(10,-17),lf:TL,rf:TR},{hk:0,eb:[3,2]}),260,"out"]],700)};},
+ // No-hands kneebar rest: on a steep wall, the toes push on a foot hold and the knee of the same leg wedges up under the down-facing side of a volume, so the shin is a strut jammed between the two.
+ // Sit back on it, let go with both hands, let the other leg hang, shake out each arm, dip one in the chalk bag, then back on the jugs.
+ kneebar:()=>{const w=mkWall([150,150],[[150,40]]),W=w.W,n=w.norm(40),F=W(40,2.6),F2=W(30,2.6),JL=W(76,2.6),JR=W(73,2.6),R=(x,y)=>[F[0]+x,F[1]+y],d=(x,y)=>({d:[x,y]}),
+   f=(hx,hy,ta,q,x)=>freeP(w,R(hx,hy),ta,Object.assign({rf:F},q),Object.assign({n,hk:.7,kh:1,lsc:[1,1]},x)),
+   on=f(-21.5,4.5,33,{lh:JL,rh:JR,lf:F2}),set=f(-20.9,2.9,37,{lh:JL,rh:JR,lf:F2}),
+   // sitting back on the knee: a and b are where the left and right hands hang from the shoulder, s a little sag, g the hanging leg's swing
+   off=(a,b,s,g)=>f(-20.9,2.9+(s||0)*.5,22-(s||0),{lh:d(...a),rh:d(...b),lf:d(1+(g||0),29)}),L0=[-2,20.5],R0=[3,20.3];
+   return{w,holds:[[60.4,"volume"],[76,"jug"],[73,"jug"],[40,"foot"],[30,"foot"]],hero:7,frames:[
+   [on,0],[on,400],[set,320,"out"],[set,180],
+   [off(L0,[7,-10],-6,-6),280,"in"],[off([5,-11],R0,-2,-2),260],[off(L0,R0,2,2),260,"out"],[off(L0,R0,0,0),220],
+   [off(L0,[8,17],0,-1),110],[off(L0,[1,20.5],0,-1),100],[off(L0,[7,18],0,-2),100],[off(L0,[2,20.4],0,-2),100],[off(L0,R0,1,-1),200],
+   [off([2,13.5],R0,1,0),300],[off([3,12],R0,0,1),130],[off([2,13.5],R0,1,1),130],[off([-4,19],R0,0,2),280],
+   [off([-8,17],R0,0,2),100],[off([-1,20.5],R0,0,1),100],[off([-7,18],R0,0,1),100],[off(L0,R0,1,0),160],[off(L0,R0,0,0),380],
+   [off(L0,[7,-10],-6,-5),300,"in"],[set,240,"out"],[on,340]]};},
  // Wall-to-wall dyno: two separate walls with open air between them. Load on the pillar, explode backward off it, fly the gap at full stretch with hands and feet off,
  // catch the jugs on the far overhang, the feet swing through under it and back, then the toes stab on.
  gap:()=>{const w=mkWall([140,152],[[70,0],[90,-90]]),wb=mkWall([76,8],[[150,150]]);w.more=[wb];
@@ -1049,7 +1071,7 @@ function holdSvg(W,u,type,col){const q=W(u,0),f=v=>v.toFixed(1),q2=W(u+1,0),ang=
   // jug: a deep bucket. The lip curls up at the top, the fingers drop into the scoop behind it.
   return g(`<path d="M-6.6 0 C-6.6 -2.7 -4.6 -4.9 -1 -5 L.9 -4.9 C2 -4.8 2.4 -3.9 1.8 -3.2 C1.1 -2.5 .1 -2.5 -.2 -1.6 C-.4 -.9 .4 -.5 1.1 0Z" fill="${col}" ${ol}/><path d="M-6.6 0 C-6.6 -1.7 -5.4 -3.2 -3.2 -3.7 L-2.2 0Z" fill="${dk}"/><path d="M1.8 -3.2 C1.1 -2.5 .1 -2.5 -.2 -1.6 C-.4 -.9 .4 -.5 1.1 0 L-.9 0 C-1.6 -1.5 -.5 -3 1.8 -3.2Z" fill="${dk2}"/><path d="M-3.3 -4.55 C-2.3 -4.95 -1 -5 .9 -4.9 C1.6 -4.85 2 -4.4 2 -4" ${hl}/>${bolt(-3.2,-1.7)}`);}
 // between two key poses: points, lean and head tilt blend, bend-side flags hold from the pose being left, op fades the figure
-const lerpPose=(a,b,u)=>{const o={n:a.n&&b.n?v2.lerp(a.n,b.n,u):u<.5?a.n:b.n,kh:a.kh,eb:a.eb,look:1},nv=(x,d)=>x==null?d:x;["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],u));o.air=u<.5?a.air:b.air;o.st=a.st&&b.st;
+const lerpPose=(a,b,u)=>{const o={n:a.n&&b.n?v2.lerp(a.n,b.n,u):u<.5?a.n:b.n,kh:a.kh,eb:a.eb,lo:a.lo,look:1},nv=(x,d)=>x==null?d:x;["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],u));o.air=u<.5?a.air:b.air;o.st=a.st&&b.st;
   if(a.upv||b.upv)o.upv=v2.lerp(a.upv||b.upv,b.upv||a.upv,u);const la=nv(a.lsc,1),lb=nv(b.lsc,1),sc=(x,i)=>x[i]||x;o.lsc=[0,1].map(i=>sc(la,i)+(sc(lb,i)-sc(la,i))*u);o.hk=nv(a.hk,.78)+(nv(b.hk,.78)-nv(a.hk,.78))*u;o.op=nv(a.op,1)+(nv(b.op,1)-nv(a.op,1))*u;return o;};
 // poses now carry their own shoulder line, so there is nothing to correct; kept because the card player calls it
 function reachFix(M){return M;}
@@ -1113,8 +1135,8 @@ function playCards(root){if(matchMedia("(prefers-reduced-motion: reduce)").match
     const step=now=>{if(!sv.isConnected)return;let t=(now-t0)%tot,i=0;while(i<fr.length-2&&t>fr[i+1][1]){t-=fr[i+1][1];i++;}
       const b=fr[i+1],u=EASE[b[2]||"io"](Math.min(1,t/b[1])),P=lerpPose(fr[i][0],b[0],u);who.innerHTML=figSvg(P,1,g);who.setAttribute("opacity",P.op.toFixed(2));requestAnimationFrame(step);};
     requestAnimationFrame(step);});}
-function myCard(){const st=gearStats(),p=progress(),t=TITLES.find(x=>x[0]===PROF.title&&x[3](st))||TITLES[0];
-  return{name:(LIVE&&SES&&SES.name)||PROF.name||"You",title:t[1],lvl:p.li,lname:p.name,gear:gearOn(),move:CMOVE[PROF.move]&&moveOk(PROF.move,st)?PROF.move:"dead",fa:st.fa,sends:st.sends,flash:st.flash,me:1};}
+function myCard(){const st=gearStats(),ls=lockStats(),p=progress(),t=TITLES.find(x=>x[0]===PROF.title&&x[3](ls))||TITLES[0];
+  return{name:(LIVE&&SES&&SES.name)||PROF.name||"You",title:t[1],lvl:p.li,lname:p.name,gear:gearOn(),move:CMOVE[PROF.move]&&moveOk(PROF.move,ls)?PROF.move:"dead",fa:st.fa,sends:st.sends,flash:st.flash,me:1};}
 // Example players until the database can share other climbers' cards
 function exCard(nm){const h=hash(nm),G={};const pick=(sl,ids)=>{const v=ids[(h>>>(sl.length*3))%(ids.length+1)];if(v)G[sl]=v;};
   pick("head",["band","beanie","cap","lamp","crown"]);pick("hands",["tape","brush","puff"]);pick("back",["bag","pad"]);pick("feet",["shoes"]);pick("legs",["knee"]);pick("glow",["blue","green","gold"]);
@@ -1263,8 +1285,9 @@ function figSvg(P,s,gear){const n=P.n||[1,0],to=LEN.to*s,hm=v2.lerp(P.lh,P.rh,.5
   let up=P.upv?v2.norm(P.upv):v2.norm(v2.sub(hm,P.hip));if(P.st&&!P.rot)up=v2.norm(v2.lerp(up,[0,-1],.75));
   const sh=v2.add(P.hip,v2.mul(up,to)),hdir=P.look?lookDir(up,n,P.hk):up,hd=v2.add(sh,v2.mul(hdir,LEN.nk*s));
   const down=(a,b)=>a[1]>b[1],into=(a,b)=>(a[0]*n[0]+a[1]*n[1])>(b[0]*n[0]+b[1]*n[1]);
-  // optional card-move flags (default off): kh = knees bend the way a body facing the wall bends (1, or -1 mirrored), eb = [left,right] elbow side (1 up, 2 right, 3 left), lsc = leg foreshortening (a number or [left,right]) for knees turned out toward the viewer, hk = head tilt
-  const kneeL=P.kh?()=>P.kh<0:P.fv&&!P.wk?(a,b)=>a[0]<b[0]:P.wk?(a,b)=>a[0]*P.wk>b[0]*P.wk:P.st?(a,b)=>a[0]<b[0]:into,kneeR=P.kh?kneeL:P.fv&&!P.wk?(a,b)=>a[0]>b[0]:P.wk?kneeL:P.st?(a,b)=>a[0]>b[0]:into;
+  // optional card-move flags (default off): kh = knees bend the way a body facing the wall bends (1, or -1 mirrored; [left,right] sets each leg on its own), lo = draw a leg again on top of the arms (1 left, 2 right) for a leg hooked over an arm, eb = [left,right] elbow side (1 up, 2 right, 3 left), lsc = leg foreshortening (a number or [left,right]) for knees turned out toward the viewer, hk = head tilt
+  const kq=i=>(P.kh[i]||P.kh)<0;
+  const kneeL=P.kh?()=>kq(0):P.fv&&!P.wk?(a,b)=>a[0]<b[0]:P.wk?(a,b)=>a[0]*P.wk>b[0]*P.wk:P.st?(a,b)=>a[0]<b[0]:into,kneeR=P.kh?()=>kq(1):P.fv&&!P.wk?(a,b)=>a[0]>b[0]:P.wk?kneeL:P.st?(a,b)=>a[0]>b[0]:into;
   const EB=[down,(a,b)=>a[1]<b[1],(a,b)=>a[0]>b[0],(a,b)=>a[0]<b[0]],eb=P.eb||[0,0],ls=P.lsc||1,lsl=(ls[0]||ls)*s,lsr=(ls[1]||ls)*s;
   const [el,lh]=ik(sh,P.lh,LEN.ua*s,LEN.fa*s,P.fv?(a,b)=>a[0]<b[0]:EB[eb[0]||0]),[er,rh]=ik(sh,P.rh,LEN.ua*s,LEN.fa*s,P.fv?(a,b)=>a[0]>b[0]:EB[eb[1]||0]);
   const [kl,lf]=ik(P.hip,P.lf,LEN.th*lsl,LEN.sh*lsl,kneeL),[kr,rf]=ik(P.hip,P.rf,LEN.th*lsr,LEN.sh*lsr,kneeR);
@@ -1277,6 +1300,7 @@ function figSvg(P,s,gear){const n=P.n||[1,0],to=LEN.to*s,hm=v2.lerp(P.lh,P.rh,.5
   // thin dark outline under each part (legs, torso, arms, drawn in that order) so crossing limbs stay readable
   const ol=(...q)=>`<path class="ol" style="stroke-width:${(7.6*s).toFixed(2)}" d="M${q.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")}"/>`;
   out+=ol(P.hip,kl,lf)+pl(P.hip,kl,lf)+ol(P.hip,kr,rf)+pl(P.hip,kr,rf)+ol(P.hip,sh)+pl(P.hip,sh)+ol(sh,el,lh)+pl(sh,el,lh)+ol(sh,er,rh)+pl(sh,er,rh);
+  if(P.lo)out+=P.lo===2?ol(P.hip,kr,rf)+pl(P.hip,kr,rf):ol(P.hip,kl,lf)+pl(P.hip,kl,lf);
   if(g.feet)out+=G("shoesB",[16,72],lf)+G("shoesF",[44,72],rf);
   if(g.legs==="knee")out+=G("knee",[39,57],kr);
   if(g.back==="bag")out+=G("bag",[30,38],mid,ang);
