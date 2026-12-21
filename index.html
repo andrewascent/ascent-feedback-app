@@ -625,7 +625,7 @@ const changeOf=id=>CHANGES.find(x=>x.id===id);
 const CHKEY="ascent-ch-v2";let CHD=[];try{CHD=JSON.parse(localStorage.getItem(CHKEY))||[];}catch(e){}
 const detailed=f=>(f.good&&f.good.length)||(f.where&&f.where.length)||f.spot||(f.bad&&f.bad.length)||((f.note||"").trim().length>=20);
 const ptsOf=f=>1+(detailed(f)?1:0)+((f.note||"").trim().length>=20?1:0);
-const LEVELS=[[0,"Climber"],[6,"Regular"],[18,"Trusted reviewer"],[40,"Setter's ally"],[80,"Setting council"]];
+const LEVELS=[[0,"Gumby"],[6,"Spotter"],[18,"Beta Scout"],[40,"Crux Reader"],[80,"Route Doctor"]];
 function progress(){const fs=Object.entries(FB).filter(([id])=>byId(id));const impact=fs.filter(([id])=>changeOf(id)).length;
   const pts=fs.reduce((a,[,f])=>a+ptsOf(f),0)+CHD.length*2+impact*5;let li=0;LEVELS.forEach(([t],i)=>{if(pts>=t)li=i;});
   const nxt=LEVELS[li+1],cur=LEVELS[li][0];return{ids:fs.map(([id])=>id),pts,li,name:LEVELS[li][1],next:nxt&&nxt[1],need:nxt?nxt[0]-pts:0,pct:nxt?(pts-cur)/(nxt[0]-cur):1,impact,count:fs.length,
