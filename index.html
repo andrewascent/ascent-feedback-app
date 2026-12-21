@@ -238,6 +238,49 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .mehd .mi{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 .mehd h1{font-size:36px;line-height:1;text-align:center;overflow-wrap:anywhere;text-shadow:0 0 18px rgba(255,46,63,.45)}
 .mehd .lvl{width:100%}
+.fh{margin:0;font:800 26px/1 "Barlow Condensed",var(--f);text-transform:uppercase;letter-spacing:.02em}
+.fitw{display:flex;flex-direction:column;gap:10px}
+.fit{position:relative;height:232px;border-radius:8px;overflow:hidden;background:radial-gradient(ellipse 60% 75% at 50% 0%,rgba(255,255,255,.13),rgba(255,255,255,.03) 55%,transparent 75%),repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,46,63,.05) 23px 24px),#060607;box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}
+.fit .ffl{position:absolute;left:50%;bottom:30px;width:150px;height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,46,63,.38),rgba(255,46,63,.08) 70%,transparent)}
+.fit>.av{width:126px;height:168px;margin-top:-26px;position:relative;z-index:1}
+.fit .fcap{position:absolute;left:12px;right:56px;bottom:10px;display:flex;flex-direction:column;gap:2px;z-index:2}
+.fit .fcap b{font:800 18px/1 "Barlow Condensed",var(--f);text-transform:uppercase;letter-spacing:.03em}
+.fit .fcap small{font-size:12.5px;color:var(--muted)}
+.fit .fcap.lk{padding-left:24px}.fit .fcap.lk svg{position:absolute;left:0;top:0;width:18px;height:18px;fill:none;stroke:#FFC53D;stroke-width:2}
+.fit .fcap.lk b{color:#FFC53D}
+.fit.lk .gw.pop{opacity:.8}
+.fit .fsh{position:absolute;right:10px;bottom:10px;width:44px;height:44px;border:0;border-radius:6px;background:#141417;box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;z-index:2}
+.fit .fsh svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.8}.fit .fsh svg circle{fill:var(--ink);stroke:none}
+.fit .fsh:active svg{transform:rotate(90deg);transition:transform .2s}
+.fit .fgot{position:absolute;right:12px;top:10px;font:700 11px/1 "JetBrains Mono",monospace;color:var(--muted);font-style:normal;letter-spacing:.06em}
+.av .gw.pop{transform-box:fill-box!important;transform-origin:center;animation:gpop .5s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes gpop{0%{transform:scale(.2);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
+.fit .spk{position:absolute;left:50%;top:38%;width:0;height:0;z-index:2;pointer-events:none}
+.fit .spk i{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#FF2E3F;box-shadow:0 0 6px #FF2E3F;opacity:0;animation:spk .6s ease-out .05s}
+.fit.lk .spk i{background:#FFC53D;box-shadow:0 0 6px #FFC53D}
+.fit .spk i:nth-child(1){--a:0deg}
+.fit .spk i:nth-child(2){--a:45deg}
+.fit .spk i:nth-child(3){--a:90deg}
+.fit .spk i:nth-child(4){--a:135deg}
+.fit .spk i:nth-child(5){--a:180deg}
+.fit .spk i:nth-child(6){--a:225deg}
+.fit .spk i:nth-child(7){--a:270deg}
+.fit .spk i:nth-child(8){--a:315deg}
+@keyframes spk{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-62px)}}
+.ftabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.ftabs::-webkit-scrollbar{display:none}
+.ftabs button{flex:1 1 0;min-width:0;position:relative;min-height:40px;padding:0 2px;border:0;border-radius:6px;background:transparent;box-shadow:0 0 0 1px var(--line);color:var(--muted);font:700 12px/1 "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em}
+.ftabs button[aria-selected=true]{background:#FF2E3F;color:#fff;box-shadow:none}
+.ftabs button i{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#FF2E3F}
+.ftabs button[aria-selected=true] i{background:#fff}
+.frail{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:3px 2px 6px;scrollbar-width:none}
+.frail::-webkit-scrollbar{display:none}
+.frail .gi{flex:0 0 96px;scroll-snap-align:start;position:relative}
+.frail .gi.lock .av{opacity:.45;filter:grayscale(.6)}
+.frail .gi.tr{box-shadow:0 0 0 2px #FFC53D,0 0 14px rgba(255,197,61,.3)}.frail .gi.tr small{color:#FFC53D;font-weight:700}
+.frail .gi .glk{position:absolute;top:6px;right:6px;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2}
+.frail .gi.none .av{width:44px;height:58px}.frail .nx{width:30px;height:30px;fill:none;stroke:var(--muted);stroke-width:1.6}
+@media (prefers-reduced-motion:reduce){.av .gw.pop,.fit .spk i{animation:none!important}.fit .spk{display:none}}
 .gear{width:100%;margin-top:4px}
 .cust{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line);padding:12px 14px;color:var(--text);text-align:left;min-height:48px}
 .cust svg{width:20px;height:20px;fill:none;stroke:#FF2E3F;stroke-width:2;stroke-linecap:round;flex:none}
@@ -816,16 +859,43 @@ function cardPick(){const st=lockStats(),cd=myCard(),cur=TITLES.find(x=>x[0]===P
     <details class="ggrp" ${OPEN.has("ctitle")?"open":""} data-k="ctitle"><summary class="gh"><span>Title</span><em>${esc(cur[1])}</em><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="tlist">${TITLES.map(([id,t,how,ok])=>`<button class="ti ${ok(st)?"":"lock"}" data-ti="${id}" ${ok(st)?`aria-pressed="${cur[0]===id}"`:"disabled"}><b>${t}</b><small>${ok(st)?(cur[0]===id?"Showing":"Tap to show"):how}</small></button>`).join("")}</div></details>
     <span class="ql">Card move <em class="mvn">${MOVE_EARN.filter(m=>m[2](st)).length}/${MOVE_EARN.length} earned</em></span><div class="mvs" role="group" aria-label="Card move">${MOVE_EARN.map(([id,how,ok])=>{const l=(MOVES.find(m=>m[0]===id)||[,id])[1],on=ok(st);return `<button data-mv="${id}" ${on?`aria-pressed="${cd.move===id}"`:`class="lock" disabled`}><b>${l}</b>${on?"":`<small>${how}</small>`}</button>`;}).join("")}</div></div>`;}
+// Fitting room: tap gear to try it on the big climber. Earned gear is worn at once; locked gear is a preview with its goal.
+let FIT={slot:"head",try:null,pop:null};
+function fitRoom(){const st=lockStats(),eq=PROF.gear||{},g=Object.assign({},gearOn());let lk=null,it=null;
+  if(FIT.try){it=GEAR.find(x=>x[0]===FIT.try);g[it[1]]=it[0];if(!it[4](st))lk=it;}
+  else if(FIT.pop)it=GEAR.find(x=>x[0]===FIT.pop);
+  let av=avatar(1,g);
+  if(FIT.pop){av=av.replace('class="av big"','class="av big hop"');[FIT.pop,FIT.pop+"B",FIT.pop+"F"].forEach(k=>{if(GSVG[k])av=av.split(GSVG[k]).join(GSVG[k].replace('class="gw"','class="gw pop"'));});}
+  const cap=lk?`<span class="fcap lk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Trying on ${esc(lk[2])}</b><small>${esc(lk[3])} to keep it</small></span>`
+    :it&&eq[it[1]]===it[0]?`<span class="fcap"><b>${esc(it[2])}</b><small>Wearing it</small></span>`
+    :`<span class="fcap"><b>Fitting room</b><small>Tap gear to try it on</small></span>`;
+  const sp=FIT.pop?`<i class="spk" aria-hidden="true">${"<i></i>".repeat(8)}</i>`:"";
+  const tabs=SLOTS.map(([sl,lab])=>{const w=GEAR.find(x=>x[1]===sl&&x[0]===eq[sl]&&x[4](st));return `<button role="tab" data-fs="${sl}" aria-selected="${FIT.slot===sl}">${lab}${w?"<i></i>":""}</button>`;}).join("");
+  const its=GEAR.filter(x=>x[1]===FIT.slot),none=!its.some(x=>x[0]===eq[FIT.slot]&&x[4](st));
+  const tile=([id,slot,nm,how,t])=>{const ok=t(st),on=eq[slot]===id&&ok,tr=FIT.try===id;
+    return `<button class="gi${ok?"":" lock"}${on?" on":""}${tr?" tr":""}" data-id="${id}" data-slot="${slot}" aria-pressed="${on||tr}" aria-label="${nm}${ok?"":`, locked, tap to try on. ${how}`}">${avatar(0,{[slot]:id})}<b>${nm}</b><small>${on?"Wearing":ok?"Tap to wear":tr?"Trying on":"Try on"}</small>${ok?"":`<svg class="glk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`}</button>`;};
+  const got=GEAR.filter(x=>x[4](st)).length;
+  return `<div class="fitw"><div class="fit${lk?" lk":""}">${sp}<span class="ffl" aria-hidden="true"></span>${av}${cap}
+    <button class="fsh" id="fshuf" aria-label="Random outfit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="15" r="1.3"/><circle cx="15" cy="9" r="1.3"/><circle cx="9" cy="15" r="1.3"/></svg></button>
+    <em class="fgot">${got}/${GEAR.length}</em></div>
+    <div class="ftabs" role="tablist" aria-label="Gear slot">${tabs}</div>
+    <div class="frail"><button class="gi none${none?" on":""}" data-none="${FIT.slot}" aria-pressed="${none}"><span class="av"><svg viewBox="0 0 24 24" class="nx"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg></span><b>None</b><small>${none?"Wearing":"Take off"}</small></button>${its.map(tile).join("")}</div></div>`;}
 function openCustomize(){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Customize your climber");
-  const draw=()=>{const y=el.querySelector(".pin")?el.querySelector(".pin").scrollTop:0;
-    el.innerHTML=`<div class="pin cpin"><div class="chd">${avatar(1)}<div><h2>Customize</h2><p class="muted">Earn gear by giving feedback.</p></div></div>${cardPick()}${gearGrid()}<button class="primary" id="cdone">Done</button></div>`;
-    el.querySelector(".pin").scrollTop=y;
-    el.querySelectorAll("details.gslot").forEach(d=>d.ontoggle=()=>{const k="gear"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
+  const st0=lockStats(),eq0=PROF.gear||{};FIT={slot:(SLOTS.find(([sl])=>GEAR.some(x=>x[1]===sl&&x[4](st0)))||SLOTS[0])[0],try:null,pop:null};
+  const draw=()=>{const y=el.querySelector(".pin")?el.querySelector(".pin").scrollTop:0,rx=el.querySelector(".frail")?el.querySelector(".frail").scrollLeft:0;
+    el.innerHTML=`<div class="pin cpin"><h2 class="fh">Customize</h2>${fitRoom()}${cardPick()}<button class="primary" id="cdone">Done</button></div>`;
+    el.querySelector(".pin").scrollTop=y;const fr=el.querySelector(".frail");if(fr)fr.scrollLeft=rx;
     el.querySelectorAll("details[data-k]").forEach(d=>d.ontoggle=()=>{d.open?OPEN.add(d.dataset.k):OPEN.delete(d.dataset.k);});
-    el.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();draw();});
+    el.querySelectorAll("[data-fs]").forEach(b=>b.onclick=()=>{FIT.slot=b.dataset.fs;FIT.try=null;FIT.pop=null;if(fr)fr.scrollLeft=0;draw();el.querySelector(".frail").scrollLeft=0;});
+    el.querySelectorAll(".frail .gi[data-id]").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot,id=b.dataset.id,it=GEAR.find(x=>x[0]===id);
+      if(!it[4](lockStats())){FIT.try=FIT.try===id?null:id;FIT.pop=FIT.try;draw();return;}
+      FIT.try=null;if(g[sl]===id){delete g[sl];FIT.pop=null;}else{g[sl]=id;FIT.pop=id;}saveProf();draw();});
+    el.querySelectorAll("[data-none]").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{};delete g[b.dataset.none];FIT.try=null;FIT.pop=null;saveProf();draw();});
+    el.querySelector("#fshuf").onclick=()=>{const st=lockStats(),g=PROF.gear={};SLOTS.forEach(([sl])=>{const ok=GEAR.filter(x=>x[1]===sl&&x[4](st));if(ok.length&&Math.random()<.8)g[sl]=ok[Math.floor(Math.random()*ok.length)][0];});
+      FIT.try=null;FIT.pop=g[FIT.slot]||Object.values(g)[0]||null;saveProf();draw();};
     el.querySelectorAll("[data-ti]").forEach(b=>b.onclick=()=>{PROF.title=b.dataset.ti;saveProf();draw();});
     el.querySelectorAll("[data-mv]:not(.lock)").forEach(b=>b.onclick=()=>{PROF.move=b.dataset.mv;saveProf();draw();});
-    el.querySelector("#cdone").onclick=close;playCards(el);};
+    el.querySelector("#cdone").onclick=close;playCards(el);FIT.pop=null;};
   const close=()=>{el.remove();const y=scrollY;render();scrollTo(0,y);};
   draw();document.body.appendChild(el);el.onclick=e=>{if(e.target===el)close();};}
 function wireGear(){const b=$("#cust");if(b)b.onclick=openCustomize;}
