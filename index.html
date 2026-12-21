@@ -184,8 +184,11 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .av{display:grid;place-items:center;flex:none}
 .av svg{width:100%;height:100%;overflow:visible}
 .av svg *{transform-box:view-box}
-.av .fig{fill:none;stroke:#FF2E3F;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(255,46,63,.9)) drop-shadow(0 0 8px rgba(255,46,63,.45))}
-.av .hd{fill:#FF2E3F;stroke:none}
+.av .fig{fill:none;stroke:var(--fc,#FF2E3F);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(255,46,63,.9)) drop-shadow(0 0 8px rgba(255,46,63,.45))}
+.av .hd{fill:var(--fc,#FF2E3F);stroke:none}
+.av .gw{stroke:none;stroke-width:1}
+.av.big .puff{animation:puff 1.6s ease-in-out infinite}
+@keyframes puff{50%{transform:translate(1px,-2px);opacity:.6}}
 .av.big .up{animation:bob .8s cubic-bezier(.45,0,.55,1) infinite}
 .av.big .lgs{transform-origin:30px 72px;animation:knee .8s cubic-bezier(.45,0,.55,1) infinite}
 .av.big .af{transform-origin:30px 30px;animation:jab .8s ease-in-out infinite}
@@ -209,10 +212,16 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .mehd .mi{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 .mehd h1{font-size:36px;line-height:1;text-align:center;overflow-wrap:anywhere;text-shadow:0 0 18px rgba(255,46,63,.45)}
 .mehd .lvl{width:100%}
-.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
-.slots div{border:1px dashed rgba(255,255,255,.18);border-radius:6px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font:700 10px/1.1 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
-.slots svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
-.slotn{font-size:13px;color:var(--muted);text-align:center;margin:0}
+.gear{width:100%;margin-top:4px}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gi{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 9px;border:0;border-radius:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--text);text-align:center;min-height:118px}
+.gi .av{width:44px;height:58px}
+.gi b{font:700 12px/1.15 "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase}
+.gi small{font-size:11.5px;color:var(--muted);line-height:1.25}
+.gi.on{box-shadow:0 0 0 2px #FF2E3F,0 0 14px rgba(255,46,63,.35)}
+.gi.on small{color:#FF2E3F;font-weight:700}
+.gi.lock .av{opacity:.28;filter:grayscale(1)}
+.gi.lock b{color:var(--muted)}
 .prog{display:flex;flex-direction:column;gap:16px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stats div{background:var(--bg);border-radius:14px;padding:10px;text-align:center}
@@ -620,10 +629,62 @@ function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg" alt="" lo
   const g=ZONES[z],pts=g.p.split(" ").map(p=>p.split(",").map(Number)),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-20,y0=Math.min(...ys)-20,w=Math.max(...xs)-x0+20,h=Math.max(...ys)-y0+20;
   return `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polygon points="${g.p}" fill="#141518" stroke="#F4F4F5" stroke-opacity=".5" stroke-width="3" stroke-dasharray="10 8"/></svg>`;}
 // Avatar: a glowing stick-figure climber. LOOK holds the equipped cosmetics (for later rewards).
-// Avatar: a small faceless stick fighter (solid head, thick round limbs) in a fighting stance. Gear layers go on top later.
-function avatar(big){return `<span class="av${big?" big":""}" aria-hidden="true"><svg viewBox="0 0 60 80">
-  <g class="fig"><g class="lgs"><path d="M30 46 22 58 16 72"/><path d="M30 46 39 57 44 72"/></g>
-    <g class="up"><path d="M31 18 30.5 26 30 46"/><g class="ab"><path d="M30 30 21 37 18 29"/></g><g class="af"><path d="M30 30 40 34 47 27"/></g><circle class="hd" cx="31" cy="15" r="8"/></g></g></svg></span>`;}
+// Avatar: a small faceless stick fighter (solid head, thick round limbs) in a fighting stance.
+// GEAR = cosmetics earned by giving feedback. One item per slot; equipped items live in PROF.gear.
+const GEAR=[
+ // [id, slot, name, how to unlock, test(stats)]
+ ["bag","back","Chalk bag","Rate your first climb",x=>x.n>=1],
+ ["band","head","Headband","Rate 3 climbs",x=>x.n>=3],
+ ["tape","hands","Finger tape","Rate 2 climbs you haven't sent yet",x=>x.proj>=2],
+ ["brush","hands","Brush","Write your first note to setters",x=>x.notes>=1],
+ ["beanie","head","Beanie","Rate 5 climbs",x=>x.n>=5],
+ ["puff","hands","Chalk cloud","Log a flash",x=>x.flash>=1],
+ ["shoes","feet","Downturned shoes","Log 5 sends",x=>x.sends>=5],
+ ["knee","legs","Kneepad","Rate 10 climbs",x=>x.n>=10],
+ ["pad","back","Crash pad","Reach level 2",x=>x.lvl>=2],
+ ["cap","head","Backwards cap","Rate every climb in a zone",x=>x.zone],
+ ["lamp","head","Headlamp","Rate climbs on 5 different days",x=>x.days>=5],
+ ["crown","head","FA crown","Claim a first ascent",x=>x.fa>=1],
+ ["blue","glow","Blue glow","Reach level 3",x=>x.lvl>=3],
+ ["green","glow","Green glow","Reach level 4",x=>x.lvl>=4],
+ ["gold","glow","Gold glow","Your feedback leads to a change",x=>x.changes>=1]];
+const GLOWC={blue:"#3FA9FF",green:"#3BE38A",gold:"#FFC53D"};
+function gearStats(){const fs=Object.values(FB),p=progress();
+  return{n:fs.length,proj:fs.filter(f=>f.status==="proj").length,notes:fs.filter(f=>f.note&&f.note.trim()).length,flash:fs.filter(f=>f.status==="flash").length,
+   sends:fs.filter(f=>f.status==="sent"||f.status==="flash").length,lvl:p.li+1,days:new Set(fs.map(f=>f.at).filter(Boolean)).size,fa:Object.keys(MYFA).length,
+   changes:CHANGES.filter(x=>FB[x.id]).length,zone:Object.keys(ROUTES).some(z=>!STRIPPED[z]&&ROUTES[z].length&&ROUTES[z].every((_,i)=>FB[`z${z}-${i}`]))};}
+const gearOn=()=>{const st=gearStats(),eq=PROF.gear||{},out={};GEAR.forEach(([id,slot,,,t])=>{if(eq[slot]===id&&t(st))out[slot]=id;});return out;};
+const GW='#F4F4F5';
+const GSVG={
+ bag:`<g class="gx"><rect x="22" y="42" width="6" height="7" rx="1.5" fill="${GW}"/><path d="M22 44h6" stroke="#0a0a0b" stroke-width="1"/></g>`,
+ pad:`<rect class="gx" x="18" y="27" width="10" height="19" rx="1.5" fill="#26272c" stroke="#E8A83E" stroke-width="1.5"/>`,
+ band:`<g class="gx" fill="none" stroke="${GW}" stroke-width="2.6" stroke-linecap="round"><path d="M23.4 17.5h15.2"/><path d="M23.5 17.5 19 20M23.5 18 20 22.5" stroke-width="1.6"/></g>`,
+ beanie:`<g class="gx"><path d="M22.6 18.5Q22.6 9.6 31 9.6T39.4 18.5Z" fill="${GW}"/><rect x="22.2" y="16.6" width="17.6" height="3" rx="1" fill="#c9c9cf"/><circle cx="31" cy="8.6" r="2.4" fill="${GW}"/></g>`,
+ cap:`<g class="gx"><path d="M23 16.5Q23.4 10 31 10T39 16.5Z" fill="#5A9EAD"/><path d="M24 15.8 16.8 17.4" stroke="#5A9EAD" stroke-width="2.6" stroke-linecap="round"/></g>`,
+ lamp:`<g class="gx"><path d="M23 17.2h16" stroke="#26272c" stroke-width="2.4"/><rect x="37.5" y="15" width="4" height="4.4" rx="1" fill="${GW}"/><path d="M41.5 15.6 54 11v12.5l-12.5-4.3Z" fill="#FFF6C9" opacity=".22"/></g>`,
+ crown:`<path class="gx" d="M24.5 12.5 26 6.5l2.6 3.3L31 5.5l2.4 4.3L36 6.5l1.5 6Z" fill="#FFC53D" stroke="#0a0a0b" stroke-width=".6"/>`,
+ tapeF:`<circle class="gx" cx="47" cy="27" r="2.6" fill="none" stroke="${GW}" stroke-width="1.6"/>`,
+ tapeB:`<circle class="gx" cx="18" cy="29" r="2.6" fill="none" stroke="${GW}" stroke-width="1.6"/>`,
+ brush:`<g class="gx"><path d="M47 27 52.5 19.5" stroke="#E8A83E" stroke-width="2" stroke-linecap="round"/><rect x="50.6" y="15.4" width="4" height="5.2" rx="1" transform="rotate(36 52.6 18)" fill="${GW}"/></g>`,
+ puffF:`<g class="gx puff" fill="${GW}"><circle cx="50" cy="24" r="2.6" opacity=".55"/><circle cx="53" cy="27.5" r="1.8" opacity=".4"/><circle cx="49" cy="20.5" r="1.5" opacity=".35"/></g>`,
+ puffB:`<g class="gx puff" fill="${GW}"><circle cx="15" cy="26.5" r="2.2" opacity=".45"/><circle cx="13" cy="30.5" r="1.4" opacity=".35"/></g>`,
+ knee:`<rect class="gx" x="36" y="53.6" width="6.6" height="7" rx="1.6" transform="rotate(35 39.3 57.1)" fill="#26272c" stroke="${GW}" stroke-width="1.2"/>`,
+ shoesB:`<path class="gx" d="M12.5 73.2Q14 69.8 17.5 70.6L19 73.5Z" fill="#E8A83E"/>`,
+ shoesF:`<path class="gx" d="M41.5 70.6Q45.5 69.6 48 73.4L41.6 73.6Z" fill="#E8A83E"/>`};
+Object.keys(GSVG).forEach(k=>GSVG[k]=`<g class="gw">${GSVG[k]}</g>`);
+function avatar(big,gear){const g=gear||gearOn(),h=s=>g.hands===s;
+  const col=g.glow?GLOWC[g.glow]:"";
+  return `<span class="av${big?" big":""}" aria-hidden="true"${col?` style="--fc:${col}"`:""}><svg viewBox="0 0 60 80">
+  <g class="fig"><g class="lgs"><path d="M30 46 22 58 16 72"/><path d="M30 46 39 57 44 72"/>${g.feet?GSVG.shoesB+GSVG.shoesF:""}${g.legs==="knee"?GSVG.knee:""}</g>
+    <g class="up">${g.back==="pad"?GSVG.pad:""}<path d="M31 22 30.5 26 30 46"/>${g.back==="bag"?GSVG.bag:""}
+      <g class="ab"><path d="M30 30 21 37 18 29"/>${h("tape")?GSVG.tapeB:""}${h("puff")?GSVG.puffB:""}</g>
+      <g class="af"><path d="M30 30 40 34 47 27"/>${h("tape")?GSVG.tapeF:""}${h("brush")?GSVG.brush:""}${h("puff")?GSVG.puffF:""}</g>
+      <circle class="hd" cx="31" cy="19" r="8"/>${g.head?GSVG[g.head]:""}</g></g></svg></span>`;}
+function gearGrid(){const st=gearStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4](st)).length;
+  return `<div class="gear"><h3 class="gh"><span>Gear</span><em>Earned by giving feedback</em><i>${got}/${GEAR.length}</i></h3><div class="ggrid">${GEAR.map(([id,slot,nm,how,t])=>{const ok=t(st),on=eq[slot]===id&&ok;
+    return `<button class="gi${ok?"":" lock"}${on?" on":""}" data-id="${id}" data-slot="${slot}" ${ok?`aria-pressed="${on}"`:"disabled"} aria-label="${nm}${ok?"":`, locked. ${how}`}">${avatar(0,{[slot]:id})}<b>${nm}</b>${ok?`<small>${on?"Wearing":"Tap to wear"}</small>`:`<small class="how">${how}</small>`}</button>`;}).join("")}</div></div>`;}
+function wireGear(){document.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();
+  const y=scrollY;render();scrollTo(0,y);const av=document.querySelector(".stage .av");if(av){av.classList.add("hop");}});}
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
@@ -940,7 +1001,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
       <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
       ${tr.length?`<div class="trs"><p class="ql">Attempts it usually takes you to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em><small>${x.n} send${x.n>1?"s":""}</small></div>`).join("")}</div>`:""}</section>`:"";
   $("#root").innerHTML=`<main class="app mine">
-    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1}</span>${avatar(1)}</div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}<div class="slots"><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Hat</div><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Chalk bag</div><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Shoes</div><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Glow</div></div><p class="slotn">Gear unlocks as you give feedback. Coming soon.</p></div></section>
+    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1}</span>${avatar(1)}</div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}${gearGrid()}</div></section>
     <section class="card prog">
       <div class="stats s4"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Feedback given</span></div><div><b>${mych.length}</b><span>Changes made</span></div></div>
       <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div>
@@ -957,7 +1018,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   </main>`;
   document.querySelectorAll(".row,.chg").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
   document.querySelectorAll("details.ggrp").forEach(d=>d.ontoggle=()=>{const k="m"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
-  const so=$("#sout");if(so)so.onclick=signOut;
+  const so=$("#sout");if(so)so.onclick=signOut;wireGear();
   const av=document.querySelector(".stage .av");if(av)av.onclick=()=>{av.classList.remove("hop");void av.offsetWidth;av.classList.add("hop");};
   const s=$("#start");if(s)s.onclick=()=>go("home");wireProf();}
 
