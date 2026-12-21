@@ -249,6 +249,10 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .fit .fcap.lk{padding-left:24px}.fit .fcap.lk svg{position:absolute;left:0;top:0;width:18px;height:18px;fill:none;stroke:#FFC53D;stroke-width:2}
 .fit .fcap.lk b{color:#FFC53D}
 .fit.lk .gw.pop{opacity:.8}
+.fit .farr{position:absolute;top:50%;transform:translateY(-60%);width:44px;height:64px;border:0;border-radius:6px;background:rgba(20,20,23,.75);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;z-index:2}
+.fit .farr.l{left:8px}.fit .farr.r{right:8px}
+.fit .farr svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fit .farr:active{background:#FF2E3F;box-shadow:none}
 .fit .fsh{position:absolute;right:10px;bottom:10px;width:44px;height:44px;border:0;border-radius:6px;background:#141417;box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;z-index:2}
 .fit .fsh svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.8}.fit .fsh svg circle{fill:var(--ink);stroke:none}
 .fit .fsh:active svg{transform:rotate(90deg);transition:transform .2s}
@@ -877,7 +881,9 @@ function fitRoom(){const st=lockStats(),eq=PROF.gear||{},g=Object.assign({},gear
   const got=GEAR.filter(x=>x[4](st)).length;
   return `<div class="fitw"><div class="fit${lk?" lk":""}">${sp}<span class="ffl" aria-hidden="true"></span>${av}${cap}
     <button class="fsh" id="fshuf" aria-label="Random outfit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="15" r="1.3"/><circle cx="15" cy="9" r="1.3"/><circle cx="9" cy="15" r="1.3"/></svg></button>
-    <em class="fgot">${got}/${GEAR.length}</em></div>
+    <em class="fgot">${got}/${GEAR.length}</em>
+    <button class="farr l" data-fa="-1" aria-label="Previous ${esc((SLOTS.find(x=>x[0]===FIT.slot)||[,""])[1]).toLowerCase()} item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="farr r" data-fa="1" aria-label="Next ${esc((SLOTS.find(x=>x[0]===FIT.slot)||[,""])[1]).toLowerCase()} item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <div class="ftabs" role="tablist" aria-label="Gear slot">${tabs}</div>
     <div class="frail"><button class="gi none${none?" on":""}" data-none="${FIT.slot}" aria-pressed="${none}"><span class="av"><svg viewBox="0 0 24 24" class="nx"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg></span><b>None</b><small>${none?"Wearing":"Take off"}</small></button>${its.map(tile).join("")}</div></div>`;}
 function openCustomize(){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Customize your climber");
@@ -891,6 +897,11 @@ function openCustomize(){const el=document.createElement("div");el.className="pi
       if(!it[4](lockStats())){FIT.try=FIT.try===id?null:id;FIT.pop=FIT.try;draw();return;}
       FIT.try=null;if(g[sl]===id){delete g[sl];FIT.pop=null;}else{g[sl]=id;FIT.pop=id;}saveProf();draw();});
     el.querySelectorAll("[data-none]").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{};delete g[b.dataset.none];FIT.try=null;FIT.pop=null;saveProf();draw();});
+    // side arrows step through the open slot: None, then each item. Earned gear is worn, locked gear is tried on.
+    el.querySelectorAll("[data-fa]").forEach(b=>b.onclick=()=>{const st=lockStats(),g=PROF.gear=PROF.gear||{},sl=FIT.slot,its=GEAR.filter(x=>x[1]===sl),ids=[null,...its.map(x=>x[0])];
+      const cur=FIT.try||(its.some(x=>x[0]===g[sl]&&x[4](st))?g[sl]:null),n=(ids.indexOf(cur)+(+b.dataset.fa)+ids.length)%ids.length,id=ids[n],it=its.find(x=>x[0]===id);
+      if(!id){delete g[sl];FIT.try=null;FIT.pop=null;}else if(!it[4](st)){FIT.try=id;FIT.pop=id;}else{g[sl]=id;FIT.try=null;FIT.pop=id;}
+      saveProf();draw();const t=el.querySelector(`.frail [data-id="${id}"]`)||el.querySelector(".frail [data-none]");if(t)t.scrollIntoView({block:"nearest",inline:"center"});});
     el.querySelector("#fshuf").onclick=()=>{const st=lockStats(),g=PROF.gear={};SLOTS.forEach(([sl])=>{const ok=GEAR.filter(x=>x[1]===sl&&x[4](st));if(ok.length&&Math.random()<.8)g[sl]=ok[Math.floor(Math.random()*ok.length)][0];});
       FIT.try=null;FIT.pop=g[FIT.slot]||Object.values(g)[0]||null;saveProf();draw();};
     el.querySelectorAll("[data-ti]").forEach(b=>b.onclick=()=>{PROF.title=b.dataset.ti;saveProf();draw();});
