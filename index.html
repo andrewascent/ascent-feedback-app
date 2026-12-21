@@ -385,7 +385,7 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 .ti{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border:0;border-radius:4px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--ink);text-align:left}
 .ti b{font:800 17px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}.ti small{font:500 11px "JetBrains Mono",monospace;color:var(--muted);text-align:right}
 .ti[aria-pressed="true"]{box-shadow:0 0 0 1px var(--accent)}.ti[aria-pressed="true"] small{color:var(--accent)}.ti.lock{opacity:.45}
-.mvs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mvs button{min-height:44px;border:0;border-radius:4px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--muted);font:700 12px "JetBrains Mono",monospace;text-transform:uppercase}
+.mvs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.mvs button{min-height:44px;border:0;border-radius:4px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--muted);font:700 12px "JetBrains Mono",monospace;text-transform:uppercase}
 .mvs button[aria-pressed="true"]{color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
 .mebtn{margin-left:auto;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:right;color:var(--ink)}
 .mlv{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.mlv b{font:800 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
@@ -779,7 +779,7 @@ function openCustomize(){const el=document.createElement("div");el.className="pi
     el.querySelectorAll(".gi:not(.lock)").forEach(b=>b.onclick=()=>{const g=PROF.gear=PROF.gear||{},sl=b.dataset.slot;g[sl]=g[sl]===b.dataset.id?undefined:b.dataset.id;if(!g[sl])delete g[sl];saveProf();draw();});
     el.querySelectorAll("[data-ti]").forEach(b=>b.onclick=()=>{PROF.title=b.dataset.ti;saveProf();draw();});
     el.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{PROF.move=b.dataset.mv;saveProf();draw();});
-    el.querySelector("#cdone").onclick=close;};
+    el.querySelector("#cdone").onclick=close;playCards(el);};
   const close=()=>{el.remove();const y=scrollY;render();scrollTo(0,y);};
   draw();document.body.appendChild(el);el.onclick=e=>{if(e.target===el)close();};}
 function wireGear(){const b=$("#cust");if(b)b.onclick=openCustomize;}
@@ -792,28 +792,79 @@ const TITLES=[
  ["proj","Project Warrior","Rate 3 climbs you haven't sent",x=>x.proj>=3],
  ["beta","Beta Whisperer","Write 5 notes to setters",x=>x.notes>=5],
  ["sweep","Zone Sweeper","Rate every climb in a zone",x=>x.zone],
- ["change","Setter's Favorite","Your feedback leads to a change",x=>x.changes>=1]];
-const MOVES=[["dyno","Dyno"],["heel","Heel hook"],["cut","Cut feet"]];
-// Card wall: an overhang seen from the side. W(u,v) = u up the face from its base, v out from the face toward the climber.
+ ["change","Setter's Favorite","Your feedback leads to a change",x=>x.changes>=1],
+ ["deadpoint","Deadpoint Dealer","Log 5 sends",x=>x.sends>=5],
+ ["campus","Campus Kid","Rate 10 climbs",x=>x.n>=10],
+ ["gaston","Gaston Goblin","Rate climbs on 5 different days",x=>x.days>=5],
+ ["paddle","Paddle Boss","Reach Beta Scout",x=>x.lvl>=3],
+ ["fullsend","Full Send","Log 10 sends",x=>x.sends>=10],
+ ["heelhero","Heel Hook Hero","Reach Crux Reader",x=>x.lvl>=4],
+ ["dynodoc","Dyno Doctor","Reach Route Doctor",x=>x.lvl>=5]];
+// Card moves: short looping animations on an overhang, seen from the side. Built from dynamic-climbing coaching:
+// deadpoint = latch at the top of the body's rise with feet still on; dyno = both hands and feet leave;
+// paddle dyno = tap a hold mid-flight to redirect toward the next; campus = hands only, no feet; gaston = push the hold outward, elbow out.
+const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["gaston","Crazy gaston"],["heel","Heel hook"],["cut","Cut feet"]];
 const CW={B:[96,112],d:[-.44,-.9],o:[-.9,.44]},W=(u,v)=>[CW.B[0]+CW.d[0]*u+CW.o[0]*v,CW.B[1]+CW.d[1]*u+CW.o[1]*v],ad=(p,dx,dy)=>[p[0]+dx,p[1]+dy];
-const CPOSE={
- dyno:()=>{const rh=W(100,1.5),sh=ad(rh,-6,18),hip=ad(sh,-7,15);return{rh,lh:ad(sh,-17,6),hip,lf:ad(hip,-16,21),rf:ad(hip,-5,27),n:[.9,-.44],air:1,holds:[100,72,44,22],fx:1};},
- heel:()=>{const hip=W(64,20);return{rh:W(78,1.5),lh:W(72,1.5),rf:W(89,2),lf:ad(hip,-8,25),hip,n:[.9,-.44],holds:[89,78,72,40]};},
- cut:()=>{const rh=W(90,1.5),lh=W(80,1.5),sh=ad([(rh[0]+lh[0])/2,(rh[1]+lh[1])/2],-7,17),hip=ad(sh,-1,16);return{rh,lh,hip,lf:ad(hip,-20,19),rf:ad(hip,-13,24),n:[.9,-.44],holds:[90,80,50,26],fx:2};}};
-function cardScene(move,gear,col){const P=(CPOSE[move]||CPOSE.heel)(),f=v=>v.toFixed(1),g=gear||{},glow=g.glow?GLOWC[g.glow]:"";
-  const e0=W(-20,0),e1=W(175,0),wall=`<polygon class="cwall" points="${f(e0[0])},${f(e0[1])} ${f(e1[0])},${f(e1[1])} 160,${f(e1[1])} 160,${f(e0[1])}"/><line class="cedge" x1="${f(e0[0])}" y1="${f(e0[1])}" x2="${f(e1[0])}" y2="${f(e1[1])}"/>`;
-  const holds=P.holds.map(u=>{const q=W(u,.6);return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="4" ry="2.4" fill="${col}" transform="rotate(-64 ${f(q[0])} ${f(q[1])})"/>`;}).join("");
-  let dots="";for(let u=4;u<136;u+=9)for(let v=-4;v>-90;v-=9){const q=W(u,v);if(q[0]<150&&q[1]>-20&&q[1]<122)dots+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r=".5"/>`;}
-  const fx=P.fx===1?`<g class="cfx"><path d="M${f(P.hip[0]-14)} ${f(P.hip[1]+6)} q-6 -10 -1 -22"/><path d="M${f(P.hip[0]-20)} ${f(P.hip[1]+16)} q-7 -8 -4 -20"/></g>`:P.fx===2?`<g class="cfx"><path d="M${f(P.lf[0]-6)} ${f(P.lf[1]-4)} q-5 3 -4 9"/><path d="M${f(P.rf[0]+6)} ${f(P.rf[1]-3)} q5 3 4 9"/></g>`:"";
-  return `<svg class="cscene" viewBox="-4 -12 140 106" aria-hidden="true"${glow?` style="--fc:${glow}"`:""}><rect x="-40" y="-30" width="200" height="160" class="cbg"/>${wall}<g class="cdots">${dots}</g>${holds}${fx}${figSvg(P,1,g)}</svg>`;}
+const CN=[.9,-.44],mid2=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+// a hanging body under two hands (feet off); sw swings it out (-) or in (+)
+const hangP=(lh,rh,sw=0,up=0)=>{const hip=ad(mid2(lh,rh),-10+sw,31-up);return{lh,rh,hip,lf:ad(hip,-5+sw*.6,26),rf:ad(hip,1+sw*.6,27),n:CN,air:1};};
+const SET=()=>({lh:W(60,1.5),rh:W(53,1.5),lf:W(26,1.5),rf:W(20,1.5),hip:W(37,17),n:CN});
+const pz=(o,q)=>Object.assign({},o,q);
+// each move: holds [u, type], frames [pose, ms, ease], hero = the frame shown when motion is off
+const CMOVE={
+ dead:()=>{const s=SET();return{holds:[[78,"crimp"],[58,"jug"],[52,"jug"],[28,"foot"],[22,"foot"]],hero:3,frames:[
+   [s,650],[pz(s,{hip:W(35,17)}),320],[pz(s,{hip:W(50,6),rh:W(70,5)}),220,"out"],[pz(s,{hip:W(52,5),rh:W(78,1.2)}),120,"out"],
+   [pz(s,{hip:W(48,9),rh:W(78,1.2)}),380],[pz(s,{hip:W(48,9),rh:W(78,1.2)}),800],[s,650]]};},
+ dyno:()=>{const s=SET(),L=W(98,1.2),R=W(94,1.2),hm=mid2(L,R);return{holds:[[96,"jug"],[58,"jug"],[52,"jug"],[28,"foot"],[22,"foot"]],hero:4,frames:[
+   [s,650],[pz(s,{hip:W(33,18)}),350],[pz(s,{hip:W(52,4),lh:W(70,6),rh:W(68,7)}),200,"out"],
+   [(()=>{const hip=W(66,6);return{hip,lh:W(86,6),rh:W(84,7),lf:ad(hip,-6,22),rf:ad(hip,0,25),n:CN,air:1};})(),180,"out"],
+   [hangP(L,R,6,8),150,"out"],[hangP(L,R,-12),380,"io"],[hangP(L,R,6),420,"io"],[hangP(L,R,-3),380,"io"],[hangP(L,R,0),600],
+   [(()=>{const hip=W(54,14);return{hip,lh:W(70,8),rh:W(68,9),lf:ad(hip,-4,22),rf:ad(hip,2,24),n:CN,air:1};})(),300,"in"],[s,350,"out"]]};},
+ paddle:()=>{const s=SET(),L=W(98,1.2);return{holds:[[98,"jug"],[75,"sloper"],[58,"jug"],[52,"jug"],[28,"foot"],[22,"foot"]],hero:3,frames:[
+   [s,650],[pz(s,{hip:W(34,17)}),330],[pz(s,{hip:W(54,5),rh:W(70,4)}),200,"out"],
+   [(()=>{const hip=W(62,6);return{hip,rh:W(75,1.2),lh:W(74,8),lf:ad(hip,-6,22),rf:ad(hip,0,25),n:CN,air:1};})(),140,"out"],
+   [(()=>{const hip=W(72,8);return{hip,rh:W(80,5),lh:W(90,4),lf:ad(hip,-7,22),rf:ad(hip,-1,25),n:CN,air:1};})(),150,"lin"],
+   [pz(hangP(L,ad(L,-7,17),4,8),{}),150,"out"],[hangP(L,ad(L,-9,18),-10),380],[hangP(L,L,4),500],[hangP(L,L,0),600],
+   [(()=>{const hip=W(54,14);return{hip,lh:W(70,8),rh:W(68,9),lf:ad(hip,-4,22),rf:ad(hip,2,24),n:CN,air:1};})(),300,"in"],[s,350,"out"]]};},
+ campus:()=>{const P=u=>W(u,1.2);return{holds:[[90,"pocket"],[80,"pocket"],[70,"pocket"],[60,"pocket"],[50,"pocket"]],hero:6,frames:[
+   [hangP(P(60),P(50)),600],[hangP(P(60),P(50),2,12),260],[hangP(P(60),P(70),2,12),170,"out"],[hangP(P(60),P(70)),300],
+   [hangP(P(60),P(70),2,12),240],[hangP(P(80),P(70),2,12),170,"out"],[hangP(P(80),P(90),2,14),190,"out"],[hangP(P(80),P(90),-4),380],[hangP(P(80),P(90)),700],
+   [hangP(P(60),P(50),-2,0),600,"io"]]};},
+ gaston:()=>{const s=SET();return{holds:[[92,"jug"],[68,"crimp"],[58,"jug"],[52,"jug"],[34,"foot"],[22,"foot"]],hero:4,frames:[
+   [s,650],[pz(s,{rh:W(68,1.2),hip:W(44,10)}),420],[pz(s,{rh:W(68,1.2),hip:W(50,7),rf:W(34,1.5)}),360],
+   [pz(s,{rh:W(68,1.2),lh:W(80,6),hip:W(56,5),rf:W(34,1.5)}),260,"out"],[pz(s,{rh:W(68,1.2),lh:W(92,1.2),hip:W(60,6),rf:W(34,1.5)}),180,"out"],
+   [pz(s,{rh:W(68,1.2),lh:W(92,1.2),hip:W(58,9),rf:W(34,1.5)}),800],[s,650]]};},
+ heel:()=>{const s=SET();return{holds:[[92,"jug"],[78,"jug"],[58,"jug"],[52,"jug"],[28,"foot"],[22,"foot"]],hero:4,frames:[
+   [s,650],[pz(s,{hip:W(40,17),rf:W(52,9)}),300],[pz(s,{hip:W(44,20),rf:W(78,2)}),320,"out"],[pz(s,{hip:W(54,16),rf:W(78,2),lf:ad(W(54,16),-6,25)}),340],
+   [pz(s,{hip:W(64,14),rf:W(78,2),lh:W(92,1.2),lf:ad(W(64,14),-7,24)}),260,"out"],[pz(s,{hip:W(62,16),rf:W(78,2),lh:W(92,1.2),lf:ad(W(62,16),-7,24)}),800],[s,700]]};},
+ cut:()=>{const L=W(86,1.2),R=W(80,1.2),on={lh:L,rh:R,lf:W(46,1.5),rf:W(40,1.5),hip:W(62,12),n:CN};return{holds:[[86,"jug"],[80,"jug"],[46,"foot"],[40,"foot"]],hero:2,frames:[
+   [on,650],[pz(on,{hip:W(60,15)}),260],[hangP(L,R,-16,4),300,"out"],[hangP(L,R,8),420],[hangP(L,R,-6),380],[hangP(L,R,0),400],[on,450,"io"]]};}};
+function holdSvg(u,type,col){const q=W(u,.6),f=v=>v.toFixed(1),T=`transform="rotate(-64 ${f(q[0])} ${f(q[1])})"`;
+  if(type==="crimp")return `<rect x="${f(q[0]-3.2)}" y="${f(q[1]-.9)}" width="7.6" height="2.2" rx=".6" fill="${col}" ${T}/>`;
+  if(type==="pocket")return `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="4" fill="${col}"/><circle cx="${f(q[0]+.7)}" cy="${f(q[1]+.3)}" r="1.8" fill="#050505"/>`;
+  if(type==="sloper"){const c=W(u,-1);return `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="6.4" ry="4.2" fill="${col}" ${T}/>`;}
+  if(type==="foot")return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="2.6" ry="1.6" fill="${col}" opacity=".8" ${T}/>`;
+  return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="5.4" ry="3.2" fill="${col}" ${T}/>`;}
+const lerpPose=(a,b,u)=>{const o={n:CN};["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],u));o.air=u<.5?a.air:b.air;return o;};
+function cardScene(move,gear,col){const M=(CMOVE[move]||CMOVE.heel)(),f=v=>v.toFixed(1),g=gear||{},glow=g.glow?GLOWC[g.glow]:"";
+  const e0=W(-30,0),e1=W(175,0),wall=`<polygon class="cwall" points="${f(e0[0])},${f(e0[1])} ${f(e1[0])},${f(e1[1])} 160,${f(e1[1])} 160,${f(e0[1])}"/><line class="cedge" x1="${f(e0[0])}" y1="${f(e0[1])}" x2="${f(e1[0])}" y2="${f(e1[1])}"/>`;
+  let dots="";for(let u=4;u<136;u+=9)for(let v=-4;v>-90;v-=9){const q=W(u,v);if(q[0]<150&&q[1]>-20&&q[1]<140)dots+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r=".5"/>`;}
+  return `<svg class="cscene" viewBox="14 2 112 124" aria-hidden="true" data-mv="${move}" data-gear='${esc(JSON.stringify(g))}'${glow?` style="--fc:${glow}"`:""}><rect x="-40" y="-30" width="200" height="180" class="cbg"/>${wall}<g class="cdots">${dots}</g>${M.holds.map(([u,t])=>holdSvg(u,t,col)).join("")}<g class="who">${figSvg(M.frames[M.hero][0],1,g)}</g></svg>`;}
+// play every card scene on screen; each loop stops by itself once its card is gone
+function playCards(root){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  (root||document).querySelectorAll("svg.cscene:not([data-on])").forEach(sv=>{sv.dataset.on=1;const M=CMOVE[sv.dataset.mv](),g=JSON.parse(sv.dataset.gear||"{}"),who=sv.querySelector(".who");
+    const fr=M.frames,tot=fr.slice(1).reduce((a,k)=>a+k[1],0),t0=performance.now();
+    const step=now=>{if(!sv.isConnected)return;let t=(now-t0)%tot,i=0;while(i<fr.length-2&&t>fr[i+1][1]){t-=fr[i+1][1];i++;}
+      const b=fr[i+1],u=EASE[b[2]||"io"](Math.min(1,t/b[1]));who.innerHTML=figSvg(lerpPose(fr[i][0],b[0],u),1,g);requestAnimationFrame(step);};
+    requestAnimationFrame(step);});}
 function myCard(){const st=gearStats(),p=progress(),t=TITLES.find(x=>x[0]===PROF.title&&x[3](st))||TITLES[0];
-  return{name:(LIVE&&SES&&SES.name)||PROF.name||"You",title:t[1],lvl:p.li,lname:p.name,gear:gearOn(),move:PROF.move||"heel",fa:st.fa,sends:st.sends,flash:st.flash,me:1};}
+  return{name:(LIVE&&SES&&SES.name)||PROF.name||"You",title:t[1],lvl:p.li,lname:p.name,gear:gearOn(),move:CMOVE[PROF.move]?PROF.move:"dead",fa:st.fa,sends:st.sends,flash:st.flash,me:1};}
 // Example players until the database can share other climbers' cards
 function exCard(nm){const h=hash(nm),G={};const pick=(sl,ids)=>{const v=ids[(h>>>(sl.length*3))%(ids.length+1)];if(v)G[sl]=v;};
   pick("head",["band","beanie","cap","lamp","crown"]);pick("hands",["tape","brush","puff"]);pick("back",["bag","pad"]);pick("feet",["shoes"]);pick("legs",["knee"]);pick("glow",["blue","green","gold"]);
   const lvl=1+h%4,ti=1+(h>>>5)%(TITLES.length-1);
   return{name:nm,title:TITLES[ti][1],lvl,lname:LEVELS[lvl][1],gear:G,move:MOVES[(h>>>9)%MOVES.length][0],fa:1+(h>>>11)%6,sends:8+(h>>>13)%40,flash:2+(h>>>17)%12,ex:1};}
-function playerCard(cd,c){const col=c?HEX[c.color]:"#FF2E3F",mv=MOVES.find(m=>m[0]===cd.move)||MOVES[1];
+function playerCard(cd,c){const col=c?HEX[c.color]:"#FF2E3F",mv=MOVES.find(m=>m[0]===cd.move)||MOVES[0];
   return `<div class="pcard"><div class="pcs">${cardScene(cd.move,cd.gear,col)}<span class="pcmv">${mv[1]}</span>${cd.ex?`<span class="pcex">Example</span>`:""}</div>
     <div class="pcb"><div class="pct"><span class="lb">${hexBadge("#FF2E3F",1,cd.lvl+1)}</span><div><h2>${esc(cd.name)}</h2><p class="pctl">${esc(cd.title)}</p></div></div>
     <div class="pcst"><div><b>${cd.fa}</b><span>FAs</span></div><div><b>${cd.sends}</b><span>Sends</span></div><div><b>${cd.flash}</b><span>Flashes</span></div><div><b>${esc(cd.lname)}</b><span>Level</span></div></div>
@@ -821,7 +872,7 @@ function playerCard(cd,c){const col=c?HEX[c.color]:"#FF2E3F",mv=MOVES.find(m=>m[
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-fa]");if(!b)return;const c=byId(b.dataset.fa),f=c&&faOf(c);if(f)openCard(f.me?myCard():exCard(f.who),c);});
 function openCard(cd,c){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label",cd.name+"'s player card");
   el.innerHTML=`<div class="pin">${playerCard(cd,c)}<button class="ghost" id="pcx">Close</button></div>`;
-  document.body.appendChild(el);el.onclick=e=>{if(e.target===el)el.remove();};el.querySelector("#pcx").onclick=()=>el.remove();}
+  document.body.appendChild(el);playCards(el);el.onclick=e=>{if(e.target===el)el.remove();};el.querySelector("#pcx").onclick=()=>el.remove();}
 // ===== Profile stage: level wall + climbing animation
 // The figure is drawn from joints (hips, hands, feet), so it can climb. Gear rides along on the joints.
 const SC={W:352,H:160,F:150,S:.6};
