@@ -750,12 +750,14 @@ function faceLen(w){let L=0;for(let i=0;i<w.face.length-1;i++)L+=v2.len(v2.sub(w
 function mkRoute(w,rand){const r=rand||(()=>.5);const L=faceLen(w),R=[];let h=[26+r()*4,30+r()*4],f=[2,4+r()*3],k=0,dy=0;R.push([...h,...f]);
   while(true){const st=w.step*(.8+r()*.5);if(Math.max(...h)+st>=L-5)break;const lo=h[0]<h[1]?0:1,hi=1-lo,top=h[hi];
     const roof=w.roof&&top>w.roof,cut=roof&&k%2===0;
+    // feet first: high-step the lower foot, then stand up into the reach
+    if(!cut&&!(w.dyno&&!dy&&top>40)){const fl=f[0]<f[1]?0:1,want=Math.min(...h)-23-r()*5;if(f[fl]<want-2){f[fl]=Math.max(f[1-fl]+2,want);R.push([...h,...f]);}}
     if(w.dyno&&!dy&&top>40){dy=1;h[lo]=top+st*2.2;R.push(["dyno",h[lo]]);h[hi]=h[lo]+3;R.push([...h,-1,-1]);}
     else if(r()<.15&&k>0){h[lo]=top+2;R.push([...h,...f]);h[hi]=top+st;}
     else h[lo]=top+st;
     if(cut&&!(w.dyno&&dy===1))R.push([...h,-1,-1]);
     if(dy===1)dy=2;
-    const fl=f[0]<f[1]?0:1,want=Math.min(...h)-28-r()*6;if(f[fl]<want){f[fl]=Math.max(f[1-fl]+2,want);}
+    if(cut||dy===2&&R[R.length-1][2]<0){const want=Math.min(...h)-30;f=[Math.max(f[0],want),Math.max(f[1],want+3)];}
     if(w.heel&&k===3){R.push([h[0],h[1],f[0],Math.max(...h)+2]);}
     R.push([...h,...f]);k++;}
   return R;}
@@ -806,7 +808,7 @@ function climbKeys(lv,rand,o){o=o||{};const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(
     const handMv=pv&&(pv[0]!==m[0]||pv[1]!==m[1]),footMv=pv&&!handMv&&(pv[2]!==m[2]||pv[3]!==m[3]);
     if(handMv&&!cut&&pv[2]>=0){
       // load: hips pull in toward the wall and up under the holding hand before the reach
-      const q=on(pv),still=pv[0]!==m[0]?q.rh:q.lh;q.hip=v2.add(v2.lerp(q.hip,still,.22),v2.mul(q.n,5*s));k(q,280,"io");
+      const q=on(pv),still=pv[0]!==m[0]?q.rh:q.lh;q.hip=v2.add(v2.lerp(q.hip,still,.3),v2.mul(q.n,6*s));k(q,320,"io");
       // reach: the free hand snaps to the new hold while hips stay tucked
       const rr=Object.assign({},p,{hip:v2.add(v2.lerp(p.hip,q.hip,.5),v2.mul(p.n,2*s))});k(rr,260,"out");
       // settle: arms straighten, hips sag back out
@@ -902,10 +904,16 @@ function stageSvg(lv,gear){const col=gear&&gear.glow?GLOWC[gear.glow]:"";
 // ===== Face-on view: the camera looks at the rock face from behind the climber
 const FCX=232;
 function frontW(lv){return 74+lv*16;}
-function frontRoute(lv,r){const w=WALLS[lv],s=SC.S,top=w.sy+2,F=SC.F,R=[];let h=[[FCX-6,F-37],[FCX+5,F-35]],f=[[FCX-7,F],[FCX+7,F]];R.push({h:h.map(p=>[...p]),f:f.map(p=>[...p])});
-  let k=0;while(true){const lo=h[0][1]>h[1][1]?0:1,hi=1-lo,st=11+r()*5;if(h[hi][1]-st<top+6)break;
-    const side=lo===0?-1:1;h[lo]=[FCX+side*(3+r()*10)+(r()-.5)*6,h[hi][1]-st];R.push({h:h.map(p=>[...p]),f:f.map(p=>[...p])});
-    const fl=f[0][1]<f[1][1]?1:0,want=Math.max(h[0][1],h[1][1])+31+r()*4;if(f[fl][1]>want+3){f[fl]=[FCX+(fl?1:-1)*(5+r()*6),Math.min(F,want)];R.push({h:h.map(p=>[...p]),f:f.map(p=>[...p])});}k++;}
+function frontRoute(lv,r){const w=WALLS[lv],top=w.sy+2,F=SC.F,R=[],cp=()=>({h:h.map(p=>[...p]),f:f.map(p=>[...p])});
+  let h=[[FCX-6,F-37],[FCX+5,F-35]],f=[[FCX-7,F],[FCX+7,F]];R.push(cp());
+  while(true){const lo=h[0][1]>h[1][1]?0:1,hi=1-lo,st=11+r()*5;if(h[hi][1]-st<top+6)break;
+    const side=lo===0?-1:1,sf=lo===0?1:0,ff=1-sf;
+    // 1. feet first: high-step the support foot (opposite the reaching hand) up under the body
+    const want=Math.max(h[0][1],h[1][1])+26+r()*3;if(f[sf][1]>want+2){f[sf]=[FCX+(sf?1:-1)*(3+r()*4),Math.min(F,want)];R.push(cp());}
+    // 2. stand up on it and reach, flagging the other leg out for balance
+    h[lo]=[FCX+side*(3+r()*10)+(r()-.5)*6,h[hi][1]-st];R.push(Object.assign(cp(),{flag:side,sf,ff}));
+    // 3. bring the flagged foot back onto a hold
+    f[ff]=[FCX+side*(5+r()*5),Math.min(F,f[sf][1]+3+r()*6)];R.push(cp());}
   return R;}
 function frontHip(h,f,s){const hm=v2.lerp(h[0],h[1],.5),fm=v2.lerp(f[0],f[1],.5),leg=(LEN.th+LEN.sh)*s*.96,arm=(LEN.ua+LEN.fa)*s*.96,to=LEN.to*s;
   let hip=[(hm[0]+fm[0])/2,fm[1]-leg*.8];
@@ -921,6 +929,16 @@ function frontKeys(lv,r,o){const w=WALLS[lv],s=SC.S,K=[],idle=[118,SC.F],pace=.8
   const fallAt=o.fall===undefined?-1:o.fall;
   for(let i=0;i<route.length;i++){const m=route[i],p=pose(m),pv=i?route[i-1]:null;
     const handMv=pv&&(pv.h[0][1]!==m.h[0][1]||pv.h[1][1]!==m.h[1][1]);
+    if(handMv&&m.flag){const sup=m.f[m.sf],fk=m.ff?"rf":"lf",sk=m.sf?"rf":"lf",fl=hp=>v2.add(hp,[m.flag*15*s,9*s]);
+      // stand up: hips rise over the support foot, the other leg swings out as a flag
+      const q={lh:pv.h[0],rh:pv.h[1],hip:frontHip(pv.h,[sup,sup],s)};q.hip=v2.add(v2.lerp(q.hip,[sup[0],q.hip[1]],.5),[0,-2]);q[sk]=sup;q[fk]=fl(q.hip);k(q,320,"io");
+      // reach with the free hand while the flag holds the balance
+      const rr={lh:m.h[0],rh:m.h[1],hip:frontHip(m.h,[sup,sup],s)};rr[sk]=sup;rr[fk]=fl(rr.hip);k(rr,260,"out");
+      // settle: arms straighten, hips sink a little
+      const st2=Object.assign({},rr,{hip:v2.add(rr.hip,[0,1.5])});st2[fk]=fl(st2.hip);k(st2,260,"io");k(Object.assign({},st2),120,"lin");p.hip=st2.hip;Object.assign(p,{lf:st2.lf,rf:st2.rf});
+      if(fallAt>=0&&i>=fallAt){const g=[p.hip[0]+(r()-.5)*10,SC.F];k(Object.assign(tuck(v2.add(p.hip,[0,8*s]),s),{lh:v2.add(p.lh,[0,8*s]),rh:v2.add(p.rh,[0,8*s])}),180,"in");
+        k(standPose(g,s,"squat"),260,"in");k(standPose(g,s,"squat"),300);k(standPose(g,s,"shrug"),420);k(standPose(g,s),300);const e=o.end==="start"?st0:idle;walkKeys(k,g,e,s);k(standPose(e,s),220);return K;}
+      continue;}
     if(handMv){const q=pose(pv),hold=pv.h[0][1]===m.h[0][1]?pv.h[0]:pv.h[1];q.hip=v2.add(v2.lerp(q.hip,[hold[0],q.hip[1]],.45),[0,-3*s]);k(q,280,"io");
       k(Object.assign({},p,{hip:v2.lerp(p.hip,q.hip,.5)}),250,"out");k(p,300,"io");
       if(fallAt>=0&&i>=fallAt){const g=[p.hip[0]+(r()-.5)*10,SC.F];k(Object.assign(tuck(v2.add(p.hip,[0,8*s]),s),{lh:v2.add(p.lh,[0,8*s]),rh:v2.add(p.rh,[0,8*s])}),180,"in");
