@@ -186,6 +186,7 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .av svg *{transform-box:view-box}
 .av .fig{fill:none;stroke:var(--fc,#FF2E3F);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(255,46,63,.9)) drop-shadow(0 0 8px rgba(255,46,63,.45))}
 .av .hd{fill:var(--fc,#FF2E3F);stroke:none}
+.fig .ol{stroke:#050505!important;fill:none}.av .fig .ol{stroke-width:7.6}.fig .hd{stroke:#050505!important}.av .fig .hd{stroke-width:1.6}
 .av .gw{stroke:none;stroke-width:1}
 .av.big .puff{animation:puff 1.6s ease-in-out infinite}
 @keyframes puff{50%{transform:translate(1px,-2px);opacity:.6}}
@@ -672,7 +673,7 @@ let HIST=0,curZone=null,wallMode="digital",draft=null;
 window.addEventListener("hashchange",()=>{HIST++;render();});
 
 function mount3d(z){const el=$("#w3d");try{const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;}catch(e){return;}
-  import("./w3d/wall3d.js?v=1221a").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
+  import("./w3d/wall3d.js?v=1221b").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
     const vb=document.createElement("div");vb.className="w3views";vb.setAttribute("role","group");vb.setAttribute("aria-label","Viewing spot");const HM=HOLDMAP[z]||{};const closeInl=()=>{document.querySelectorAll(".sheet.inl").forEach(x=>x.remove());const l=$("#zlist");if(l)l.hidden=false;};
     const v=m.mount(el,z,{onPick:(c,n)=>{chip.hidden=!c;closeInl();if(!c)return;const i=HM[c],r=i!=null?climb(z,i):null;
       chip.innerHTML=`<i style="background:${r?HEX[r.color]:"#8D9099"}"></i><span>${r?`${r.color} · ${r.grade}`:`${c} · ${n} holds`}</span><b>×</b>`;
@@ -752,10 +753,10 @@ Object.keys(GSVG).forEach(k=>GSVG[k]=`<g class="gw">${GSVG[k]}</g>`);
 function avatar(big,gear){const g=gear||gearOn(),h=s=>g.hands===s;
   const col=g.glow?GLOWC[g.glow]:"";
   return `<span class="av${big?" big":""}" aria-hidden="true"${col?` style="--fc:${col}"`:""}><svg viewBox="0 0 60 80">
-  <g class="fig"><g class="lgs"><path d="M30 46 22 58 16 72"/><path d="M30 46 39 57 44 72"/>${g.feet?GSVG.shoesB+GSVG.shoesF:""}${g.legs==="knee"?GSVG.knee:""}</g>
-    <g class="up">${g.back==="pad"?GSVG.pad:""}<path d="M31 22 30.5 26 30 46"/>${g.back==="bag"?GSVG.bag:""}
-      <g class="ab"><path d="M30 30 21 37 18 29"/>${h("tape")?GSVG.tapeB:""}${h("puff")?GSVG.puffB:""}</g>
-      <g class="af"><path d="M30 30 40 34 47 27"/>${h("tape")?GSVG.tapeF:""}${h("brush")?GSVG.brush:""}${h("puff")?GSVG.puffF:""}</g>
+  <g class="fig"><g class="lgs"><path class="ol" d="M30 46 22 58 16 72"/><path d="M30 46 22 58 16 72"/><path class="ol" d="M30 46 39 57 44 72"/><path d="M30 46 39 57 44 72"/>${g.feet?GSVG.shoesB+GSVG.shoesF:""}${g.legs==="knee"?GSVG.knee:""}</g>
+    <g class="up">${g.back==="pad"?GSVG.pad:""}<path class="ol" d="M31 22 30.5 26 30 46"/><path d="M31 22 30.5 26 30 46"/>${g.back==="bag"?GSVG.bag:""}
+      <g class="ab"><path class="ol" d="M30 30 21 37 18 29"/><path d="M30 30 21 37 18 29"/>${h("tape")?GSVG.tapeB:""}${h("puff")?GSVG.puffB:""}</g>
+      <g class="af"><path class="ol" d="M30 30 40 34 47 27"/><path d="M30 30 40 34 47 27"/>${h("tape")?GSVG.tapeF:""}${h("brush")?GSVG.brush:""}${h("puff")?GSVG.puffF:""}</g>
       <circle class="hd" cx="31" cy="19" r="8"/>${g.head?GSVG[g.head]:""}</g></g></svg></span>`;}
 const SLOTS=[["head","Head"],["hands","Hands"],["back","Back"],["legs","Legs"],["feet","Feet"],["glow","Glow"]];
 function gearGrid(){const st=gearStats(),eq=PROF.gear||{},got=GEAR.filter(x=>x[4](st)).length;
@@ -1103,14 +1104,16 @@ function figSvg(P,s,gear){const n=P.n||[1,0],to=LEN.to*s,hm=v2.lerp(P.lh,P.rh,.5
   const g=gear||{},mid=v2.lerp(P.hip,sh,.5);
   let out=`<g class="fig" style="stroke-width:${6*s}"${P.rot?` transform="rotate(${P.rot.toFixed(1)} ${P.hip[0].toFixed(1)} ${P.hip[1].toFixed(1)})"`:""}>`;
   if(g.back==="pad")out+=G("pad",[30,38],mid,ang);
-  out+=pl(lf,kl,P.hip,kr,rf)+pl(P.hip,sh)+pl(lh,el,sh,er,rh);
+  // thin dark outline under each part (legs, torso, arms, drawn in that order) so crossing limbs stay readable
+  const ol=(...q)=>`<path class="ol" style="stroke-width:${(7.6*s).toFixed(2)}" d="M${q.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")}"/>`;
+  out+=ol(lf,kl,P.hip,kr,rf)+pl(lf,kl,P.hip,kr,rf)+ol(P.hip,sh)+pl(P.hip,sh)+ol(lh,el,sh,er,rh)+pl(lh,el,sh,er,rh);
   if(g.feet)out+=G("shoesB",[16,72],lf)+G("shoesF",[44,72],rf);
   if(g.legs==="knee")out+=G("knee",[39,57],kr);
   if(g.back==="bag")out+=G("bag",[30,38],mid,ang);
   if(g.hands==="tape")out+=G("tapeB",[18,29],lh)+G("tapeF",[47,27],rh);
   if(g.hands==="puff")out+=G("puffB",[18,29],lh)+G("puffF",[47,27],rh);
   if(g.hands==="brush")out+=G("brush",[47,27],rh);
-  out+=`<circle class="hd" cx="${hd[0].toFixed(1)}" cy="${hd[1].toFixed(1)}" r="${LEN.hr*s}"/>`;
+  out+=`<circle class="hd" style="stroke-width:${(1.6*s).toFixed(2)}" cx="${hd[0].toFixed(1)}" cy="${hd[1].toFixed(1)}" r="${LEN.hr*s}"/>`;
   if(g.head)out+=G(g.head,[31,19],hd,ang);
   return out+"</g>";}
 // outdoor boulder: rock outline = climbing face + its rounded back; chalk ticks mark the holds

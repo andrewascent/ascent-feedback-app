@@ -13,16 +13,23 @@ export function mount(el,zone,opt={}){
   sc.add(new THREE.HemisphereLight(0xffffff,0x330609,.55));sc.add(new THREE.AmbientLight(0xffffff,.5));  // ambient: faces seen edge-on never go black
   const key=new THREE.PointLight(0xffffff,2.4,0,0);cam.add(key);key.position.set(-1.5,2,0);sc.add(cam);
   const box=new THREE.Box3();
+  // seams as real thickness (WebGL lines are always 1px): a solid core plus a soft additive glow, one instanced mesh each
+  function tubes(p,col,r){const n=p.length/6;if(!n)return;const A=new THREE.Vector3(),B=new THREE.Vector3(),D=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0),Q=new THREE.Quaternion(),M=new THREE.Matrix4(),Sc=new THREE.Vector3();
+    for(const [rr,op,add] of [[r,1,false],[r*3.2,.22,true]]){const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(rr,rr,1,6,1,true),new THREE.MeshBasicMaterial({color:col,transparent:op<1,opacity:op,depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}),n);
+      for(let i=0;i<n;i++){A.fromArray(p,i*6);B.fromArray(p,i*6+3);D.subVectors(B,A);const L=D.length();Q.setFromUnitVectors(Y,D.normalize());Sc.set(1,L,1);M.compose(A.clone().add(B).multiplyScalar(.5),Q,Sc);im.setMatrixAt(i,M);}
+      im.renderOrder=add?4:0;sc.add(im);}}
+  // wall look: 1 gray panels (default), 2 blackout (near-black panels, white seams, red grid floor), 3 neon wire (black panels, red seams)
+  const STY={1:{wall:0x44464f,edge:0xF4F4F5,eo:.8,dot:0x16171b,floor:0x0f1013},2:{wall:0x141418,edge:0xF4F4F5,eo:.95,dot:0x3b1217,floor:0x050505,grid:.22,tube:.009},3:{wall:0x0b0b0e,edge:0xFF2E3F,eo:1,dot:0x2a2a31,floor:0x050505,grid:.14,tube:.012}}[(typeof location!=='undefined'&&new URLSearchParams(location.search).get('w3s'))||opt.style||1]||{};
   const R=W.r[zone];const XF=new Set((W.x&&W.x[zone])||[]);const XV=new Set();XF.forEach(t=>{for(let k=0;k<3;k++)XV.add(W.i[t*3+k]);});const inZ=(a,t)=>(a>=R[0]&&a<=R[1])||(t!=null&&XF.has(t));
   for(const me of (opt.all?[false,true]:[true])){const g=geo(me?inZ:(a,t)=>!inZ(a,t));g.computeVertexNormals();
-    const m=new THREE.MeshStandardMaterial({color:me?0x44464f:0x1c1d22,roughness:.9,metalness:0,flatShading:true,side:THREE.DoubleSide});
+    const m=new THREE.MeshStandardMaterial({color:me?STY.wall:0x1c1d22,roughness:.9,metalness:0,flatShading:true,side:THREE.DoubleSide});
     const mesh=new THREE.Mesh(g,m);sc.add(mesh);
     {const E=W.e,v=W.v,p=[];for(let k=0;k<E.length;k+=5){const a1=E[k+2],a2=E[k+3],ft=E[k+4];const xe=XV.has(E[k])&&XV.has(E[k+1]);const h1=inZ(a1)||xe,h2=a2==-9?h1:(inZ(a2)||xe);
         const cut=a2!=-9&&h1!=h2;const show=me?((h1||h2)&&(ft||cut)):(!h1&&!h2&&ft);if(!show)continue;
         for(const j of [E[k],E[k+1]])p.push(v[j*3],v[j*3+1],v[j*3+2]);}
       const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
-      sc.add(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xF4F4F5,transparent:true,opacity:me?.8:.28})));}
-    if(me){box.setFromBufferAttribute(g.attributes.position);{const sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());const mat=new THREE.Mesh(new THREE.PlaneGeometry(sz.x+8,sz.z+8),new THREE.MeshStandardMaterial({color:0x0f1013,roughness:1,metalness:0}));mat.rotation.x=-Math.PI/2;mat.position.set(c.x,box.min.y+0.004,c.z);sc.add(mat);}  /* floor mats under the zone, so the wall base reads solid */
+      sc.add(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:me?STY.edge:0xF4F4F5,transparent:true,opacity:me?STY.eo:.28})));if(me&&STY.tube)tubes(p,STY.edge,STY.tube);}
+    if(me){box.setFromBufferAttribute(g.attributes.position);{const sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());const mat=new THREE.Mesh(new THREE.PlaneGeometry(sz.x+8,sz.z+8),new THREE.MeshStandardMaterial({color:STY.floor,roughness:1,metalness:0}));mat.rotation.x=-Math.PI/2;mat.position.set(c.x,box.min.y+0.004,c.z);sc.add(mat);if(STY.grid){const gh=new THREE.GridHelper(Math.max(sz.x,sz.z)+8,Math.round(Math.max(sz.x,sz.z)+8),0xFF2E3F,0xFF2E3F);gh.material.transparent=true;gh.material.opacity=STY.grid;gh.position.set(c.x,box.min.y+0.01,c.z);sc.add(gh);}}  /* floor mats under the zone, so the wall base reads solid */
       {const p=g.attributes.position.array,S=0.2,pts=[],up=new THREE.Vector3(0,1,0),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),n=new THREE.Vector3(),U=new THREE.Vector3(),Vv=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
         for(let i=0;i<p.length;i+=9){A.fromArray(p,i);B.fromArray(p,i+3);C.fromArray(p,i+6);e1.subVectors(B,A);e2.subVectors(C,A);n.crossVectors(e1,e2);const ar=n.length()/2;if(ar<0.02)continue;n.normalize();if(Math.abs(n.y)>0.85)continue;
           U.crossVectors(up,n).normalize();Vv.crossVectors(n,U).normalize();
@@ -33,7 +40,7 @@ export function mount(el,zone,opt={}){
             if(l1<0.02||l2<0.02||l3<0.02)continue;const q=U.clone().multiplyScalar(u).addScaledVector(Vv,v).addScaledVector(n,d+0.006);if(q.y<box.min.y+0.25)continue;pts.push(q.x,q.y,q.z);q.addScaledVector(n,-0.012);pts.push(q.x,q.y,q.z);/* both sides: some panels' faces point inward */}}
         const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
         const cv=document.createElement('canvas');cv.width=cv.height=32;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.beginPath();cx.arc(16,16,13,0,7);cx.fill();
-        sc.add(new THREE.Points(pg,new THREE.PointsMaterial({color:0x16171b,size:0.055,sizeAttenuation:true,map:new THREE.CanvasTexture(cv),alphaTest:0.5,transparent:false})));}
+        sc.add(new THREE.Points(pg,new THREE.PointsMaterial({color:STY.dot,size:0.055,sizeAttenuation:true,map:new THREE.CanvasTexture(cv),alphaTest:0.5,transparent:false})));}
       const p=g.attributes.position.array,seg=[];
       for(let i=0;i<p.length;i+=9)for(let a=0;a<3;a++){const b=(a+1)%3;const ya=p[i+a*3+1],yb=p[i+b*3+1];if(ya<box.min.y+.08&&yb<box.min.y+.08)seg.push(p[i+a*3],box.min.y+.02,p[i+a*3+2],p[i+b*3],box.min.y+.02,p[i+b*3+2]);}
       const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(seg,3));
