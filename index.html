@@ -1247,6 +1247,10 @@ function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)re
 const gradeLabel=c=>(c.grade||"Not graded").replace(/v/g,"V");
 // Pilot: only these zones are open to testers. Empty the list to open every zone again.
 const PILOT=[1];const pilotOn=()=>PILOT.length>0,isOpen=z=>!pilotOn()||PILOT.includes(+z);
+// progress line + one chip per climb (color + grade, check when rated); used on the main page and each zone page
+function climbGrid(z,pl){const mine=pl.filter(c=>FB[c.id]).length;
+  return `<div class="pzp"><span>${mine?`You've rated <b>${mine} of ${pl.length}</b>`:`Rate your first climb in Zone ${z}`}</span><div class="pbar"><i style="width:${Math.round(mine/Math.max(1,pl.length)*100)}%"></i></div></div>
+      <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(c.color)} ${esc(c.grade||"")}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(gradeLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div>`;}
 function homePage(){const p=progress();
   const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]);
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
@@ -1256,8 +1260,7 @@ function homePage(){const p=progress();
       :`<button class="rate" id="rate"><span class="rplus">${pilotOn()?"✓":"+"}</span><span><b>${pilotOn()?"All rated":"Rate a climb"}</b><small>${pilotOn()?`Zone ${pz} · ${pl.length} of ${pl.length} done`:"Just climbed? 3 taps."}</small></span></button>`}
     ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
       <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
-      <div class="pzp"><span>${mine?`You've rated <b>${mine} of ${pl.length}</b>`:`Rate your first climb in Zone ${pz}`}</span><div class="pbar"><i style="width:${Math.round(mine/Math.max(1,pl.length)*100)}%"></i></div></div>
-      <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(c.color)} ${esc(c.grade||"")}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(gradeLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div></section>`
+      ${climbGrid(pz,pl)}</section>`
     :`<section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
       ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>Need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>`}
     <h3 class="gh"><span>Zones</span><em>${pilotOn()?"More open after the pilot":"Tap a zone"}</em><i>8</i></h3>
@@ -1303,10 +1306,10 @@ function zonePage(z){const P=PHOTO_WALLS[z],vm=VM[z]||"3d";if(vm!=="3d")wallMode
     <div class="zband"></div><div class="zhead">${BACK}<h1>Zone ${z}</h1>${P?`<div class="seg" role="group" aria-label="Wall view"><button data-vm="3d" aria-pressed="${vm==="3d"}">3D</button><button data-vm="digital" aria-pressed="${vm==="digital"}">Drawing</button>${PANO[z]&&PANO[z].stripped?"":`<button data-vm="photo" aria-pressed="${vm==="photo"}">Photo</button>`}</div>`:""}</div>
     ${P&&vm==="3d"?`<div class="w3d" id="w3d" data-z="${z}"><div class="wallbox" id="wall">${wallSvg(z)}</div></div><p class="hint" id="w3dhint">From the gym's 3D model · Climbs get placed next</p>`:P?`<div class="wallbox" id="wall">${wallSvg(z)}</div>${PANO[z]&&PANO[z].stripped?`<p class="hint strip-note">Stripped ${PANO[z].stripped} · New set coming</p>`:`<p class="hint">Swipe the wall. Tap a problem.</p>`}`:""}
     ${P?"":GYM.b[z]?`<div class="w3d" id="w3d" data-z="${z}"><div class="wallbox" id="wall">${gymSvg(z)}</div></div><p class="hint" id="w3dhint">From the gym's 3D model · Climbs get placed next</p>`:""}
-    <div id="zlist">${gradeGroups(order).map(([g,cs])=>`<details class="ggrp" data-g="${g.label}" ${OPEN.has(z+g.label)?"open":""}><summary class="gh"><span>${g.label}</span><em>${g.sub}</em><i>${cs.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="list">${cs.map(c=>{const f=FB[c.id];return `<button class="row" data-id="${c.id}" style="--hc:${HEX[c.color]}">${sw(c)}<span class="rmain"><b>${esc(name(c))}${changeOf(c.id)?`<span class="upd">Updated</span>`:""}${(f=>!f?`<span class="fatag">FA open</span>`:f.me?`<span class="fatag me">Your FA</span>`:"")(faOf(c))}</b>${(cr=>cr?`<span class="rsub">${crowdBar(cr)}<em>${feelWord(cr)}</em></span>`:"")(crowd(c.id))}</span>${f?`<span class="st ok">Rated ✓</span>`:CHEV}</button>`;}).join("")}</div></details>`).join("")}</div>
+    <div id="zlist" class="pz">${list.length?climbGrid(z,[...list].sort(byTag)):`<p class="hint">No climbs listed yet</p>`}</div>
   </main>`;
   $("#back").onclick=()=>go("home");
-  document.querySelectorAll(".row").forEach(b=>b.onclick=()=>{const k=colorOf(b.dataset.id);if(k&&V3&&V3.z===z){V3.pick(k);$("#w3d").scrollIntoView({behavior:"smooth",block:"start"});}else go(`p-${b.dataset.id}`);});
+  document.querySelectorAll("#zlist .pzb").forEach(b=>b.onclick=()=>{const k=colorOf(b.dataset.id);if(k&&V3&&V3.z===z){V3.pick(k);$("#w3d").scrollIntoView({behavior:"smooth",block:"start"});}else go(`p-${b.dataset.id}`);});
   document.querySelectorAll(".seg button[data-vm]").forEach(b=>b.onclick=()=>{VM[z]=b.dataset.vm;if(b.dataset.vm!=="3d")wallMode=b.dataset.vm;zonePage(z);});
   document.querySelectorAll(".seg button[data-m]").forEach(b=>b.onclick=()=>{wallMode=b.dataset.m;const sl=$("#wall").scrollLeft;zonePage(z);$("#wall").scrollLeft=sl;});
   document.querySelectorAll("#wall .prob").forEach(g=>g.onclick=()=>go(`p-${g.dataset.id}`));
