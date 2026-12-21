@@ -220,6 +220,12 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .replay{position:absolute;left:14px;top:30px;font:700 10px/1.2 "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:#fff;opacity:0;transition:opacity .3s;max-width:60%}
 .stage.climbing .replay{opacity:1}
 .scene .strata polyline{fill:none;stroke:rgba(0,0,0,.28);stroke-width:.7;stroke-dasharray:14 5 30 4}
+.scene .fct polygon{stroke:rgba(255,255,255,.09);stroke-width:.3;stroke-linejoin:round}
+.scene .seam path,.scene polyline.seam{fill:none;stroke:rgba(244,244,245,.42);stroke-width:.55;stroke-linejoin:round;stroke-linecap:round}
+.scene .sil{fill:none;stroke:rgba(244,244,245,.7);stroke-width:.7;stroke-linejoin:round;stroke-linecap:round}
+.scene .fpl{fill:rgba(0,0,0,.3)}.scene .eg{fill:var(--rc,#9a9ba3);stroke:#050505;stroke-width:.3;stroke-linejoin:round}.scene .chk{fill:none;stroke:rgba(255,255,255,.6);stroke-width:.35;stroke-linecap:round;stroke-linejoin:round}
+.scene .rh{stroke:#050505;stroke-width:.35;stroke-linejoin:round}.scene .rhd{fill:rgba(0,0,0,.42)}.scene .rhh{fill:rgba(255,255,255,.3)}.scene .rhb{fill:rgba(0,0,0,.65)}.scene .rhl{fill:none;stroke:rgba(255,255,255,.65);stroke-width:.4;stroke-linecap:round}
+.scene .fx path{fill:none;stroke:#F4F4F5;stroke-width:.6;stroke-linecap:round}.scene .fx circle{fill:#F4F4F5}
 .scene .grain{fill:rgba(255,255,255,.07)}.scene .lich{fill:rgba(126,191,174,.18)}
 .scene .cp.c{stroke:#D4447C}
 .scene .fig{fill:none;stroke:var(--fc,#FF2E3F);stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(255,46,63,.9)) drop-shadow(0 0 6px rgba(255,46,63,.45))}
@@ -958,13 +964,22 @@ const CMOVE={
    const cyc=y=>[[at(y,{rf:[B+.5,y+11]}),300],[at(y-12,{lh:[B,y-9],rh:[B,y-7],lf:[F,y-6],rf:[B+.5,y+11]}),460],[at(y-12,{lh:[B,y-9],rh:[B,y-7],lf:[F,y-6]}),280],
      [at(y-12,{lh:[B,y-9],rh:[B,y-7]}),240],[at(y-12,{rh:[B,y-7]}),150],[at(y-12),150]];
    return{w:{poly:null,chim:[Lx,Rx]},holds:[],hero:3,frames:fadeLoop([[at(96),450],...cyc(96),[at(84),200],...cyc(84)],700)};}};
-function holdSvg(W,u,type,col){const q=W(u,.6),f=v=>v.toFixed(1),q2=W(u+1,.6),ang=Math.atan2(q2[1]-q[1],q2[0]-q[0])*180/Math.PI,T=`transform="rotate(${f(ang)} ${f(q[0])} ${f(q[1])})"`;
-  if(type==="crimp")return `<rect x="${f(q[0]-3.6)}" y="${f(q[1]-1.1)}" width="7.2" height="2.2" rx=".6" fill="${col}" ${T}/>`;
-  if(type==="pocket")return `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="4" fill="${col}"/><circle cx="${f(q[0])}" cy="${f(q[1])}" r="1.8" fill="#050505"/>`;
-  if(type==="sloper"){const c=W(u,-1.4);return `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="6.4" ry="4.2" fill="${col}" ${T}/>`;}
-  if(type==="foot")return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="2.8" ry="1.7" fill="${col}" opacity=".85" ${T}/>`;
-  if(type==="smear")return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="3" ry="1" fill="#F4F4F5" opacity=".18" ${T}/>`;
-  return `<ellipse cx="${f(q[0])}" cy="${f(q[1])}" rx="5" ry="3" fill="${col}" ${T}/>`;}
+// One hold in profile, bolted to the wall at u. It is drawn in the wall's own frame: x runs up the face, -y points out from it, and the hand or foot lands at (0,-2.6).
+// Each type has a body in the hold color, a darker underside, a light edge where the chalk sits, a thin dark outline like the figure's, and a bolt.
+function holdSvg(W,u,type,col){const q=W(u,0),f=v=>v.toFixed(1),q2=W(u+1,0),ang=Math.atan2(q2[1]-q[1],q2[0]-q[0])*180/Math.PI,dk=shade(col,-.38),dk2=shade(col,-.6),lt=shade(col,.5);
+  const g=s=>`<g transform="translate(${f(q[0])} ${f(q[1])}) rotate(${f(ang)}) scale(1.2)">${s}</g>`,ol=`stroke="#050505" stroke-width=".45" stroke-linejoin="round"`,hl=`fill="none" stroke="${lt}" stroke-width=".7" stroke-linecap="round"`,bolt=(x,y)=>`<circle cx="${x}" cy="${y}" r=".75" fill="#050505" opacity=".75"/><circle cx="${x+.2}" cy="${y-.2}" r=".25" fill="${lt}" opacity=".8"/>`;
+  // crimp: a thin edge with a flat, chalked top
+  if(type==="crimp")return g(`<path d="M1.4 0 L1.4 -2.8 L.3 -3.1 L-5.6 -.6 L-5.6 0Z" fill="${col}" ${ol}/><path d="M1.4 0 L-5.6 0 L-5.6 -.6 L-1.6 -1.5Z" fill="${dk}"/><path d="M1.35 -.5 L1.35 -2.7 L.4 -3" ${hl}/>`);
+  // pocket: a round hold with a hole that goes deep, darker toward the back
+  if(type==="pocket")return g(`<circle cx="0" cy="-.6" r="4.2" fill="${col}" ${ol}/><path d="M-3.9 -1.6 A4.2 4.2 0 0 0 1.4 3.3 A5.4 5.4 0 0 1 -3.9 -1.6Z" fill="${dk}"/><circle cx=".2" cy="-.7" r="2.5" fill="${dk}"/><circle cx=".55" cy="-.9" r="1.75" fill="#050505"/><path d="M2.2 -3.9 A4.2 4.2 0 0 0 -2.6 -3.9" ${hl} opacity=".9"/>`);
+  // sloper: a low dome with nothing to hook, a soft light across the top and a shadow underneath
+  if(type==="sloper")return g(`<path d="M-6.8 0 C-5.8 -3.3 3.4 -4.4 6.6 0Z" fill="${col}" ${ol}/><path d="M-6.8 0 C-6.3 -1.8 -4.6 -2.7 -2.2 -3.05 L-3.2 0Z" fill="${dk}"/><path d="M-.6 -2.75 C1.8 -2.9 3.9 -2.2 5 -.9" ${hl} stroke-width="1" opacity=".75"/><circle cx="-1.2" cy="-1.3" r=".35" fill="${dk}"/><circle cx="1.6" cy="-1.1" r=".3" fill="${dk}"/>${bolt(.2,-.9)}`);
+  // foothold: a small chip with a flat top
+  if(type==="foot")return g(`<path d="M1.5 0 L1.5 -1.9 L.5 -2.3 L-3 -.5 L-3 0Z" fill="${col}" opacity=".92" ${ol}/><path d="M1.5 0 L-3 0 L-3 -.5 L-.6 -1Z" fill="${dk}"/><path d="M1.45 -.4 L1.45 -1.8" ${hl} stroke-width=".5"/>`);
+  // smear: no hold at all, just rubber marks and chalk on the wall
+  if(type==="smear")return g(`<ellipse cx="0" cy="-.6" rx="3" ry="1" fill="#F4F4F5" opacity=".18"/><circle cx="-1.2" cy="-.7" r=".3" fill="#F4F4F5" opacity=".35"/><circle cx="1" cy="-.5" r=".25" fill="#F4F4F5" opacity=".3"/>`);
+  // jug: a deep bucket. The lip curls up at the top, the fingers drop into the scoop behind it.
+  return g(`<path d="M-6.6 0 C-6.6 -2.7 -4.6 -4.9 -1 -5 L.9 -4.9 C2 -4.8 2.4 -3.9 1.8 -3.2 C1.1 -2.5 .1 -2.5 -.2 -1.6 C-.4 -.9 .4 -.5 1.1 0Z" fill="${col}" ${ol}/><path d="M-6.6 0 C-6.6 -1.7 -5.4 -3.2 -3.2 -3.7 L-2.2 0Z" fill="${dk}"/><path d="M1.8 -3.2 C1.1 -2.5 .1 -2.5 -.2 -1.6 C-.4 -.9 .4 -.5 1.1 0 L-.9 0 C-1.6 -1.5 -.5 -3 1.8 -3.2Z" fill="${dk2}"/><path d="M-3.3 -4.55 C-2.3 -4.95 -1 -5 .9 -4.9 C1.6 -4.85 2 -4.4 2 -4" ${hl}/>${bolt(-3.2,-1.7)}`);}
 // between two key poses: points, lean and head tilt blend, bend-side flags hold from the pose being left, op fades the figure
 const lerpPose=(a,b,u)=>{const o={n:a.n&&b.n?v2.lerp(a.n,b.n,u):u<.5?a.n:b.n,kh:a.kh,eb:a.eb,look:1},nv=(x,d)=>x==null?d:x;["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],u));o.air=u<.5?a.air:b.air;o.st=a.st&&b.st;
   if(a.upv||b.upv)o.upv=v2.lerp(a.upv||b.upv,b.upv||a.upv,u);const la=nv(a.lsc,1),lb=nv(b.lsc,1),sc=(x,i)=>x[i]||x;o.lsc=[0,1].map(i=>sc(la,i)+(sc(lb,i)-sc(la,i))*u);o.hk=nv(a.hk,.78)+(nv(b.hk,.78)-nv(a.hk,.78))*u;o.op=nv(a.op,1)+(nv(b.op,1)-nv(a.op,1))*u;return o;};
@@ -1012,11 +1027,11 @@ const LEN={th:14.5,sh:15,ua:11,fa:10,to:16,nk:11,hr:8};
 // Each level's wall. face = wall surface from the floor up to the lip. top = the standing spot on top.
 // holds = distances up the face. route = list of [left hand, right hand, left foot, right foot] hold numbers (-1 = off).
 const WALLS=[
- {name:"Warm-up rock",face:[[232,150],[216,90]],back:[[216,90],[221,87.5],[240,87],[253,91],[263,103],[270,123],[275,150]],sy:87.5,top:[[216,90],[254,90]],hc:"#FF6FB5",step:11,flip:0},
- {name:"The block",face:[[236,150],[200,74]],back:[[200,74],[205,69],[228,67.5],[251,71],[268,84],[279,110],[287,150]],sy:68.5,top:[[200,74],[272,74]],hc:"#E8A83E",step:12,flip:0},
- {name:"Leaning boulder",face:[[246,150],[182,68]],back:[[182,68],[188,63],[211,60.5],[237,63],[262,75],[284,99],[296,128],[301,150]],sy:61.5,top:[[182,68],[292,68]],hc:"#3BE38A",step:12,heel:1,flip:0},
- {name:"The highball",face:[[262,150],[259,112],[236,34]],back:[[236,34],[241,28.5],[258,26],[276,31],[292,48],[304,84],[311,120],[316,150]],sy:27,top:[[236,34],[300,34]],hc:"#F4F4F5",step:13,dyno:1,flip:1,vb:"58 -36 316 197"},
- {name:"The cave",face:[[308,150],[308,126],[250,82],[158,62]],back:[[158,62],[156,54],[171,47],[211,43.5],[262,44],[310,50],[352,55],[352,150]],sy:45.5,top:[[158,50],[352,50]],hc:"#FF2E3F",step:13,roof:97,flip:2}];
+ {name:"Warm-up rock",face:[[232,150],[216,90]],back:[[216,90],[221,87.5],[240,87],[246,82.5],[251,90],[258,93],[261,104],[267,108],[266,119],[273,128],[272,139],[278,150]],sy:87.5,top:[[216,90],[254,90]],hc:"#FF6FB5",step:11,flip:0},
+ {name:"The block",face:[[236,150],[229,112],[200,74]],back:[[200,74],[205,69],[228,67.5],[233,61],[250,59],[255,69],[269,71],[277,88],[272,97],[284,110],[281,127],[292,150]],sy:68.5,top:[[200,74],[272,74]],hc:"#E8A83E",step:12,flip:0},
+ {name:"Leaning boulder",face:[[246,150],[238,116],[182,68]],back:[[182,68],[188,63],[211,60.5],[217,50],[224,38],[230,55],[250,57],[262,47],[269,65],[288,79],[282,92],[299,112],[294,131],[305,150]],sy:61.5,top:[[182,68],[292,68]],hc:"#3BE38A",step:12,heel:1,flip:0},
+ {name:"The highball",face:[[262,150],[259,112],[236,34]],back:[[236,34],[241,28.5],[258,26],[265,19],[271,5],[277,23],[290,29],[297,48],[290,57],[305,70],[311,96],[304,105],[317,124],[321,150]],sy:27,top:[[236,34],[300,34]],hc:"#F4F4F5",step:13,dyno:1,flip:1,vb:"58 -36 316 197"},
+ {name:"The cave",face:[[308,150],[308,126],[250,82],[158,62]],back:[[158,62],[156,54],[171,47],[188,45],[197,35],[204,26],[212,40],[236,42],[245,29],[256,20],[264,38],[290,40],[301,25],[313,44],[337,35],[352,46],[352,150]],sy:45.5,top:[[158,50],[352,50]],hc:"#FF2E3F",step:13,roof:97,flip:2}];
 const v2={add:(a,b)=>[a[0]+b[0],a[1]+b[1]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],mul:(a,k)=>[a[0]*k,a[1]*k],len:a=>Math.hypot(a[0],a[1]),lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
 v2.norm=a=>{const l=v2.len(a)||1;return[a[0]/l,a[1]/l];};
 // point d units up the face, and the wall's into-the-wall direction there
@@ -1063,14 +1078,20 @@ function walkKeys(k,from,to,s){const d=to[0]-from[0],dir=Math.sign(d)||1,n=Math.
     const con={hip:P(cb,0,-27.8),lf:L?P(cb,-9,0):P(cb,9,0),rf:L?P(cb,9,0):P(cb,-9,0),lh:L?P(cb,10,-26):P(cb,-10,-26),rh:L?P(cb,-10,-26):P(cb,10,-26),st:1,wk:dir};
     k(mid,150,"lin");k(con,150,"lin");}}
 // build the whole climb as keyframes
-function climbKeys(lv,rand,o){o=o||{};const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(w,i).p,idle=[118,SC.F],r=rand||Math.random,pace=.85+r()*.35;
+function climbKeys(lv,rand,o){o=o||{};const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(w,i).p,idle=[118,SC.F],r=rand||Math.random,pace=.85+r()*.35;K.ds=[];
   const k=(pose,t,ease)=>K.push(Object.assign({t:Math.round((t||420)*pace*(.88+r()*.24)),e:ease||"io"},pose));
-  const on=([a,b,c,d],extra)=>{const lh=H(a),rh=H(b),n=holdPt(w,b).n;
+  const on=([a,b,c,d],extra)=>{const lh=H(a),rh=H(b),n=holdPt(w,b).n;[a,b].forEach(x=>{if(!K.ds.includes(x))K.ds.push(x);});
     const lf=c<0?null:H(c),rf=d<0?null:H(d);let hip,LF=lf,RF=rf;
     if(!lf){hip=v2.add(v2.lerp(lh,rh,.5),[0,(LEN.to+LEN.ua+LEN.fa*.9)*s]);LF=v2.add(hip,[-3*s,(LEN.th+LEN.sh)*s*.96]);RF=v2.add(hip,[4*s,(LEN.th+LEN.sh)*s*.92]);}
-    else hip=solveHip(lh,rh,lf,rf,n,s);
+    else{hip=solveHip(lh,rh,lf,rf,n,s);
+      // hands come first: slide the hips toward any hold the arms cannot reach. A foot left too far below trails toward its hold on a straight leg.
+      const arm=(LEN.ua+LEN.fa)*s*.97,hm=v2.lerp(lh,rh,.5);
+      for(let q=0;q<10;q++){const sh=v2.add(hip,v2.mul(v2.norm(v2.sub(hm,hip)),LEN.to*s));
+        [lh,rh].forEach(p=>{const d=v2.sub(p,sh),D=v2.len(d);if(D>arm)hip=v2.add(hip,v2.mul(v2.norm(d),(D-arm)*.6));});}}
     return Object.assign({lh,rh,lf:LF,rf:RF,hip,n},extra||{});};
   const base=w.face[0],route=mkRoute(w,r),st0=[base[0]-26,SC.F];
+  // the crux gets a close-up: the dyno catch, or else the first big reach past the middle of the route. cu = the hold the camera pushes in on.
+  let cux=w.dyno?-1:Math.floor(route.length*.55);
   const fallAt=o.fall!==undefined?(o.fall<0?-1:Math.min(route.length-2,o.fall)):(lv>=1&&r()<.18?2+Math.floor(r()*(route.length-3)):-1);let fell=0;
   if(o.start){k(standPose(st0,s),200);k(standPose(st0,s,"squat"),260);k(standPose(st0,s),240);}
   else{k(standPose(idle,s),200);walkKeys(k,idle,st0,s);k(standPose(st0,s),200,"io");}
@@ -1079,7 +1100,7 @@ function climbKeys(lv,rand,o){o=o||{};const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(
     if(m[0]==="dyno"){const prev=route[i-1],tgt=H(m[1]),p=on(prev);
       k(Object.assign({},p,{hip:v2.add(p.hip,[4*s,7*s])}),260,"in");
       const fly=v2.add(tgt,[6*s,(LEN.to+LEN.ua+LEN.fa)*s*.9]);
-      k({lh:v2.add(tgt,[-3,1]),rh:v2.add(tgt,[1,-4]),lf:v2.add(fly,[-6*s,22*s]),rf:v2.add(fly,[4*s,20*s]),hip:fly,air:1},330,"out");
+      k({lh:v2.add(tgt,[-3,1]),rh:v2.add(tgt,[1,-4]),lf:v2.add(fly,[-6*s,22*s]),rf:v2.add(fly,[4*s,20*s]),hip:fly,air:1,cu:tgt},330,"out");
       return;}
     const p=on(m),pv=i>0&&route[i-1][0]!=="dyno"?route[i-1]:null,cut=m[2]<0&&m[3]<0;
     const handMv=pv&&(pv[0]!==m[0]||pv[1]!==m[1]),footMv=pv&&!handMv&&(pv[2]!==m[2]||pv[3]!==m[3]);
@@ -1087,7 +1108,9 @@ function climbKeys(lv,rand,o){o=o||{};const w=WALLS[lv],s=SC.S,K=[],H=i=>holdPt(
       // load: hips pull in toward the wall and up under the holding hand before the reach
       const q=on(pv),still=pv[0]!==m[0]?q.rh:q.lh;q.hip=v2.add(v2.lerp(q.hip,still,.3),v2.mul(q.n,6*s));k(q,320,"io");
       // reach: the free hand snaps to the new hold while hips stay tucked
-      const rr=Object.assign({},p,{hip:v2.add(v2.lerp(p.hip,q.hip,.5),v2.mul(p.n,2*s))});k(rr,260,"out");
+      const rr=Object.assign({},p,{hip:v2.add(v2.lerp(p.hip,q.hip,.5),v2.mul(p.n,2*s))});
+      if(cux>=0&&i>=cux&&!(fallAt>=0&&i>=fallAt)){cux=-1;rr.cu=pv[0]!==m[0]?p.lh:p.rh;rr.hip=v2.lerp(p.hip,rr.hip,.3);}
+      k(rr,260,"out");
       // settle: arms straighten, hips sag back out
       k(p,300,"io");k(p,140,"lin");
       if(fallAt>=0&&i>=fallAt){fell=1;const f0=Object.assign({},p,{hip:v2.add(p.hip,[-2*s,4*s])});k(f0,200,"io");
@@ -1154,43 +1177,72 @@ function figSvg(P,s,gear){const n=P.n||[1,0],to=LEN.to*s,hm=v2.lerp(P.lh,P.rh,.5
   out+=`<circle class="hd" style="stroke-width:${(.8*s).toFixed(2)}" cx="${hd[0].toFixed(1)}" cy="${hd[1].toFixed(1)}" r="${LEN.hr*s}"/>`;
   if(g.head)out+=G(g.head,[31,19],hd,ang);
   return out+"</g>";}
-// outdoor boulder: rock outline = climbing face + its rounded back; chalk ticks mark the holds
+// outdoor boulder: rock outline = climbing face + its jagged back. The skin is flat facets, with light seams running down from the peaks.
 function rnd(seed){let x=seed*9301+49297;return()=>((x=(x*9301+49297)%233280)/233280);}
-function lvWallSvg(lv){const w=WALLS[lv],R=rnd(lv+3),f2=v=>v.toFixed(1),pts=a=>a.map(p=>p.map(f2).join(",")).join(" ");
-  const L=faceLen(w),ds=[];for(let d=4+R()*3;d<L-3;d+=5+R()*5)ds.push(d);
-  // rough face: small bumps along the surface, with an edge sticking out at each hold
+// low-poly rock skin: a jittered grid of triangles, each shaded by how much it tilts toward a light at the upper left
+function facetSvg(R,x0,y0,x1,y1,cell,lo,hi){const nx=Math.ceil((x1-x0)/cell)+1,ny=Math.ceil((y1-y0)/cell)+1,P=[],f=v=>v.toFixed(1);
+  for(let j=0;j<=ny;j++){P.push([]);for(let i=0;i<=nx;i++)P[j].push([x0+(i-.5+(R()-.5)*.8)*cell,y0+(j-.5+(R()-.5)*.8)*cell,R()*cell*.9]);}
+  let o="";const tri=(a,b,c)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[2]<0)n=n.map(x=>-x);
+    const d=Math.max(0,(-.52*n[0]-.6*n[1]+.6*n[2])/(Math.hypot(n[0],n[1],n[2])||1)),g=Math.round(lo+(hi-lo)*d);
+    o+=`<polygon points="${f(a[0])},${f(a[1])} ${f(b[0])},${f(b[1])} ${f(c[0])},${f(c[1])}" fill="rgb(${g},${g},${g+4})"/>`;};
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=P[j][i],b=P[j][i+1],c=P[j+1][i+1],d=P[j+1][i];if(R()<.5){tri(a,b,c);tri(a,c,d);}else{tri(a,b,d);tri(b,c,d);}}
+  return `<g class="fct">${o}</g>`;}
+// far ridgeline behind the rock: sharp peaks, taller on the higher levels
+function ridgeSvg(lv,R){let d="M0 150 L0 140",x=0,k=0;const amp=8+lv*4;while(x<420){x+=9+R()*17;d+=` L${x.toFixed(0)} ${(150-(k++%2?5+R()*amp*.5:9+R()*amp)).toFixed(1)}`;}return `<path class="hill" d="${d} L420 150Z"/>`;}
+// light seams that run down into the rock from each sharp peak of an outline
+function seamSvg(R,line,floor){const f=v=>v.toFixed(1);let o="";for(let i=1;i<line.length-1;i++){const p=line[i];if(p[1]>line[i-1][1]-2.5||p[1]>line[i+1][1]-2.5)continue;
+    let q=[p[0],p[1]],d=`M${f(q[0])} ${f(q[1])}`;for(let k=0;k<4;k++){q=[q[0]+(R()-.4)*11,q[1]+9+R()*12];if(q[1]>floor-3)break;d+=` L${f(q[0])} ${f(q[1])}`;}o+=`<path d="${d}"/>`;}
+  return `<g class="seam">${o}</g>`;}
+function lvWallSvg(lv,marks){const w=WALLS[lv],R=rnd(lv+3),f2=v=>v.toFixed(1),pts=a=>a.map(p=>p.map(f2).join(",")).join(" ");
+  const L=faceLen(w),ds=[];if(marks&&marks.length)ds.push(...marks);else for(let d=4+R()*3;d<L-3;d+=5+R()*5)ds.push(d);
+  // chipped face: small sharp teeth along the surface, with an edge sticking out at each hold
   const rough=[];for(let d=0;d<=L;d+=2.2){const h=faceAt(w,Math.min(d,L)),hold=ds.some(x=>Math.abs(x-d)<1.3);
-    const out=hold?2.1:(Math.sin(d*.9+lv)*.5+R()*1.1);rough.push(v2.add(h.p,v2.mul(h.n,-out)));}
+    const out=hold?2.1:(R()<.3?1.2:.1)+R()*.5;rough.push(v2.add(h.p,v2.mul(h.n,-out)));}
   rough[0]=w.face[0];rough[rough.length-1]=w.face[w.face.length-1];
-  const outline=[...rough,...w.back.slice(1)],top=w.back,id="rk"+lv;
+  const outline=[...rough,...w.back.slice(1)],top=w.back,id="rk"+lv,xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]);
   const band=[...top.slice(0,-1),...top.slice(0,-1).reverse().map(p=>[p[0]-1.5,p[1]+5+R()*4])];
-  let cr="";for(let c=0;c<4;c++){const t=top[1+Math.floor(R()*(top.length-2))];let p=[t[0]+R()*6-3,t[1]+3],d=`M${f2(p[0])} ${f2(p[1])}`;
+  let cr="";for(let c=0;c<3;c++){const t=top[1+Math.floor(R()*(top.length-2))];let p=[t[0]+R()*6-3,t[1]+3],d=`M${f2(p[0])} ${f2(p[1])}`;
     for(let k=0;k<5;k++){p=[p[0]+R()*8-3.5,p[1]+5+R()*9];if(p[1]>146)break;d+=` L${f2(p[0])} ${f2(p[1])}`;}cr+=`<path d="${d}"/>`;}
-  // layered rock: strata running with the face, speckles of lichen and grain
-  let st="";for(let j=1;j<7;j++){const off=j*7+R()*3;st+=`<polyline points="${pts(w.face.map((p,i)=>{const h=faceAt(w,i?L*(i/(w.face.length-1)):0);return v2.add(p,v2.mul(h.n,off));}))}"/>`;}
-  let sp="";for(let i=0;i<70;i++){const x=200+R()*160-(lv===4?50:0),y=20+R()*130;sp+=`<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(.3+R()*.9)}" class="${R()<.25?"lich":"grain"}"/>`;}
+  // the climbing face reads as its own darker plane: a strip along the face with a light seam on its inner edge
+  let acc=0;const inner=w.face.map((p,i)=>{if(i)acc+=v2.len(v2.sub(p,w.face[i-1]));const a=faceAt(w,Math.max(0,acc-.5)).n,b=faceAt(w,Math.min(L,acc+.5)).n;return v2.add(p,v2.mul(v2.norm(v2.add(a,b)),9+R()*6));});
+  let sp="";for(let i=0;i<28;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),y=Math.min(...ys)+R()*(150-Math.min(...ys));sp+=`<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(.3+R()*.8)}" class="${R()<.3?"lich":"grain"}"/>`;}
   const fb=w.face[0],npads=lv>2?3:lv>0?2:1,pc=["","b","c"];let pad="";for(let i=0;i<npads;i++)pad+=`<rect class="cp ${pc[i]}" x="${(fb[0]-44-i*39).toFixed(0)}" y="${(146.5+i*.4).toFixed(1)}" width="38" height="${(4-i*.4).toFixed(1)}" rx="1"/>`;
-  let o=`<defs><linearGradient id="g${id}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#3d3e43"/><stop offset=".55" stop-color="#26272b"/><stop offset="1" stop-color="#17181b"/></linearGradient><clipPath id="c${id}"><polygon points="${pts(outline)}"/></clipPath></defs>
-    <path class="hill" d="M0 150 Q60 126 120 136 T230 128 T340 134 T420 140 V150Z"/>
-    <polygon points="${pts(outline)}" fill="url(#g${id})"/>
-    <g clip-path="url(#c${id})"><g class="strata">${st}</g><g>${sp}</g><polygon class="band" points="${pts(band)}"/><g class="crk">${cr}</g></g>
-    <polyline class="wf" points="${pts(rough)}"/>
+  let o=`<defs><linearGradient id="g${id}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".45" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><clipPath id="c${id}"><polygon points="${pts(outline)}"/></clipPath></defs>
+    ${ridgeSvg(lv,R)}
+    <polygon points="${pts(outline)}" fill="#26272b"/>
+    <g clip-path="url(#c${id})">${facetSvg(R,Math.min(...xs),Math.min(...ys),Math.max(...xs),150,12,20,78)}<polygon points="${pts(outline)}" fill="url(#g${id})"/><polygon class="fpl" points="${pts([...w.face,...inner.reverse()])}"/><g>${sp}</g><polygon class="band" points="${pts(band)}"/>${seamSvg(R,top,150)}<polyline class="seam" points="${pts(inner)}"/><g class="crk">${cr}</g></g>
+    <polyline class="sil" points="${pts(top)}"/><polyline class="wf" points="${pts(rough)}"/>
     <rect class="gnd" x="0" y="150" width="420" height="40"/>`;
   for(let x=4;x<416;x+=9+R()*14){const h=2+R()*3;o+=`<path class="gr" d="M${f2(x)} 150.5 l-1 -${f2(h)} M${f2(x+1.6)} 150.5 l.6 -${f2(h+1)} M${f2(x+3)} 150.5 l1.4 -${f2(h*.7)}"/>`;}
   o+=pad;
-  ds.forEach(d=>{const h=faceAt(w,d),hp=v2.add(h.p,v2.mul(h.n,-1.6)),a=(Math.atan2(h.n[1],h.n[0])*180/Math.PI+90).toFixed(0);
-    o+=`<ellipse class="chalk" cx="${f2(hp[0])}" cy="${f2(hp[1])}" rx="3.2" ry="1.5" transform="rotate(${a} ${f2(hp[0])} ${f2(hp[1])})"/>`;});
+  // each hold is a small edge: a wedge with a flat top that the hand or foot sits on, chalked along the top
+  ds.forEach(d=>{const h=faceAt(w,d),u=[h.n[1],-h.n[0]],at=(a,b)=>v2.add(h.p,v2.add(v2.mul(u,a),v2.mul(h.n,-b))),e=[at(-1.3,0),at(-1.3,2.5),at(-2.3,2.7),at(-5.6,.3),at(-5.6,0)];
+    o+=`<polygon class="eg" points="${pts(e)}"/><path class="chk" d="M${pts([e[0],e[1],e[2]]).replace(/ /g," L")}"/>`;});
   return o;}
 // frame each level tight: crop the empty sky above the top-out (room for a standing climber) and keep the 1.6 stage shape
 function stageVB(lv){const y0=Math.max(0,Math.min(WALLS[lv].sy-56,SC.H-100)),h=SC.H-y0,w=h*1.6,x0=Math.max(96,Math.min(104,352-w));return `${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;}
 function stageSvg(lv,gear){const col=gear&&gear.glow?GLOWC[gear.glow]:"";
   return `<svg class="scene" viewBox="${WALLS[lv].vb||stageVB(lv)}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Your climber next to the ${WALLS[lv].name}. Tap to climb."${col?` style="--fc:${col}"`:""}>
-    <g class="walls">${lvWallSvg(lv)}</g><g class="who">${figSvg(standPose([118,SC.F],SC.S),SC.S,gear)}</g></svg>`;}
+    <g class="walls">${lvWallSvg(lv)}</g><g class="who">${figSvg(standPose([118,SC.F],SC.S),SC.S,gear)}</g><g class="fx"></g></svg>`;}
 // ===== Face-on view: the camera looks at the rock face from behind the climber
 const FCX=232;
 function frontW(lv){return 74+lv*16;}
-// height of the rock's top edge at x (the same dome the drawing uses)
-function frontTop(lv,x){const c=Math.max(-1,Math.min(1,(x-FCX)/(frontW(lv)/2)));return SC.F-(SC.F-WALLS[lv].sy)*Math.pow(Math.sqrt(1-c*c),.35);}
+// Jagged skyline of each rock seen face-on: [x from the center, height below the top-out]. The middle stretch is flat at the top-out height because the climber mantles and stands there. Everything outside it is free to be wild.
+const FTOP=[
+ [[-33,14],[-27,4],[-20,1.5],[-16,0],[20,0],[24,-3.5],[28,2.5],[34,10]],
+ [[-41,17.5],[-38,4.5],[-24,2.5],[-20,0],[22,0],[26,-6.5],[34,-8.5],[37,1.5],[43,5.5],[45,21.5]],
+ [[-52,50.5],[-44,30.5],[-36,18.5],[-28,8.5],[-22,2.5],[-16,0],[18,0],[24,-3.5],[30,-8.5],[35,-1.5],[44,-3.5],[54,4.5]],
+ [[-40,43],[-35,22],[-31,27],[-26,-15],[-22,3],[-18,1],[-16,0],[20,0],[24,-5],[28,-8],[32,2],[40,7],[44,25],[50,33]],
+ [[-66,50.5],[-60,28.5],[-52,32.5],[-46,12.5],[-40,16.5],[-33,-16],[-27,3],[-22,4.5],[-18,0],[20,0],[25,-5.5],[29,-9],[35,-1.5],[44,-5.5],[50,6.5],[58,4.5],[64,24.5],[70,32.5]]];
+// the two flanks of each rock, [x from the center, y]: left side from the ground up, right side from the top down
+const FSIDE=[
+ [[[-39,150],[-35,131],[-38,117]],[[38,113],[36,128],[40,150]]],
+ [[[-47,150],[-42,118],[-46,104]],[[48,108],[44,122],[49,150]]],
+ [[[-54,150],[-56,130]],[[58,76],[52,92],[55,110],[49,128],[52,150]]],
+ [[[-47,150],[-50,120],[-42,100],[-46,84]],[[47,80],[54,96],[50,118],[56,150]]],
+ [[[-70,150],[-66,130],[-72,112]],[[66,100],[73,120],[69,150]]]];
+// height of the rock's top edge at x (the same skyline the drawing uses)
+function frontTop(lv,x){const P=FTOP[lv],y=WALLS[lv].sy,d=x-FCX;if(d<=P[0][0])return y+P[0][1];for(let i=1;i<P.length;i++)if(d<=P[i][0]){const a=P[i-1],b=P[i];return y+a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0]);}return y+P[P.length-1][1];}
 // Each level has its own signature sequence. The route is a list of moves (o = kind of move) plus the holds to draw.
 //  1 Warm-up rock: a smooth ladder.  2 The block: a deadpoint to a crimp.  3 Leaning boulder: a cross-through, then a heel hook.
 //  4 The highball: a dyno to the lip with a feet-cut swing.  5 The cave: sit start, feet cut, campus, double clutch to the lip, heel hook over.
@@ -1210,15 +1262,15 @@ function frontRoute(lv,r){const F=SC.F,cx=FCX,R=[],holds=[],j=a=>(r()-.5)*a,lip=
   const std=()=>start(cx,[[cx-8,117+j(2)],[cx+8,115+j(2)]],[[cx-7,F],[cx+7,F]]);
   R.mx=cx;R.dir=1;
   if(lv===0){std();
-    go("reach",0,[cx-9+j(3),104+j(2)]);go("reach",1,[cx+9+j(3),96+j(2)]);
+    go("reach",0,[cx-9+j(3),104+j(2)]);go("reach",1,[cx+9+j(3),96+j(2)],{cu:1});
     go("reach",0,lip(cx-7));mv("reach",1,lip(cx+7));}
   else if(lv===1){std();
     go("reach",0,[cx-10+j(2),102+j(2)]);go("reach",1,[cx+10+j(2),93+j(2)],{flag:1});
-    feet(82,cx);mv("dead",0,[cx-6+j(2),78+j(1.5)],{k:"crimp"});
+    feet(82,cx);mv("dead",0,[cx-6+j(2),78+j(1.5)],{k:"crimp",cu:1});
     feet(70,cx);mv("reach",1,lip(cx+7));mv("reach",0,lip(cx-7));R.q=.88;}
   else if(lv===2){const x0=cx-28;start(x0,[[x0-7,117+j(2)],[x0+6,115+j(2)]],[[x0-7,F],[x0+7,F]]);
     go("reach",1,[x0+10+j(2),101+j(2)],0,x0+4);
-    go("cross",0,[x0+23+j(2),93+j(1.5)],0,x0+16);
+    go("cross",0,[x0+23+j(2),93+j(1.5)],{cu:1},x0+16);
     go("reach",1,[x0+36+j(2),84+j(1.5)],0,x0+28);
     R.push({o:"heel",i:1,p:hold([x0+47,81],"jug")});f=[null,f[1]];
     mv("reach",0,lip(cx-2),{hang:1});mv("reach",1,lip(cx+12),{hang:1});R.mx=cx+5;R.dir=-1;}
@@ -1261,7 +1313,7 @@ function frontKeys(lv,r,o){const s=SC.S,F=SC.F,K=[],idle=[118,F],pace=.9+r()*.2,
   // longer climbs move at a quicker tempo so the whole thing stays watchable
   sp=route.q||1;
   const fallAt=o.fall===undefined?-1:o.fall,HAND={reach:1,dead:1,cross:1,campus:1,dyno:1,clutch:1};
-  for(let i=0;i<route.length;i++){const m=route[i];
+  for(let i=0;i<route.length;i++){const m=route[i],k0=K.length,cu=p=>p?{cu:p.length===2&&p[0].length?v2.lerp(p[0],p[1],.5):p}:{};
     if(m.o==="start"){h=[...m.h];f=[...m.f];
       // sit start: squat down under the roof and pull on. Otherwise chalk up and reach for the start holds.
       if(m.sit){k(standPose(st0,s,"squat"),260);k(P([st0[0],F-7]),340);k(P([st0[0],F-7]),160,"lin");}
@@ -1279,19 +1331,19 @@ function frontKeys(lv,r,o){const s=SC.S,F=SC.F,K=[],idle=[118,F],pace=.9+r()*.2,
         const su=1-m.i,g=[(m.p[0]+f[su][0])/2,f[su][1]-leg*.92],keep=f[m.i],tr=m.flag||v2.len(v2.sub(keep,g))>leg*.95;
         if(tr)f[m.i]=null;
         // flag: the free leg swings out to the side to hold the balance
-        k(P(g,m.flag?{sw:(m.i?1:-1)*.9}:{}),(m.flag?280:230)*q,"out");
+        k(P(g,Object.assign(m.flag?{sw:(m.i?1:-1)*.9}:{},cu(m.cu&&m.p))),(m.flag?280:230)*q,"out");
         if(m.flag)k(P([hip[0],hip[1]+1],{sw:(m.i?1:-1)*.8}),260);
         k(P(tr?[hip[0],hip[1]+1.5]:null),170*q);f[m.i]=keep;if(m.flag)k(P(),240);}}
     else if(m.o==="dead"){const pf=1-m.i,keep=f[pf];
       // deadpoint: sink on straight arms, drive up fast, latch the crimp at the top of the rise, then sag onto it as a foot pops
       k(P([hip[0],hip[1]+5]),320);k(P([hip[0],hip[1]+.6]),110,"lin");
-      h[m.i]=m.p;k(P([hip[0]+(m.p[0]-hip[0])*.3,hip[1]-13]),200,"out");
+      h[m.i]=m.p;k(P([hip[0]+(m.p[0]-hip[0])*.3,hip[1]-13],cu(m.cu&&m.p)),200,"out");
       f[pf]=null;k(P([hip[0],hip[1]+2.5],{sw:(pf?1:-1)*.7}),190,"out");k(P([hip[0],hip[1]+.5],{sw:(pf?1:-1)*.25}),200);
       f[pf]=keep;k(P(),260);}
     else if(m.o==="cross"){const d=Math.sign(m.p[0]-h[1-m.i][0])||1;
       // cross-through: hips turn (both knees point the way of travel, the back knee drops) and the hand crosses over the other arm
       k(P([hip[0]+d*3,hip[1]-1],{wk:d}),240);
-      h[m.i]=m.p;k(P([hip[0]+d*4,hip[1]-3],{wk:d}),300,"out");k(P([hip[0],hip[1]+1.5],{wk:d}),170);k(P([hip[0],hip[1]],{wk:d}),150,"lin");}
+      h[m.i]=m.p;k(P([hip[0]+d*4,hip[1]-3],Object.assign({wk:d},cu(m.cu&&m.p))),300,"out");k(P([hip[0],hip[1]+1.5],{wk:d}),170);k(P([hip[0],hip[1]],{wk:d}),150,"lin");}
     else if(m.o==="heel"){const sd=m.i?1:-1;
       // heel hook: one foot comes up beside the hands, the other leg hangs as a flag
       f[m.i]=m.p;f[1-m.i]=null;k(P([hip[0]+sd*3,hip[1]-2],{sw:-sd*.3}),340);k(P([hip[0],hip[1]+1],{sw:-sd*.45}),180);}
@@ -1307,15 +1359,15 @@ function frontKeys(lv,r,o){const s=SC.S,F=SC.F,K=[],idle=[118,F],pace=.9+r()*.2,
       k({lh:[ext[0]-3,ext[1]-to-arm*.93],rh:[ext[0]+3,ext[1]-to-arm*.93],lf:f[0],rf:f[1],hip:ext,n:[0,1],air:1},150,"in");
       h=[...m.p];f=[null,null];const hg=hang(0);
       // latch the lip at the top of the flight, then drop onto straight arms as the legs swing
-      k(P([hg[0],hg[1]-3.5],{air:1}),300,"out");
+      k(P([hg[0],hg[1]-3.5],Object.assign({air:1},cu(m.p))),300,"out");
       k(P(hang(.95),{st:0,sw:.95}),240,"out");swing(.95,-.7,400);swing(-.7,.4,340);swing(.4,-.15,260);k(P(hang(0),{st:0,sw:0}),180);}
     else if(m.o==="clutch"){
       // double clutch: pull, let go with both hands at once, catch the lip, ride out the swing
       k(P([hip[0],hip[1]-4.5],{sw:-.35}),210);k(P([hip[0],hip[1]-4.5],{sw:-.35}),70,"lin");
-      h=[...m.p];const hg=hang(0);k(P([hg[0],hg[1]-3.5],{air:1,sw:.15}),270,"out");
+      h=[...m.p];const hg=hang(0);k(P([hg[0],hg[1]-3.5],Object.assign({air:1,sw:.15},cu(m.p))),270,"out");
       k(P(hang(.9),{st:0,sw:.9}),240,"out");swing(.9,-.6,380);swing(-.6,.3,320);}
     else if(m.o==="on"){f=[...m.p];k(P([hip[0],hip[1]]),300);k(P([hip[0],hip[1]]),120,"lin");}
-    if(HAND[m.o]&&fallAt>=0&&i>=fallAt){const p=K[K.length-1],g=[p.hip[0]+(r()-.5)*10,F];
+    if(HAND[m.o]&&fallAt>=0&&i>=fallAt){for(let q=k0;q<K.length;q++)delete K[q].cu;const p=K[K.length-1],g=[p.hip[0]+(r()-.5)*10,F];
       k(Object.assign(tuck(v2.add(p.hip,[0,8*s]),s),{lh:v2.add(p.lh,[0,8*s]),rh:v2.add(p.rh,[0,8*s])}),180,"in");
       k(standPose(g,s,"squat"),200+(F-p.hip[1])*1.6,"in");k(standPose(g,s,"squat"),300);k(standPose(g,s,"shrug"),420);k(standPose(g,s),300);
       sp=1;const e=o.end==="start"?st0:idle;walkKeys(k,g,e,s);k(standPose(e,s),220);return K;}}
@@ -1341,21 +1393,26 @@ function frontKeys(lv,r,o){const s=SC.S,F=SC.F,K=[],idle=[118,F],pace=.9+r()*.2,
   else{const mid=v2.lerp(tp,land,.5);mid[1]=tp[1]-18;k(tuck(mid,s),300,"out");}
   k(standPose(land,s,"squat"),220,"in");k(standPose(land,s),260);walkKeys(k,land,idle,s);k(standPose(idle,s),220);
   return K;}
-function frontSvg(lv,route){const w=WALLS[lv],R=rnd(lv+11),f2=v=>v.toFixed(1),W=frontW(lv),top=w.sy,F=SC.F,id="fr"+lv;
-  const ol=[];const n=16;for(let i=0;i<=n;i++){const t=i/n,a=Math.PI*t;const x=FCX-Math.cos(a)*W/2*(1+.06*Math.sin(t*9+lv)),y=F-(F-top)*Math.pow(Math.sin(a),.35)*(1+.02*(R()-.5));ol.push([x,i===0||i===n?F:y]);}
-  const pts=ol.map(p=>p.map(f2).join(",")).join(" ");
-  let st="";for(let j=1;j<9;j++){const y=top+j*(F-top)/9+R()*3;st+=`<path d="M${FCX-W/2} ${f2(y)} Q${FCX} ${f2(y+(R()-.5)*8)} ${FCX+W/2} ${f2(y+(R()-.5)*6)}"/>`;}
-  let sp="";for(let i=0;i<80;i++)sp+=`<circle cx="${f2(FCX-W/2+R()*W)}" cy="${f2(top+R()*(F-top))}" r="${f2(.3+R()*.9)}" class="${R()<.25?"lich":"grain"}"/>`;
+// one hold seen face-on, drawn around the point the hand or foot lands on: a jug with an incut top and a bolt, a thin crimp edge, a small foot chip
+function frontHold(q,c,fl){const f=v=>v.toFixed(1),x=q.p[0],y=q.p[1],sx=fl?-1:1,P=a=>a.map(p=>f(x+p[0]*sx)+","+f(y+p[1])).join(" ");
+  if(q.k==="crimp")return `<polygon class="rh" ${c} points="${P([[-3.1,.4],[3,.1],[3.3,1.2],[2,2],[-2.4,1.9],[-3.3,1.1]])}"/><polygon class="rhd" points="${P([[-3.3,1.1],[3.3,1.2],[2,2],[-2.4,1.9]])}"/><path class="rhl" d="M${P([[-2.9,.45],[2.9,.2]]).replace(" "," L")}"/>`;
+  if(q.k==="foot")return `<polygon class="rh" ${c} opacity=".8" points="${P([[-2.1,.5],[.2,0],[2.1,.7],[1.5,2.2],[-1.4,2.3]])}"/><polygon class="rhd" points="${P([[-2.1,.5],[2.1,.7],[1.5,2.2],[-1.4,2.3]])}" opacity=".6"/>`;
+  return `<polygon class="rh" ${c} points="${P([[-3.5,.2],[-2.2,-.8],[0,-.4],[2.3,-.9],[3.6,.3],[3.2,2.4],[1.2,3.6],[-1.4,3.4],[-3.3,2.2]])}"/><polygon class="rhd" points="${P([[-2.4,-.3],[0,.1],[2.4,-.4],[2.2,.7],[0,1.1],[-2.2,.7]])}"/><polygon class="rhh" points="${P([[-3.3,2.2],[-1.4,3.4],[-.5,2],[-2.7,1.2]])}"/><circle class="rhb" cx="${f(x+.9*sx)}" cy="${f(y+2.2)}" r=".45"/>`;}
+function frontSvg(lv,route){const w=WALLS[lv],R=rnd(lv+11),f2=v=>v.toFixed(1),W=frontW(lv),top=w.sy,F=SC.F,id="fr"+lv,pt=a=>a.map(p=>p.map(f2).join(",")).join(" ");
+  const sky=FTOP[lv].map(p=>[FCX+p[0],top+p[1]]),ol=[...FSIDE[lv][0].map(p=>[FCX+p[0],p[1]]),...sky,...FSIDE[lv][1].map(p=>[FCX+p[0],p[1]])],pts=pt(ol);
+  const xs=ol.map(p=>p[0]),ys=ol.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys);
+  let sp="";for(let i=0;i<34;i++)sp+=`<circle cx="${f2(x0+R()*(x1-x0))}" cy="${f2(y0+R()*(F-y0))}" r="${f2(.3+R()*.8)}" class="${R()<.3?"lich":"grain"}"/>`;
   let cr="";for(let c=0;c<3;c++){let p=[FCX-W/3+R()*W*.66,top+4],d=`M${f2(p[0])} ${f2(p[1])}`;for(let i=0;i<6;i++){p=[p[0]+R()*8-4,p[1]+6+R()*10];if(p[1]>146)break;d+=` L${f2(p[0])} ${f2(p[1])}`;}cr+=`<path d="${d}"/>`;}
-  let tk="";for(let i=0;i<10;i++)tk+=`<ellipse class="chalk" opacity=".5" cx="${f2(FCX-W/2+8+R()*(W-16))}" cy="${f2(top+8+R()*(F-top-14))}" rx="2.4" ry="1.1"/>`;
-  // the cave: the dark underside of the roof, with its lip, where the climb starts
-  const cave=lv===4?`<path d="M${FCX-44} 150 C${FCX-42} 112 ${FCX-20} 99 ${FCX} 99 C${FCX+20} 99 ${FCX+42} 112 ${FCX+44} 150Z" fill="#060607" opacity=".82"/><path d="M${FCX-44} 150 C${FCX-42} 112 ${FCX-20} 99 ${FCX} 99 C${FCX+20} 99 ${FCX+42} 112 ${FCX+44} 150" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1"/>`:"";
-  // holds on the route, in the replayed climb's color or else the level's color: jugs, a thin crimp edge, small footholds
-  const hs=((route&&route.holds)||[]).map(q=>{const x=f2(q.p[0]),y=f2(q.p[1]+1.2),c=`style="fill:var(--rc,${w.hc})"`;
-    return q.k==="crimp"?`<rect class="rh" ${c} x="${f2(q.p[0]-2.6)}" y="${f2(q.p[1]+.4)}" width="5.2" height="1.3" rx=".5"/>`:q.k==="foot"?`<ellipse class="rh" ${c} opacity=".7" cx="${x}" cy="${y}" rx="2" ry="1.2"/>`:`<ellipse class="rh" ${c} cx="${x}" cy="${y}" rx="3" ry="1.8"/>`;}).join("");
-  return `<defs><radialGradient id="g${id}" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#46474d"/><stop offset=".6" stop-color="#2a2b30"/><stop offset="1" stop-color="#16171a"/></radialGradient><clipPath id="c${id}"><polygon points="${pts}"/></clipPath></defs>
-    <path class="hill" d="M0 150 Q60 126 120 136 T230 128 T340 134 T420 140 V150Z"/>
-    <polygon points="${pts}" fill="url(#g${id})"/><g clip-path="url(#c${id})"><g class="strata">${st.replace(/<path/g,'<path fill="none"')}</g>${sp}<g class="crk">${cr}</g>${tk}${cave}${hs}</g>
+  let tk="";for(let i=0;i<6;i++)tk+=`<ellipse class="chalk" opacity=".4" cx="${f2(FCX-W/2+8+R()*(W-16))}" cy="${f2(top+8+R()*(F-top-14))}" rx="2.2" ry="1"/>`;
+  // the cave: the dark underside of the roof where the climb starts, a jagged mouth with teeth hanging from its edge
+  const mouth=lv===4?pt([[-46,150],[-44,133],[-38,127],[-37,115],[-29,109],[-25,100],[-20,108],[-14,101],[-8,96],[-3,103.5],[2,97],[10,95],[14,102.5],[18,100],[26,104],[30,113],[38,119],[40,134],[46,150]].map(p=>[FCX+p[0],p[1]])):"";
+  const cave=mouth?`<polygon points="${mouth}" fill="#060607" opacity=".84"/><polyline class="seam" points="${mouth}"/>`:"";
+  // holds on the route, in the replayed climb's color or else the level's color
+  const hs=((route&&route.holds)||[]).map(q=>frontHold(q,`style="fill:var(--rc,${w.hc})"`,R()<.5)).join("");
+  return `<defs><radialGradient id="g${id}" cx=".38" cy=".2" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#000" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient><clipPath id="c${id}"><polygon points="${pts}"/></clipPath></defs>
+    ${ridgeSvg(lv,rnd(lv+3))}
+    <polygon points="${pts}" fill="#26272b"/><g clip-path="url(#c${id})">${facetSvg(R,x0,y0,x1,F,12,22,80)}<polygon points="${pts}" fill="url(#g${id})"/>${sp}${seamSvg(R,sky,F)}<g class="crk">${cr}</g>${tk}${cave}${hs}</g>
+    <polyline class="sil" points="${pts}"/>
     <rect class="gnd" x="0" y="150" width="420" height="40"/>
     <rect class="cp" x="${f2(FCX-40)}" y="144" width="38" height="6" rx="1"/><rect class="cp b" x="${f2(FCX+2)}" y="144.5" width="38" height="5.5" rx="1"/>`;}
 // replay the member's latest rated climb: its color, and whether they flashed, sent after attempts, or are still projecting
@@ -1369,26 +1426,39 @@ function climbPlan(lv,last,view){const r=Math.random;
     if(send){const q=frontKeys(lv,r,{route,start:falls>0});K.push(...(falls?q.slice(1):q));}
     K.route=route;return K;}
   if(!last)return climbKeys(lv,r);
-  const K=[];const route=mkRoute(WALLS[lv],r),hi=Math.max(2,route.length-2);
-  for(let a=0;a<last.falls;a++){const q=climbKeys(lv,r,{fall:Math.min(hi,2+Math.floor(r()*hi)),start:a>0,end:(a<last.falls-1||last.send)?"start":"idle"});K.push(...(a?q.slice(1):q));}
-  if(last.send){const q=climbKeys(lv,r,{fall:-1,start:last.falls>0});K.push(...(last.falls?q.slice(1):q));}
+  const K=[];K.ds=[];const route=mkRoute(WALLS[lv],r),hi=Math.max(2,route.length-2);
+  for(let a=0;a<last.falls;a++){const q=climbKeys(lv,r,{fall:Math.min(hi,2+Math.floor(r()*hi)),start:a>0,end:(a<last.falls-1||last.send)?"start":"idle"});K.push(...(a?q.slice(1):q));K.ds.push(...q.ds);}
+  if(last.send){const q=climbKeys(lv,r,{fall:-1,start:last.falls>0});K.push(...(last.falls?q.slice(1):q));K.ds.push(...q.ds);}
   return K;}
 // play: idle bounce until tapped, then climb
 function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)return;const s=SC.S,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-  let keys=null,t0=0,raf=0,view="side";const base=standPose([118,SC.F],s);
+  let keys=null,t0=0,raf=0,view="side",cam=null,zoomed=0;const base=standPose([118,SC.F],s);
+  // Close-up: at the crux the camera pushes in on the hold as the hand latches it, holds a beat, then pulls back out to the level's normal framing.
+  // Only the last crux of a plan gets one, and none at all when the device asks for reduced motion.
+  const VB0=(WALLS[lv].vb||stageVB(lv)).split(" ").map(Number),sv=()=>root.querySelector("svg.scene"),fxg=()=>root.querySelector(".fx");
+  const setCam=K=>{cam=null;if(still)return;let T=0;K.forEach(q=>{T+=q.t;if(q.cu)cam={p:[q.cu[0],q.cu[1]+(q.fv?4:1)],hit:T,t0:T-420,a:T-30,b:T+430,t1:T+950,z:q.fv?2.3:2.2,h:q.cu};});};
+  const shoot=T=>{const el=sv();if(!el)return;
+    if(!cam||T<=cam.t0||T>=cam.t1){if(zoomed){zoomed=0;el.setAttribute("viewBox",WALLS[lv].vb||stageVB(lv));const fx=fxg();if(fx)fx.innerHTML="";}return;}
+    const u=T<cam.a?EASE.io((T-cam.t0)/(cam.a-cam.t0)):T<cam.b?1:1-EASE.io((T-cam.b)/(cam.t1-cam.b)),k=1+(cam.z-1)*u,w=VB0[2]/k,h=VB0[3]/k;
+    const x=Math.max(VB0[0],Math.min(VB0[0]+VB0[2]-w,cam.p[0]-w/2)),y=Math.max(VB0[1],Math.min(VB0[1]+VB0[3]-h,cam.p[1]-h*.42));
+    zoomed=1;el.setAttribute("viewBox",`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+    // a puff of chalk as the hand hits: short rays and dust that spread and fade
+    const fx=fxg(),v=(T-cam.hit)/420;if(fx){let o="";if(v>0&&v<1){const e=1-(1-v)*(1-v),q=cam.h;for(let i=0;i<7;i++){const a=-Math.PI*(.08+i*.14),c=Math.cos(a),sn=Math.sin(a),r0=2.6+e*3.2,r1=r0+1.2+(1-v)*2.2;
+        o+=`<path d="M${(q[0]+c*r0).toFixed(1)} ${(q[1]+sn*r0).toFixed(1)} L${(q[0]+c*r1).toFixed(1)} ${(q[1]+sn*r1).toFixed(1)}"/>`;if(i%2)o+=`<circle cx="${(q[0]+c*(r1+1.5)).toFixed(1)}" cy="${(q[1]+sn*(r1+1.5)-e).toFixed(1)}" r="${(.5*(1-v)+.15).toFixed(2)}"/>`;}
+      o=`<g opacity="${(1-v).toFixed(2)}">${o}</g>`;}fx.innerHTML=o;}};
   const lerpP=(a,b,t)=>{const o={};["lh","rh","lf","rf","hip"].forEach(k=>o[k]=v2.lerp(a[k],b[k],t));o.n=v2.lerp(a.n||[1,0],b.n||[1,0],t);
     o.st=t<.5?a.st:b.st;o.wk=t<.5?a.wk:b.wk;o.fv=t<.5?a.fv:b.fv;o.rot=(a.rot||0)+((b.rot||0)-(a.rot||0))*t;if(b.rot===undefined&&a.rot)o.rot=a.rot>=359?0:o.rot;
     ["lh","rh","lf","rf"].forEach(k=>{const d=v2.len(v2.sub(a[k],b[k]));if(d>3&&!b.air&&!a.air&&!(a.st&&b.st))o[k]=v2.add(o[k],v2.mul(o.n,-Math.sin(Math.PI*t)*Math.min(4,d*.3)));});return o;};
   const frame=now=>{if(!document.body.contains(who))return cancelAnimationFrame(raf);
     if(!keys){if(!still){const b=Math.sin(now/127)*.5+.5,p=Object.assign({},base,{hip:v2.add(base.hip,[0,b*1.3]),lh:v2.add(base.lh,[0,b*1.6]),rh:v2.add(base.rh,[0,b*1.6])});who.innerHTML=figSvg(p,s,gear);}
       raf=requestAnimationFrame(frame);return;}
-    let t=now-t0,i=0;while(i<keys.length-1&&t>keys[i+1].t){t-=keys[i+1].t;i++;}
-    if(i>=keys.length-1){keys=null;root.classList.remove("climbing");if(view==="front"){const wl=root.querySelector(".walls");if(wl)wl.innerHTML=lvWallSvg(lv);}raf=requestAnimationFrame(frame);return;}
+    let t=now-t0,i=0;shoot(t);while(i<keys.length-1&&t>keys[i+1].t){t-=keys[i+1].t;i++;}
+    if(i>=keys.length-1){keys=null;shoot(-1);root.classList.remove("climbing");if(view==="front"){const wl=root.querySelector(".walls");if(wl)wl.innerHTML=lvWallSvg(lv);}raf=requestAnimationFrame(frame);return;}
     const b=keys[i+1];who.innerHTML=figSvg(lerpP(keys[i],b,EASE[b.e||"io"](Math.min(1,t/b.t))),s,gear);raf=requestAnimationFrame(frame);};
   root.onclick=()=>{if(keys)return;const last=lastClimb(),cap=root.querySelector(".replay");
     if(last){root.style.setProperty("--rc",last.col);if(cap)cap.textContent=last.label;}
-    view=view==="front"?"side":"front";keys=climbPlan(lv,last,view);keys[0].t=0;t0=performance.now();root.classList.add("climbing");
-    const wl=root.querySelector(".walls");if(wl)wl.innerHTML=view==="front"?frontSvg(lv,keys.route):lvWallSvg(lv);};
+    view=view==="front"?"side":"front";keys=climbPlan(lv,last,view);keys[0].t=0;setCam(keys);t0=performance.now();root.classList.add("climbing");
+    const wl=root.querySelector(".walls");if(wl)wl.innerHTML=view==="front"?frontSvg(lv,keys.route):lvWallSvg(lv,keys.ds);};
   raf=requestAnimationFrame(frame);}
 
 const gradeLabel=c=>(c.grade||"Not graded").replace(/v/g,"V");
