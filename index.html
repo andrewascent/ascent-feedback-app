@@ -185,18 +185,39 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .av svg{width:100%;height:100%;overflow:visible}
 .av .fig{fill:none;stroke:#FF2E3F;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #FF2E3F) drop-shadow(0 0 9px rgba(255,46,63,.55))}
 .av .hd{fill:#0a0a0b}
-.av .hold{fill:#2a2b30;stroke:#3a3b42;stroke-width:1.5}
-.av.big .fig{animation:glow 3.2s ease-in-out infinite}
-@keyframes glow{50%{filter:drop-shadow(0 0 4px #FF2E3F) drop-shadow(0 0 16px rgba(255,46,63,.8))}}
-@media (prefers-reduced-motion:reduce){.av.big .fig{animation:none}}
+.av svg *{transform-box:view-box}
+.av .pad{fill:rgba(255,46,63,.12);stroke:#FF2E3F;stroke-width:1.5;filter:drop-shadow(0 0 5px #FF2E3F)}
+.av .pad2{fill:none;stroke:rgba(255,46,63,.35);stroke-width:1;stroke-dasharray:3 4}
+.av.big .up{animation:bob 1.1s ease-in-out infinite}
+.av.big .lgs{transform-origin:50px 108px;animation:knee 1.1s ease-in-out infinite}
+.av.big .al{transform-origin:50px 41px;animation:swl 1.1s ease-in-out infinite}
+.av.big .ar{transform-origin:50px 41px;animation:swr 1.1s ease-in-out infinite}
+.av.big .pad{animation:padg 2.2s ease-in-out infinite}
+.av.big .pad2{transform-origin:50px 109px;animation:spin 6s linear infinite}
+.av.big.hop svg .fig{animation:hop .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes bob{50%{transform:translateY(2.4px)}}
+@keyframes knee{50%{transform:scaleY(.945)}}
+@keyframes swl{50%{transform:rotate(-4deg)}}
+@keyframes swr{50%{transform:rotate(4deg)}}
+@keyframes padg{50%{fill:rgba(255,46,63,.25);filter:drop-shadow(0 0 10px #FF2E3F)}}
+@keyframes spin{to{stroke-dashoffset:-70}}
+@keyframes hop{40%{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.av.big *{animation:none!important}}
 .me{margin-left:auto;width:48px;height:48px;border-radius:50%;border:0;padding:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 0 14px rgba(255,46,63,.25)}
 .me .av{width:100%;height:100%}
-.mehd{display:flex;align-items:center;gap:16px;padding:6px 0 2px}
-.mehd .av{width:104px;height:124px;border-radius:6px;background:radial-gradient(circle at 50% 45%,rgba(255,46,63,.16),transparent 70%)}
-.mehd .mi{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
-.mehd h1{font-size:30px;line-height:1;overflow-wrap:anywhere}
-.mehd .lvl .lb svg{width:36px;height:40px}
-.mehd .lm b{font-size:16px}
+.mehd{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:4px}
+.stage{position:relative;width:100%;height:230px;border-radius:6px;overflow:hidden;background:radial-gradient(ellipse 45% 70% at 50% 42%,rgba(255,46,63,.22),transparent 70%),linear-gradient(#0b0b0d,#131316);box-shadow:0 0 0 1px var(--line)}
+.stage::before{content:"";position:absolute;left:-20%;right:-20%;bottom:0;height:46%;background:repeating-linear-gradient(90deg,rgba(255,46,63,.18) 0 1px,transparent 1px 34px),repeating-linear-gradient(0deg,rgba(255,46,63,.18) 0 1px,transparent 1px 22px);transform:perspective(220px) rotateX(58deg);transform-origin:bottom;-webkit-mask:linear-gradient(transparent,#000 70%);mask:linear-gradient(transparent,#000 70%)}
+.stage .av{position:absolute;left:50%;bottom:6px;width:170px;height:204px;transform:translateX(-50%);cursor:pointer}
+.stage .tagl,.stage .tagr{position:absolute;top:12px;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stage .tagl{left:14px}.stage .tagr{right:14px;color:#FF2E3F}
+.mehd .mi{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.mehd h1{font-size:36px;line-height:1;text-align:center;overflow-wrap:anywhere;text-shadow:0 0 18px rgba(255,46,63,.45)}
+.mehd .lvl{width:100%}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.slots div{border:1px dashed rgba(255,255,255,.18);border-radius:6px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font:700 10px/1.1 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
+.slots svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.slotn{font-size:13px;color:var(--muted);text-align:center;margin:0}
 .prog{display:flex;flex-direction:column;gap:16px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stats div{background:var(--bg);border-radius:14px;padding:10px;text-align:center}
@@ -605,8 +626,9 @@ function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg" alt="" lo
   return `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polygon points="${g.p}" fill="#141518" stroke="#F4F4F5" stroke-opacity=".5" stroke-width="3" stroke-dasharray="10 8"/></svg>`;}
 // Avatar: a glowing stick-figure climber. LOOK holds the equipped cosmetics (for later rewards).
 function avatar(big){return `<span class="av${big?" big":""}" aria-hidden="true"><svg viewBox="0 0 100 120">
-  ${big?`<circle class="hold" cx="30" cy="9" r="4"/><circle class="hold" cx="73" cy="33" r="3.5"/><circle class="hold" cx="60" cy="95" r="3.5"/><circle class="hold" cx="42" cy="110" r="3.5"/>`:""}
-  <g class="fig"><path d="M51 34 53 70"/><path d="M51 42 38 28 31 10"/><path d="M51 42 65 49 72 35"/><path d="M53 70 40 86 43 108"/><path d="M53 70 69 80 61 94"/><circle class="hd" cx="50" cy="22" r="10"/></g></svg></span>`;}
+  ${big?`<ellipse class="pad2" cx="50" cy="109" rx="40" ry="7"/><ellipse class="pad" cx="50" cy="109" rx="30" ry="5"/>`:""}
+  <g class="fig"><g class="lgs"><path d="M50 64 37 83 30 108"/><path d="M50 64 63 83 70 108"/></g>
+    <g class="up"><path d="M50 32 50 64"/><g class="al"><path d="M50 41 35 53 41 40"/></g><g class="ar"><path d="M50 41 65 53 59 40"/></g><circle class="hd" cx="50" cy="21" r="9.5"/></g></g></svg></span>`;}
 function homePage(){const ch=challenge(),ok=ch.have>=ch.goal,p=progress();
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
@@ -923,7 +945,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
       <div class="stats s3"><div><b>${top(f=>f.status==="flash")}</b><span>Flash grade</span></div><div><b>${top(f=>f.status==="sent"||f.status==="flash")}</b><span>Top send</span></div><div><b>${proj}</b><span>Projecting</span></div></div>
       ${tr.length?`<div class="trs"><p class="ql">Attempts it usually takes you to send</p>${tr.map(x=>`<div class="trr"><b>${x.g}</b><span class="trb"><i style="width:${Math.round(x.avg/tmax*100)}%"></i></span><em>${x.avg<1.5?"1":`${Math.round(x.avg*10)/10}`}</em><small>${x.n} send${x.n>1?"s":""}</small></div>`).join("")}</div>`:""}</section>`:"";
   $("#root").innerHTML=`<main class="app mine">
-    <section class="mehd">${avatar(1)}<div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}</div></section>
+    <section class="mehd"><div class="stage"><span class="tagl">Player 1</span><span class="tagr">Lv ${p.li+1}</span>${avatar(1)}</div><div class="mi"><h1>${esc((LIVE&&SES&&SES.name)||PROF.name||"You")}</h1>${levelCard(p)}<div class="slots"><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Hat</div><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Chalk bag</div><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Shoes</div><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Glow</div></div><p class="slotn">Gear unlocks as you give feedback. Coming soon.</p></div></section>
     <section class="card prog">
       <div class="stats s4"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Feedback given</span></div><div><b>${mych.length}</b><span>Changes made</span></div></div>
       <div class="badges">${BADGES.map(([,n,t,col])=>`<div class="bdg ${t(p)?"on":""}">${hexBadge(col,t(p))}<span>${n}</span></div>`).join("")}</div>
@@ -941,6 +963,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   document.querySelectorAll(".row,.chg").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
   document.querySelectorAll("details.ggrp").forEach(d=>d.ontoggle=()=>{const k="m"+d.dataset.g;d.open?OPEN.add(k):OPEN.delete(k);});
   const so=$("#sout");if(so)so.onclick=signOut;
+  const av=document.querySelector(".stage .av");if(av)av.onclick=()=>{av.classList.remove("hop");void av.offsetWidth;av.classList.add("hop");};
   const s=$("#start");if(s)s.onclick=()=>go("home");wireProf();}
 
 // ===== Pilot backend (Supabase). Only runs on the hosted app; the Claude preview stays a phone-only demo.
