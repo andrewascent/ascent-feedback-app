@@ -378,7 +378,8 @@ details[open] .gchev{transform:rotate(180deg)}
 button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .chev{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2.4;flex:none}
 .pcard{border-radius:8px;overflow:hidden;background:#0A0A0C;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 55%,var(--line)),0 0 26px -10px rgba(255,46,63,.8)}
 .pcs{position:relative}.cscene{display:block;width:100%;height:auto}
-.cbg{fill:#050505}.cwall{fill:#1B1C21}.cedge{stroke:#F4F4F5;stroke-opacity:.55;stroke-width:.8}.cdots circle{fill:#F4F4F5;opacity:.25}
+.cbg{fill:#050505}.cwall{fill:#1B1C21}.cedge{stroke:#F4F4F5;stroke-opacity:.7;stroke-width:.9;stroke-linejoin:round}
+.cfct polygon{stroke:rgba(255,255,255,.08);stroke-width:.3;stroke-linejoin:round}.ccrk path{fill:none;stroke:#08080a;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round}.ccrk path.lt{stroke:#F4F4F5;stroke-opacity:.13;stroke-width:.35}.cchk circle{fill:#F4F4F5}.crim{stroke:#F4F4F5;stroke-opacity:.09;stroke-width:7;stroke-linejoin:round}.cdots circle{fill:#F4F4F5;opacity:.25}
 .cfx path{fill:none;stroke:#F4F4F5;stroke-opacity:.35;stroke-width:.8;stroke-linecap:round}
 .cscene .fig{fill:none;stroke:var(--fc,#FF2E3F);stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px rgba(255,46,63,.9)) drop-shadow(0 0 4px rgba(255,46,63,.45))}.cscene .hd{fill:var(--fc,#FF2E3F);stroke:none}.cscene .gw{stroke:none;stroke-width:1}
 .pcmv,.pcex{position:absolute;top:10px;padding:3px 8px;border-radius:2px;font:700 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
@@ -1052,6 +1053,43 @@ const lerpPose=(a,b,u)=>{const o={n:a.n&&b.n?v2.lerp(a.n,b.n,u):u<.5?a.n:b.n,kh:
   if(a.upv||b.upv)o.upv=v2.lerp(a.upv||b.upv,b.upv||a.upv,u);const la=nv(a.lsc,1),lb=nv(b.lsc,1),sc=(x,i)=>x[i]||x;o.lsc=[0,1].map(i=>sc(la,i)+(sc(lb,i)-sc(la,i))*u);o.hk=nv(a.hk,.78)+(nv(b.hk,.78)-nv(a.hk,.78))*u;o.op=nv(a.op,1)+(nv(b.op,1)-nv(a.op,1))*u;return o;};
 // poses now carry their own shoulder line, so there is nothing to correct; kept because the card player calls it
 function reachFix(M){return M;}
+// Delaunay triangles over a small set of points (Bowyer-Watson). Returns index triples.
+function triMesh(P){const n=P.length,B=1e4,Q=[...P,[-B,-B],[B,-B],[0,B]];
+  const mk=(a,b,c)=>{const A=Q[a],Bq=Q[b],C=Q[c],d=2*(A[0]*(Bq[1]-C[1])+Bq[0]*(C[1]-A[1])+C[0]*(A[1]-Bq[1]))||1e-9,a2=A[0]*A[0]+A[1]*A[1],b2=Bq[0]*Bq[0]+Bq[1]*Bq[1],c2=C[0]*C[0]+C[1]*C[1],
+    x=(a2*(Bq[1]-C[1])+b2*(C[1]-A[1])+c2*(A[1]-Bq[1]))/d,y=(a2*(C[0]-Bq[0])+b2*(A[0]-C[0])+c2*(Bq[0]-A[0]))/d;return{v:[a,b,c],x,y,r:(A[0]-x)*(A[0]-x)+(A[1]-y)*(A[1]-y)};};
+  let T=[mk(n,n+1,n+2)];
+  for(let i=0;i<n;i++){const p=Q[i],bad=[],keep=[];T.forEach(t=>((p[0]-t.x)*(p[0]-t.x)+(p[1]-t.y)*(p[1]-t.y)<t.r?bad:keep).push(t));
+    const E={};bad.forEach(t=>{for(let k=0;k<3;k++){const a=t.v[k],b=t.v[(k+1)%3],key=a<b?a+"_"+b:b+"_"+a;E[key]=E[key]?0:[a,b];}});
+    T=keep;Object.values(E).forEach(e=>{if(e)T.push(mk(e[0],e[1],i));});}
+  return T.filter(t=>t.v.every(v=>v<n)).map(t=>t.v);}
+// The rock behind a card move, in the same language as the stage boulders: flat angular facets in dark grays with thin light edges.
+// Facets are small along the climbing face and grow toward the back, and the rock gets darker the deeper it goes, so the face reads first and nothing fights the climber.
+// On top: a couple of cracks running in from the face, chalk where the holds are, a soft rim of light just inside the face, and the bold face line.
+// Everything is seeded by the move's name, so a card looks the same every time it is drawn. box = [x0,y0,x1,y1] of the picture.
+function cardRock(q,R,cid,box,chalk){const f=v=>v.toFixed(1),P=a=>a.map(p=>f(p[0])+","+f(p[1])).join(" "),m=26,x0=box[0]-m,y0=box[1]-m,x1=box[2]+m,y1=box[3]+m,poly=q.poly,face=q.face;
+  const inside=p=>{let c=0;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+  const depth=p=>{let d=1e9;for(let i=1;i<face.length;i++){const a=face[i-1],b=face[i],e=v2.sub(b,a),t=Math.max(0,Math.min(1,((p[0]-a[0])*e[0]+(p[1]-a[1])*e[1])/(e[0]*e[0]+e[1]*e[1])));d=Math.min(d,Math.hypot(p[0]-a[0]-e[0]*t,p[1]-a[1]-e[1]*t));}return d;};
+  const inBox=p=>p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1,pts=[[x0-9,y0-9,0],[x1+9,y0-9,0],[x1+9,y1+9,0],[x0-9,y1+9,0]];
+  // points along the face itself, so facet edges end on the face line instead of crossing it
+  for(let i=1;i<face.length;i++){const a=face[i-1],b=face[i],L=v2.len(v2.sub(b,a)),d=v2.mul(v2.sub(b,a),1/L);if(i>1)pts.push([a[0],a[1],1,1]);
+    for(let t=4+R()*5;t<L-4;t+=7+R()*5){const p=[a[0]+d[0]*t,a[1]+d[1]*t,1+R()*2,1];if(inBox(p))pts.push(p);}}
+  // points inside the rock: a fine jittered grid, thinned out more and more with depth
+  const c=7;for(let y=y0;y<y1;y+=c)for(let x=x0;x<x1;x+=c){const p=[x+R()*c,y+R()*c],k=R(),z=R();if(!inside(p))continue;const d=depth(p);if(d<4.5)continue;const s=8.5+d*.42;if(k<(c/s)*(c/s))pts.push([p[0],p[1],z*s*.55]);}
+  let o="";triMesh(pts).forEach(t=>{const a=pts[t[0]],b=pts[t[1]],cc=pts[t[2]],g=[(a[0]+b[0]+cc[0])/3,(a[1]+b[1]+cc[1])/3];if(!inside(g))return;
+    const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[cc[0]-a[0],cc[1]-a[1],cc[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[2]<0)n=n.map(x=>-x);
+    const lit=Math.max(0,(-.52*n[0]-.6*n[1]+.6*n[2])/(Math.hypot(n[0],n[1],n[2])||1)),far=Math.min(1,depth(g)/110),sh=Math.round(20-far*6+(48-far*24)*lit);
+    o+=`<polygon points="${P([a,b,cc])}" fill="rgb(${sh},${sh},${sh+4})"/>`;});
+  // cracks: start on the face away from the holds and wander into the rock
+  let cr="";const fp=pts.filter(p=>p[3]&&p[0]>box[0]+6&&p[0]<box[2]-6&&p[1]>box[1]+6&&p[1]<box[3]-6&&!chalk.some(h=>v2.len(v2.sub(h,p))<13));
+  for(let k=0;k<2&&fp.length;k++){const s=fp.splice(Math.floor(R()*fp.length),1)[0];let p=[s[0],s[1]],dir=null;
+    // head straight into the rock first: probe a few directions and take the one that gets deepest
+    for(let a=0;a<12;a++){const g=a*Math.PI/6,e=[Math.cos(g),Math.sin(g)],t=[p[0]+e[0]*6,p[1]+e[1]*6];if(inside(t)&&(!dir||depth(t)>dir[2]))dir=[e[0],e[1],depth(t)];}
+    if(!dir)continue;let d=`M${f(p[0])} ${f(p[1])}`,ang=Math.atan2(dir[1],dir[0]);
+    for(let i=0;i<4+k;i++){ang+=(R()-.5)*1.5;const L=5+R()*8;p=[p[0]+Math.cos(ang)*L,p[1]+Math.sin(ang)*L];if(!inside(p))break;d+=` L${f(p[0])} ${f(p[1])}`;}cr+=`<path d="${d}"/><path class="lt" d="${d}" transform="translate(.55 .5)"/>`;}
+  // chalk: a faint smudge on the rock behind each hold, plus a few stray dabs near it
+  let ch="";chalk.forEach(h=>{if(!inBox(h))return;const a=[R()*4-2,R()*4-2];[[7.5,.03],[5,.035],[2.8,.045]].forEach(([r,op],i)=>{ch+=`<circle cx="${f(h[0]+a[0]*i*.5)}" cy="${f(h[1]+a[1]*i*.5)}" r="${r}" opacity="${op}"/>`;});});
+  return `<clipPath id="${cid}"><polygon points="${P(poly)}"/></clipPath><polygon class="cwall" points="${P(poly)}"/><g clip-path="url(#${cid})"><g class="cfct">${o}</g><g class="ccrk">${cr}</g><g class="cchk">${ch}</g><polyline class="crim" fill="none" points="${P(face)}"/></g><polyline class="cedge" fill="none" points="${P(face)}"/>`;}
+const CROCK={};
 let CSN=0;
 function cardScene(move,gear,col){const M=reachFix((CMOVE[move]||CMOVE.dead)()),f=v=>v.toFixed(1),g=gear||{},glow=g.glow?GLOWC[g.glow]:"",id="cd"+(++CSN),w=M.w;
   // frame the whole move: every joint of every frame, plus the holds
@@ -1059,13 +1097,16 @@ function cardScene(move,gear,col){const M=reachFix((CMOVE[move]||CMOVE.dead)()),
   let x0=Math.min(...pts.map(p=>p[0]))-14,x1=Math.max(...pts.map(p=>p[0]))+14,y0=Math.min(...pts.map(p=>p[1]))-16,y1=Math.max(...pts.map(p=>p[1]))+10;
   const want=.92;let vw=x1-x0,vh=y1-y0;if(vw/vh<want){const nw=vh*want;x0-=(nw-vw)/2;vw=nw;}else{const nh=vw/want;y0-=(nh-vh)/2;vh=nh;}
   {const minH=150,k=Math.max(1,minH/vh),cx=x0+vw/2,cy=y0+vh/2;vw*=k;vh*=k;x0=cx-vw/2;y0=cy-vh/2;}
-  const pat=`<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".5" fill="#F4F4F5" opacity=".28"/></pattern></defs>`;
   const P=a=>a.map(p=>f(p[0])+","+f(p[1])).join(" ");
-  const wall=w.chim?`<rect x="${x0-20}" y="${y0-20}" width="${w.chim[0]-x0+20}" height="${vh+40}" class="cwall"/><rect x="${x0-20}" y="${y0-20}" width="${w.chim[0]-x0+20}" height="${vh+40}" fill="url(#${id})"/><rect x="${w.chim[1]}" y="${y0-20}" width="${x1-w.chim[1]+40}" height="${vh+40}" class="cwall"/><rect x="${w.chim[1]}" y="${y0-20}" width="${x1-w.chim[1]+40}" height="${vh+40}" fill="url(#${id})"/><line class="cedge" x1="${w.chim[0]}" y1="${y0-20}" x2="${w.chim[0]}" y2="${y0+vh+20}"/><line class="cedge" x1="${w.chim[1]}" y1="${y0-20}" x2="${w.chim[1]}" y2="${y0+vh+20}"/>`
-    :[w,...(w.more||[])].map(q=>`<polygon class="cwall" points="${P(q.poly)}"/><polygon points="${P(q.poly)}" fill="url(#${id})"/><polyline class="cedge" fill="none" points="${P(q.face)}"/>`).join("");
+  // the rock is the same for every drawing of a move, so it is built once per move and reused (only the clip ids change)
+  if(!CROCK[move]){let h=7;for(const ch of move)h=(h*31+ch.charCodeAt(0))%9973;
+    // a chimney is two plain walls facing each other
+    const X0=x0-40,X1=x0+vw+40,Y0=y0-40,Y1=y0+vh+40,ws=w.chim?[{poly:[[X0,Y0],[w.chim[0],Y0],[w.chim[0],Y1],[X0,Y1]],face:[[w.chim[0],Y1],[w.chim[0],Y0]]},{poly:[[w.chim[1],Y0],[X1,Y0],[X1,Y1],[w.chim[1],Y1]],face:[[w.chim[1],Y1],[w.chim[1],Y0]]}]:[w,...(w.more||[])];
+    CROCK[move]=ws.map((q,i)=>cardRock(q,rnd(h+i*17),"@"+i,[x0,y0,x0+vw,y0+vh],M.holds.filter(hd=>(hd[2]||0)===i&&hd[1]!=="smear").map(hd=>q.W(hd[0],-1.5)))).join("");}
+  const wall=CROCK[move].replace(/@(\d)/g,id+"w$1");
   // a move can have more walls than one (w.more), standing apart from the first; a hold names its wall with a third entry (1 = the first extra wall)
   const holds=M.holds.map(([u,t,k])=>holdSvg((k?w.more[k-1]:w).W,u,t,col)).join("");
-  return `<svg class="cscene" viewBox="${f(x0)} ${f(y0)} ${f(vw)} ${f(vh)}" aria-hidden="true" data-mv="${move}" data-gear='${esc(JSON.stringify(g))}'${glow?` style="--fc:${glow}"`:""}>${pat}<rect x="${f(x0-40)}" y="${f(y0-40)}" width="${f(vw+80)}" height="${f(vh+80)}" class="cbg"/>${wall}<g class="chold">${holds}</g><g class="who">${figSvg(Object.assign({look:1},M.frames[M.hero][0]),1,g)}</g></svg>`;}
+  return `<svg class="cscene" viewBox="${f(x0)} ${f(y0)} ${f(vw)} ${f(vh)}" aria-hidden="true" data-mv="${move}" data-gear='${esc(JSON.stringify(g))}'${glow?` style="--fc:${glow}"`:""}><rect x="${f(x0-40)}" y="${f(y0-40)}" width="${f(vw+80)}" height="${f(vh+80)}" class="cbg"/>${wall}<g class="chold">${holds}</g><g class="who">${figSvg(Object.assign({look:1},M.frames[M.hero][0]),1,g)}</g></svg>`;}
 function playCards(root){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   (root||document).querySelectorAll("svg.cscene:not([data-on])").forEach(sv=>{sv.dataset.on=1;const M=reachFix(CMOVE[sv.dataset.mv]()),g=JSON.parse(sv.dataset.gear||"{}"),who=sv.querySelector(".who");
     const fr=M.frames,tot=fr.slice(1).reduce((a,k)=>a+k[1],0),t0=performance.now();
@@ -1301,7 +1342,7 @@ const FTOP=[
  [[-41,17.5],[-38,4.5],[-24,2.5],[-20,0],[22,0],[26,-6.5],[34,-8.5],[37,1.5],[43,5.5],[45,21.5]],
  [[-52,50.5],[-44,30.5],[-36,18.5],[-28,8.5],[-22,2.5],[-16,0],[18,0],[24,-3.5],[30,-8.5],[35,-1.5],[44,-3.5],[54,4.5]],
  [[-40,43],[-35,22],[-31,27],[-26,-15],[-22,3],[-18,1],[-16,0],[20,0],[24,-5],[28,-8],[32,2],[40,7],[44,25],[50,33]],
- [[-66,50.5],[-60,28.5],[-52,32.5],[-46,12.5],[-40,16.5],[-33,-16],[-27,3],[-22,4.5],[-18,0],[20,0],[25,-5.5],[29,-9],[35,-1.5],[44,-5.5],[50,6.5],[58,4.5],[64,24.5],[70,32.5]]];
+ [[-66,50.5],[-60,28.5],[-52,32.5],[-46,8.5],[-40,10.5],[-33,-16],[-27,3],[-22,4.5],[-18,0],[20,0],[25,-5.5],[29,-9],[35,-1.5],[44,-5.5],[50,6.5],[58,4.5],[64,24.5],[70,32.5]]];
 // the two flanks of each rock, [x from the center, y]: left side from the ground up, right side from the top down
 const FSIDE=[
  [[[-39,150],[-35,131],[-38,117]],[[38,113],[36,128],[40,150]]],
@@ -1348,8 +1389,8 @@ function frontRoute(lv,r){const F=SC.F,cx=FCX,R=[],holds=[],j=a=>(r()-.5)*a,lip=
     foot(0,[cx-8,97]);foot(1,[cx+8,95]);
     R.push({o:"dyno",p:[lip(cx-7),lip(cx+7)]});
     const ly=frontTop(lv,cx)+1;R.push({o:"on",p:[hold([cx-6,ly+35],"foot"),hold([cx+7,ly+33],"foot")]});R.slow=1;R.q=.78;}
-  else{start(cx,[[cx-7,128+j(1.5)],[cx+6,126+j(1.5)]],[[cx-10,147],[cx+9,145]],1);
-    mv("reach",1,[cx+10+j(2),113+j(1.5)]);foot(0,[cx-8,139]);
+  else{start(cx,[[cx-7,128+j(1.5)],[cx+6,126+j(1.5)]],[[cx-10,139.5],[cx+9,138]],1);
+    mv("reach",1,[cx+10+j(2),113+j(1.5)]);foot(0,[cx-8,133]);
     mv("reach",0,[cx-9+j(2),104+j(1.5)]);
     R.push({o:"cut",d:1});
     mv("campus",1,[cx+9+j(2),94+j(1.5)]);mv("campus",0,[cx-8+j(2),84+j(1.5)]);mv("campus",1,[cx+9+j(2),75+j(1.5)]);mv("campus",0,[cx-7+j(2),67+j(1.5)]);
@@ -1462,21 +1503,59 @@ function frontKeys(lv,r,o){const s=SC.S,F=SC.F,K=[],idle=[118,F],pace=.9+r()*.2,
   k(standPose(land,s,"squat"),220,"in");k(standPose(land,s),260);walkKeys(k,land,idle,s);k(standPose(idle,s),220);
   return K;}
 // one hold seen face-on, drawn around the point the hand or foot lands on: a jug with an incut top and a bolt, a thin crimp edge, a small foot chip
-function frontHold(q,c,fl){const f=v=>v.toFixed(1),x=q.p[0],y=q.p[1],sx=fl?-1:1,P=a=>a.map(p=>f(x+p[0]*sx)+","+f(y+p[1])).join(" ");
-  if(q.k==="crimp")return `<polygon class="rh" ${c} points="${P([[-3.1,.4],[3,.1],[3.3,1.2],[2,2],[-2.4,1.9],[-3.3,1.1]])}"/><polygon class="rhd" points="${P([[-3.3,1.1],[3.3,1.2],[2,2],[-2.4,1.9]])}"/><path class="rhl" d="M${P([[-2.9,.45],[2.9,.2]]).replace(" "," L")}"/>`;
-  if(q.k==="foot")return `<polygon class="rh" ${c} opacity=".8" points="${P([[-2.1,.5],[.2,0],[2.1,.7],[1.5,2.2],[-1.4,2.3]])}"/><polygon class="rhd" points="${P([[-2.1,.5],[2.1,.7],[1.5,2.2],[-1.4,2.3]])}" opacity=".6"/>`;
-  return `<polygon class="rh" ${c} points="${P([[-3.5,.2],[-2.2,-.8],[0,-.4],[2.3,-.9],[3.6,.3],[3.2,2.4],[1.2,3.6],[-1.4,3.4],[-3.3,2.2]])}"/><polygon class="rhd" points="${P([[-2.4,-.3],[0,.1],[2.4,-.4],[2.2,.7],[0,1.1],[-2.2,.7]])}"/><polygon class="rhh" points="${P([[-3.3,2.2],[-1.4,3.4],[-.5,2],[-2.7,1.2]])}"/><circle class="rhb" cx="${f(x+.9*sx)}" cy="${f(y+2.2)}" r=".45"/>`;}
+// o.sc scales the hold about that point (nearer holds are bigger), o.sh adds the shadow a hold throws on a roof it hangs from
+function frontHold(q,c,fl,o){const f=v=>v.toFixed(1),x=q.p[0],y=q.p[1],sx=fl?-1:1,P=a=>a.map(p=>f(x+p[0]*sx)+","+f(y+p[1])).join(" "),sc=o&&o.sc||1;
+  const wrap=(body,out)=>{const sh=o&&o.sh?`<polygon points="${P(out.map(p=>[p[0]*1.06+.7*sx,p[1]*1.06+1.7]))}" fill="#000" opacity=".55"/>`:"";return sc===1&&!sh?body:`<g transform="translate(${f(x)} ${f(y)}) scale(${sc.toFixed(2)}) translate(${f(-x)} ${f(-y)})">${sh}${body}</g>`;};
+  if(q.k==="crimp"){const out=[[-3.1,.4],[3,.1],[3.3,1.2],[2,2],[-2.4,1.9],[-3.3,1.1]];return wrap(`<polygon class="rh" ${c} points="${P(out)}"/><polygon class="rhd" points="${P([[-3.3,1.1],[3.3,1.2],[2,2],[-2.4,1.9]])}"/><path class="rhl" d="M${P([[-2.9,.45],[2.9,.2]]).replace(" "," L")}"/>`,out);}
+  if(q.k==="foot"){const out=[[-2.1,.5],[.2,0],[2.1,.7],[1.5,2.2],[-1.4,2.3]];return wrap(`<polygon class="rh" ${c} opacity=".8" points="${P(out)}"/><polygon class="rhd" points="${P([[-2.1,.5],[2.1,.7],[1.5,2.2],[-1.4,2.3]])}" opacity=".6"/>`,out);}
+  const out=[[-3.5,.2],[-2.2,-.8],[0,-.4],[2.3,-.9],[3.6,.3],[3.2,2.4],[1.2,3.6],[-1.4,3.4],[-3.3,2.2]];
+  return wrap(`<polygon class="rh" ${c} points="${P(out)}"/><polygon class="rhd" points="${P([[-2.4,-.3],[0,.1],[2.4,-.4],[2.2,.7],[0,1.1],[-2.2,.7]])}"/><polygon class="rhh" points="${P([[-3.3,2.2],[-1.4,3.4],[-.5,2],[-2.7,1.2]])}"/><circle class="rhb" cx="${f(x+.9*sx)}" cy="${f(y+2.2)}" r=".45"/>`,out);}
+// The cave seen face-on: a steep roof that leans out over the viewer. Its far end meets the ground at the back of the cave and its near end is the lip at the top,
+// so everything on it grows toward the lip: the facets fan out from a point far below the ground, and the holds get bigger the higher they are.
+// The underside sits in shade, darkest at the back, and the lip catches the light. Dark side walls close the cave in between the roof and the mouth.
+function caveSvg(top,route,hc){const R=rnd(57),f=v=>v.toFixed(1),pt=a=>a.map(p=>f(p[0])+","+f(p[1])).join(" "),F=SC.F,B=F-8,C=p=>[FCX+p[0],p[1]];
+  const lip=[[-45,top+16.5],[-34,top+10.5],[-24,top+6.5],[-18,top],[20,top],[26,top+3.5],[36,top+6.5],[46,top+11.5]].map(C);
+  const lipY=x=>{for(let i=1;i<lip.length;i++)if(x<=lip[i][0]+.01){const a=lip[i-1],b=lip[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}return lip[lip.length-1][1];};
+  // the roof as a fan of facets: columns run from the back edge on the ground to the lip, rows get taller toward the lip
+  const N=7,M=6,V=[];for(let i=0;i<=N;i++){V.push([]);const u=Math.pow(i/N,1.5);for(let j=0;j<=M;j++){const s=j/M,tx=lip[0][0]+(lip[lip.length-1][0]-lip[0][0])*s,b=[FCX-18+36*s,B],t=[tx,lipY(tx)],ed=j===0||j===M,jx=i===0||i===N?0:(R()-.5)*(ed?2.6:(t[0]-b[0])*.0+5*(.4+u)),jy=i===0||i===N||ed?0:(R()-.5)*7*(.4+u);
+      V[i].push([b[0]+(t[0]-b[0])*u+jx,b[1]+(t[1]-b[1])*u+jy-(i===N?9:0),R()*(4+10*u),u]);}}
+  let fc="";const tri=(a,b,c)=>{const p=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],q=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];if(n[2]<0)n=n.map(x=>-x);
+    const d=Math.max(0,(-.3*n[0]-.72*n[1]+.62*n[2])/(Math.hypot(n[0],n[1],n[2])||1)),u=(a[3]+b[3]+c[3])/3,g=Math.round(14+14*u+(20+38*u)*d);fc+=`<polygon points="${pt([a,b,c])}" fill="rgb(${g},${g},${g+5})"/>`;};
+  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=V[i][j],b=V[i][j+1],c=V[i+1][j+1],d=V[i+1][j];if(R()<.5){tri(a,b,c);tri(a,c,d);}else{tri(a,b,d);tri(b,c,d);}}
+  const eL=V.slice(0,N).map(r=>r[0]),eR=V.slice(0,N).map(r=>r[M]),roof=[...eL,...lip,...eR.reverse()];eR.reverse();
+  // the mouth: the jagged opening in the front of the rock, from each end of the lip down to the ground
+  const mL=[[-45,top+16.5],[-49,top+29],[-46,top+43],[-51,top+57],[-47,top+72],[-52,top+88],[-50,F]].map((p,i)=>i?C([p[0],p[1]]):lip[0]),mR=[[46,top+11.5],[50,top+25],[47,top+40],[52,top+55],[49,top+70],[54,top+86],[51,F]].map((p,i)=>i?C([p[0],p[1]]):lip[lip.length-1]);
+  // lines on the side walls that run toward the same far point as the roof, so the walls read as going back into the cave
+  const vy=B+54,ray=(sg,k)=>{const y1=Math.max(top+30,vy-49/k),y0=(B-4.5+k*vy*.25)/(1+.25*k);return `<path d="M${f(FCX+sg*k*(vy-y0))} ${f(y0)} L${f(FCX+sg*k*(vy-y1))} ${f(y1)}"/>`;};
+  const side=(m,e,sg)=>`<polygon points="${pt([...m,...e])}" fill="#09090b"/><g fill="none" stroke="#F4F4F5" stroke-opacity=".07" stroke-width=".5">${ray(sg,.5)}${ray(sg,.66)}${ray(sg,.82)}</g>`;
+  // one light seam and one dark crack follow the fan up the roof
+  const col=(j,a,b)=>V.slice(a,b).map(r=>r[j]);
+  // holds: the route's own, bigger toward the lip, each with its shadow and a dab of chalk, plus a few gray ones from other lines
+  const sc=y=>.82+.5*(B-y)/(B-top),other=[[-21,119,"jug"],[19,101,"crimp"],[-27,83,"jug"],[27,71,"jug"],[21,126,"foot"],[-31,62,"crimp"]].map(h=>({p:C(h),k:h[2]}));
+  const hs=other.map((q,i)=>frontHold(q,`style="fill:#565760"`,i%2,{sc:sc(q.p[1])*.9,sh:1})).join("")+((route&&route.holds)||[]).map(q=>`<ellipse cx="${f(q.p[0])}" cy="${f(q.p[1]-1.2)}" rx="${f(3.4*sc(q.p[1]))}" ry="${f(1.5*sc(q.p[1]))}" fill="#F4F4F5" opacity=".1"/>`+frontHold(q,`style="fill:var(--rc,${hc})"`,R()<.5,{sc:sc(q.p[1]),sh:1})).join("");
+  // rock teeth hang from the lip out toward the sides. They overlap the roof behind them, which puts the lip in front.
+  const th=[[-41,4.5,6],[-31,3.5,8.5],[30,3,7.5],[40,4,6]].map(([x,hw,L])=>{const a=[FCX+x-hw,lipY(FCX+x-hw)],b=[FCX+x+hw,lipY(FCX+x+hw)],c=[FCX+x+(R()-.5)*3,lipY(FCX+x)+L],m=[FCX+x+(R()-.5)*2,lipY(FCX+x)];
+    return `<polygon points="${pt([a,m,c])}" fill="#3d3e45"/><polygon points="${pt([m,b,c])}" fill="#26272c"/><path d="M${pt([a,c,b]).replace(/ /g," L")}" fill="none" stroke="#F4F4F5" stroke-opacity=".4" stroke-width=".45" stroke-linejoin="round"/>`;}).join("");
+  // the cave floor runs from the mouth back to where the roof comes down
+  const floor=`<polygon points="${pt([mL[mL.length-1],eL[0],eR[0],mR[mR.length-1]])}" fill="#0c0c0e"/><path d="M${pt([eL[0],eR[0]]).replace(" "," L")}" fill="none" stroke="#000" stroke-width="1.2"/>`;
+  // chalk on the lip where the hands land
+  const ck=[-7,7].map(x=>`<ellipse cx="${f(FCX+x)}" cy="${f(top+2.2)}" rx="3" ry="1.1" fill="#F4F4F5" opacity=".3"/>`).join("");
+  return `<defs><clipPath id="cvr"><polygon points="${pt(roof)}"/></clipPath><linearGradient id="cvd" gradientUnits="userSpaceOnUse" x1="0" y1="${B}" x2="0" y2="${f(top+40)}"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>
+    ${side(mL,eL,-1)}${side(mR,eR,1)}${floor}<polygon points="${pt(roof)}" fill="#1b1c20"/>
+    <g clip-path="url(#cvr)"><g class="fct">${fc}</g><polyline class="seam" points="${pt(col(2,2,N))}" opacity=".55"/><g class="crk"><path d="M${pt(col(4,3,N+1)).replace(/ /g," L")}"/></g><polygon points="${pt(roof)}" fill="url(#cvd)"/>
+      <polyline points="${pt(lip)}" fill="none" stroke="#F4F4F5" stroke-opacity=".1" stroke-width="9" stroke-linejoin="round"/><polyline points="${pt(lip)}" fill="none" stroke="#F4F4F5" stroke-opacity=".12" stroke-width="4" stroke-linejoin="round"/></g>
+    <polyline class="seam" points="${pt(mL)}"/><polyline class="seam" points="${pt(mR)}"/><polyline points="${pt(eL)}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width=".8"/><polyline points="${pt(eR)}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width=".8"/>
+    <polyline points="${pt(lip)}" fill="none" stroke="#F4F4F5" stroke-opacity=".92" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>${th}${ck}${hs}`;}
 function frontSvg(lv,route){const w=WALLS[lv],R=rnd(lv+11),f2=v=>v.toFixed(1),W=frontW(lv),top=w.sy,F=SC.F,id="fr"+lv,pt=a=>a.map(p=>p.map(f2).join(",")).join(" ");
   const sky=FTOP[lv].map(p=>[FCX+p[0],top+p[1]]),ol=[...FSIDE[lv][0].map(p=>[FCX+p[0],p[1]]),...sky,...FSIDE[lv][1].map(p=>[FCX+p[0],p[1]])],pts=pt(ol);
   const xs=ol.map(p=>p[0]),ys=ol.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys);
   let sp="";for(let i=0;i<34;i++)sp+=`<circle cx="${f2(x0+R()*(x1-x0))}" cy="${f2(y0+R()*(F-y0))}" r="${f2(.3+R()*.8)}" class="${R()<.3?"lich":"grain"}"/>`;
   let cr="";for(let c=0;c<3;c++){let p=[FCX-W/3+R()*W*.66,top+4],d=`M${f2(p[0])} ${f2(p[1])}`;for(let i=0;i<6;i++){p=[p[0]+R()*8-4,p[1]+6+R()*10];if(p[1]>146)break;d+=` L${f2(p[0])} ${f2(p[1])}`;}cr+=`<path d="${d}"/>`;}
   let tk="";for(let i=0;i<6;i++)tk+=`<ellipse class="chalk" opacity=".4" cx="${f2(FCX-W/2+8+R()*(W-16))}" cy="${f2(top+8+R()*(F-top-14))}" rx="2.2" ry="1"/>`;
-  // the cave: the dark underside of the roof where the climb starts, a jagged mouth with teeth hanging from its edge
-  const mouth=lv===4?pt([[-46,150],[-44,133],[-38,127],[-37,115],[-29,109],[-25,100],[-20,108],[-14,101],[-8,96],[-3,103.5],[2,97],[10,95],[14,102.5],[18,100],[26,104],[30,113],[38,119],[40,134],[46,150]].map(p=>[FCX+p[0],p[1]])):"";
-  const cave=mouth?`<polygon points="${mouth}" fill="#060607" opacity=".84"/><polyline class="seam" points="${mouth}"/>`:"";
+  // the cave gets its own roof, with the route's holds on it
+  const cave=lv===4?caveSvg(top,route,w.hc):"";
   // holds on the route, in the replayed climb's color or else the level's color
-  const hs=((route&&route.holds)||[]).map(q=>frontHold(q,`style="fill:var(--rc,${w.hc})"`,R()<.5)).join("");
+  const hs=cave?"":((route&&route.holds)||[]).map(q=>frontHold(q,`style="fill:var(--rc,${w.hc})"`,R()<.5)).join("");
   return `<defs><radialGradient id="g${id}" cx=".38" cy=".2" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#000" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient><clipPath id="c${id}"><polygon points="${pts}"/></clipPath></defs>
     ${ridgeSvg(lv,rnd(lv+3))}
     <polygon points="${pts}" fill="#26272b"/><g clip-path="url(#c${id})">${facetSvg(R,x0,y0,x1,F,12,22,80)}<polygon points="${pts}" fill="url(#g${id})"/>${sp}${seamSvg(R,sky,F)}<g class="crk">${cr}</g>${tk}${cave}${hs}</g>
