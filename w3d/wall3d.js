@@ -50,7 +50,7 @@ export function mount(el,zone,opt={}){
       sc.add(new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:0xFF2E3F,transparent:true,opacity:.9})));}
   }
   // holds: hand-marked from wall photos, drawn as flat digital shapes; tap one to light up its route
-  const TEXZ={1:'w3d/tex/z1.json'};const HC={red:0xE0283C,orange:0xFF6A2B,yellow:0xFFD640,green:0x7ED957,seafoam:0x34C96A,blue:0x2F6BFF,purple:0x8E5CD9,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,gray:0x8D9099,vol:0x6B6E78};
+  const TEXZ={1:'w3d/tex/z1.json?v=1222'};const HC={red:0xF0452A,crimson:0xC4213F,orange:0xFF6A2B,yellow:0xFFD640,yellow2:0xFFD640,green:0x4FC58A,seafoam:0x34C96A,blue:0x2F6BFF,blue2:0x2F6BFF,purple:0x8E5CD9,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,gray:0x8D9099,vol:0x6B6E78};
   const HM=[];let picked=null;
   const paint=()=>{for(const m of HM){if(m.userData.c==='vol')continue;const on=!picked||m.userData.c===picked;m.material.opacity=on?1:.06;m.userData.ol.material.opacity=on?1:.05;m.userData.ol.material.color.setHex(picked&&on?0xffffff:m.userData.oc);}
     for(const w of FOC.wall)w.color.setHex(picked?0x26272c:STY.wall);for(const t of FOC.seam)t.opacity=t.userData.op*(picked?.3:1);if(opt.onFocus)opt.onFocus(!!picked);};
@@ -82,7 +82,7 @@ export function mount(el,zone,opt={}){
   const LIM=8;let glide=null,swx=0;
   const HR=(()=>{const f=tgt.clone().sub(home);f.y=0;f.normalize();return new THREE.Vector3(-f.z,0,f.x);})();
   const CR=()=>{const f=ctl.target.clone().sub(cam.position);f.y=0;f.normalize();return new THREE.Vector3(-f.z,0,f.x);};
-  const clamp=()=>{const d=ctl.target.clone().sub(tgt);const want=d.clone();want.y=0;if(want.length()>LIM)want.setLength(LIM);
+  const clamp=()=>{const d=ctl.target.clone().sub(tgt);const want=d.clone();want.y=picked?Math.max(-2,Math.min(2,d.y)):0;if(want.length()>LIM)want.setLength(LIM);
     const fix=want.sub(d);if(fix.lengthSq()>1e-9){ctl.target.add(fix);cam.position.add(fix);}};
   const step=dir=>{glide={v:CR().multiplyScalar(dir*1.5),t0:performance.now(),done:0};};
   // trackpad: two-finger swipe sideways slides along the wall, pinch zooms, vertical swipe scrolls the page
@@ -101,6 +101,7 @@ export function mount(el,zone,opt={}){
     for(let it=0;it<4;it++){const P=ctr.clone().addScaledVector(n,d);M.lookAt(P,ctr,new THREE.Vector3(0,1,0));const inv=new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(M)).invert();
       let need=0;for(const q of pts){const v=q.clone().sub(P).applyMatrix4(inv);const z=-v.z;if(z<.2)continue;need=Math.max(need,Math.abs(v.x)/(z*tw),Math.abs(v.y)/(z*th));}
       d=Math.max(2.5,Math.min(dist*2.4,d*need*1.45));}
+    ctr.y+=d*th*.13; // aim a little high so the top hold sits clear of the route label
     flyTo(ctr.clone().addScaledVector(n,d),ctr);};
   // set viewing spots: each zone gets a few fixed positions; at each one you can only look around a little
   const GUARD=!opt.free&&opt.az==null&&!opt.fit;const VIEWS=[];let ISORB=false;

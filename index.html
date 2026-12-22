@@ -628,7 +628,7 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 <!-- Bottom tabs removed Dec 21: the avatar button (top right of the main page) is the one way to the profile -->
 <script>
 const ROUTES={
-1:[["V0/V1","Pink"],["V1/V2","Red"],["V2/V3","Lavender"],["V3/V4","Lavender"],["V3/V4","Blue"],["V5/V6","Green"],["V5/V6","White"],["V6/V7","Black"],["V7/V8","Green"]],
+1:[["?","Red",null,"left"],["?","Blue",null,"left"],["?","Yellow",null,"left"],["?","Black"],["?","Blue",null,"right"],["?","White"],["?","Yellow",null,"right"],["?","Red",null,"right"],["?","Green"]],
 2:[["v0","Red"],["v1","Black"],["v2","Pink"],["v2","Green"],["v3","Orange"],["v3","Blue"],["v4","White"],["v4","Lavender"],["v5","White"],["v5","Blue"],["v6","Seafoam"],["v6","Seafoam"],["v7","Pink"],["v7","Lavender"],["v8","Yellow"],["v8","Green"],["v10","Red"],["v11","Black"]],
 3:[["vFun","Green"],["v0","Black"],["v1","Yellow"],["v1","Seafoam"],["v2","Orange"],["v3","White"],["v3","Pink"],["v4","Orange"],["v4","Green"],["v4","Yellow"],["v5","Pink"],["v5","Lavender"],["v6","Black"],["v7","Blue"],["v7","Red"],["v8","White"],["v8","Lavender"],["v9","Blue"]],
 4:[["vFun","White"],["v0","Black"],["v1","Pink"],["v1","Yellow"],["v2","Seafoam"],["v2","Green"],["v3","Yellow"],["v3","Blue"],["v4","Pink"],["v4","Lavender"],["v5","Red"],["v5","Orange"],["v6","Lavender"],["v6","Green"],["v7","Red"],["v7","Seafoam"],["v8","Blue"],["v9","White"],["v9","Orange"],["v10","Black"]],
@@ -636,6 +636,12 @@ const ROUTES={
 6:[["vFun","Blue"],["v1","Pink"],["v2","Lavender"],["v3","Green"],["v3","White"],["v4","Seafoam"],["v4","Yellow"],["v5","Yellow"],["v5","Red"],["v5","White"],["v6","Black"],["v6","Red"],["v7","Orange"],["v7","Blue"],["v8","Lavender"],["v8","Orange"],["v8","Seafoam"],["v9","Green"],["v10","Black"],["v11","Pink"]],
 7:[["v0","Orange"],["v0","White"],["v1","White"],["v1","Black"],["v2","Green"],["v2","Yellow"],["v3","Orange"],["v4","Seafoam"],["v4","Yellow"],["v5","Green"],["v5","Black"],["v6","Pink"],["v6","Blue"],["v7","Lavender"],["v8","White"]],
 8:[["?","Green",1],["?","Orange",null],["?","Lavender",21],["?","Blue",24],["?","Red",10],["?","White",null],["?","Yellow",3],["?","Black",29],["?","Pink",28],["?","Blue",14]]};
+
+// When a zone is reset its new climbs start at a new id (z1-100, z1-101 ...), so ratings of the old set never land on the new one.
+// The old climbs stay here so members keep their history and points.
+const SETBASE={1:100};
+const OLDSETS={1:[{from:0,routes:[["V0/V1","Pink"],["V1/V2","Red"],["V2/V3","Lavender"],["V3/V4","Lavender"],["V3/V4","Blue"],["V5/V6","Green"],["V5/V6","White"],["V6/V7","Black"],["V7/V8","Green"]]}]};
+const rid=(z,i)=>`z${z}-${i+(SETBASE[z]||0)}`;
 
 const ZONES={
  1:{p:"8,5 100,5 115,80 90,140 95,232 8,232",n:[30,140],t:"d"},
@@ -649,11 +655,11 @@ const ZONES={
 
 const ROCKS=["100,5 115,80 90,140 95,232 120,300 160,415 220,360 180,260 180,140 140,95","195,130 230,60 275,40 385,30 260,35 160,60 140,90","410,130 435,240 465,295 500,265 500,180 540,130 520,40 470,40 430,60","540,130 650,120 740,190 750,395 760,120 710,70 640,30 520,40","860,15 860,130 940,190 860,270 860,15"];
 
-const RESETS={4:"Reset Nov 1",1:"Reset Oct 25",8:"Reset Oct 11"};
+const RESETS={4:"Reset Nov 1",1:"Reset Dec 22",8:"Reset Oct 11"};
 
-let V3=null;const colorOf=id=>{const m=/^z(\d+)-(\d+)$/.exec(id);if(!m)return null;const H=HOLDMAP[m[1]]||{};return Object.keys(H).find(k=>H[k]===+m[2])||null;};
-// Which hold color on the 3D wall belongs to which climb (index in ROUTES). Zone 1 from the hub list, Dec 19.
-const HOLDMAP={1:{pink:0,red:1,lavender:2,purple:3,blue:4,seafoam:5,cream:6,black:7,green:8}};
+let V3=null;const colorOf=id=>{const m=/^z(\d+)-(\d+)$/.exec(id);if(!m)return null;const H=HOLDMAP[m[1]]||{};return Object.keys(H).find(k=>H[k]===+m[2]-(SETBASE[m[1]]||0))||null;};
+// Which hold color on the 3D wall belongs to which climb (index in ROUTES). Zone 1: set of Dec 22, read from the wall photos.
+const HOLDMAP={1:{red:0,blue:1,yellow:2,black:3,blue2:4,cream:5,yellow2:6,crimson:7,green:8}};
 
 const HEX={Green:"#3BA55C",Yellow:"#F2C811",Blue:"#2F6FD6",Orange:"#F07C1E",Red:"#D63B32",Black:"#23272A",White:"#F5F5F2",Lavender:"#B39DDB",Seafoam:"#7FD1B9",Pink:"#F07FB0"};
 
@@ -691,26 +697,28 @@ const NEW_ZONES=[4];
 const ZC={1:"#F4F4F5",2:"#F4F4F5",3:"#F4F4F5",4:"#FF2E3F",5:"#F4F4F5",6:"#F4F4F5",7:"#F4F4F5",8:"#FF2E3F"};
 const ZT={1:"#050505",2:"#050505",3:"#050505",4:"#050505",5:"#050505",6:"#050505",7:"#050505",8:"#050505"};
 const WTAG={};
-const climb=(z,i)=>{const r=ROUTES[z][i];return{id:`z${z}-${i}`,z,i,grade:r[0],color:r[1],tag:r[2]??WTAG[`z${z}-${i}`]??null};};
-const byId=id=>{const m=/^z(\d+)-(\d+)$/.exec(id);return m&&ROUTES[m[1]]&&ROUTES[m[1]][m[2]]?climb(+m[1],+m[2]):null;};
-const name=c=>c.tag?`${c.color} #${c.tag}`:isGrade(c.grade)?`${c.color} ${c.grade}`:c.color;
+const climb=(z,i)=>{const r=ROUTES[z][i];return{id:rid(z,i),z,i,grade:r[0],color:r[1],tag:r[2]??WTAG[rid(z,i)]??null,spot:r[3]||""};};
+const byId=id=>{const m=/^z(\d+)-(\d+)$/.exec(id);if(!m)return null;const z=+m[1],n=+m[2],i=n-(SETBASE[z]||0);if(ROUTES[z]&&ROUTES[z][i])return climb(z,i);
+  const o=(OLDSETS[z]||[]).find(x=>x.routes[n-x.from]);if(!o)return null;const r=o.routes[n-o.from];return{id,z,i:n,grade:r[0],color:r[1],tag:r[2]??null,spot:"",old:1};};
+const name=c=>c.tag?`${c.color} #${c.tag}`:isGrade(c.grade)?`${c.color} ${c.grade}`:c.spot?`${c.color} (${c.spot})`:c.color;
 const shade=(hex,a)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.round(a<0?v*(1+a):v+(255-v)*a);return"#"+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,"0")).join("");};
 
 // Problems traced on the wall photos, linked to the zone list by tag (then color)
 function photoRoutes(z){const P=PHOTO_WALLS[z],used=new Set(),out=[];if(!P)return out;
   P.panels.forEach((pn,pi)=>pn.routes.forEach(r=>{let i=r.tag!=null?ROUTES[z].findIndex((x,j)=>x[2]===r.tag&&!used.has(j)):-1;
     if(i<0)i=ROUTES[z].findIndex((x,j)=>x[1]===r.color&&x[2]==null&&!used.has(j));if(i<0)return;used.add(i);
-    if(r.tag!=null&&ROUTES[z][i][2]==null)WTAG[`z${z}-${i}`]=r.tag;out.push({...r,c:climb(z,i),pi,pn});}));return out;}
+    if(r.tag!=null&&ROUTES[z][i][2]==null)WTAG[rid(z,i)]=r.tag;out.push({...r,c:climb(z,i),pi,pn});}));return out;}
 for(const z in PHOTO_WALLS)photoRoutes(+z);
 
 // ===== Storage (this phone only in the prototype)
 const KEY="ascent-fb-v2";let FB={};try{FB=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(FB));}catch(e){}};
 const TODAY=new Date().toISOString().slice(0,10);
-const doneIn=z=>ROUTES[z].filter((_,i)=>FB[`z${z}-${i}`]).length;
+const doneIn=z=>ROUTES[z].filter((_,i)=>FB[rid(z,i)]).length;
 
 // ===== What other climbers said (example data until the app has a shared backend)
-function crowd(id){const h=hash(id+"crowd");if(h%7===0)return null;
+function crowd(id){const m0=/^z(\d+)-/.exec(id);if(LIVE&&m0&&SETBASE[m0[1]])return null; // live app, real set: no example numbers
+  const h=hash(id+"crowd");if(h%7===0)return null;
   const n=6+h%23,bias=[-2,-1,0,0,1,2,1][h%7],e=Math.max(1,Math.round(n*(.25-bias*.15))),hd=Math.max(1,Math.round(n*(.25+bias*.17)));
   return{n,easy:e,right:Math.max(0,n-e-hd),hard:hd,stars:(3+(h>>>5)%20/10).toFixed(1)};}
 const feelWord=c=>{const m=Math.max(c.easy,c.right,c.hard);return m===c.right?"Feels right":m===c.hard?"Feels harder":"Feels easier";};
@@ -723,7 +731,7 @@ const FAKEY="ascent-fa-v1";let MYFA={};try{MYFA=JSON.parse(localStorage.getItem(
 const FANAMES=["Maya R.","Jordan T.","Sam K.","Priya N.","Leo M.","Ava C.","Marcus B.","Nina F.","Theo W.","Rosa L."];
 const fmtD=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
 function faOf(c){if(MYFA[c.id])return{me:1,who:"You",when:fmtD(new Date(MYFA[c.id]+"T12:00"))};
-  if(STRIPPED[c.z])return null;const h=hash(c.id+"fa");if(h%4===0)return null;
+  if(STRIPPED[c.z]||(LIVE&&SETBASE[c.z]))return null;const h=hash(c.id+"fa");if(h%4===0)return null;
   const r=resetDate(c.z),now=new Date();let d=r?new Date(r.getTime()+(1+h%6)*864e5):new Date(now.getTime()-(3+h%20)*864e5);if(d>now)d=now;
   return{who:FANAMES[(h>>>3)%FANAMES.length],when:fmtD(d),ex:1};}
 const faLine=c=>{const f=faOf(c);return f?`<button class="fa ${f.me?"me":""}" data-fa="${c.id}" aria-label="First ascent by ${esc(f.who)}. Open player card."><b>FA</b><span>${esc(f.who)} · ${f.when}</span>${f.ex?`<span class="ex">Example</span>`:""}<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`:`<div class="fa open"><b>FA</b><span>Open. Send it first and it's yours.</span></div>`;};
@@ -753,12 +761,12 @@ function levelCard(p,big){return `<div class="lvl ${big?"big":""}"><span class="
 // ===== Daily challenge: one per day, picked from the date
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function challenge(){const h=hash(TODAY),walls=Object.keys(PHOTO_WALLS).map(Number);
-  if(pilotOn()){const z=PILOT[h%PILOT.length];if(h%2===0){const r=climb(z,(h>>>3)%ROUTES[z].length);return{kind:"one",z,id:r.id,title:`Rate ${r.color} ${gradeLabel(r)} in Zone ${z}`,goal:1,have:FB[r.id]&&FB[r.id].at===TODAY?1:0};}
-    return{kind:"zone",z,title:`Rate 3 climbs in Zone ${z}`,goal:3,have:Math.min(3,ROUTES[z].filter((_,i)=>(FB[`z${z}-${i}`]||{}).at===TODAY).length)};}
+  if(pilotOn()){const z=PILOT[h%PILOT.length];if(h%2===0){const r=climb(z,(h>>>3)%ROUTES[z].length);return{kind:"one",z,id:r.id,title:`Rate ${name(r)} in Zone ${z}`,goal:1,have:FB[r.id]&&FB[r.id].at===TODAY?1:0};}
+    return{kind:"zone",z,title:`Rate 3 climbs in Zone ${z}`,goal:3,have:Math.min(3,ROUTES[z].filter((_,i)=>(FB[rid(z,i)]||{}).at===TODAY).length)};}
   if(h%2===0){const z=walls[h%walls.length],rs=photoRoutes(z),r=rs[(h>>>3)%rs.length].c;
     return{kind:"one",z,id:r.id,title:`Find ${name(r)} in Zone ${z}`,goal:1,have:FB[r.id]&&FB[r.id].at===TODAY?1:0};}
   const z=[...walls,...NEW_ZONES][(h>>>4)%(walls.length+NEW_ZONES.length)];
-  return{kind:"zone",z,title:`Review 3 problems in Zone ${z}`,goal:3,have:Math.min(3,ROUTES[z].filter((_,i)=>(FB[`z${z}-${i}`]||{}).at===TODAY).length)};}
+  return{kind:"zone",z,title:`Review 3 problems in Zone ${z}`,goal:3,have:Math.min(3,ROUTES[z].filter((_,i)=>(FB[rid(z,i)]||{}).at===TODAY).length)};}
 
 // ===== Routing (hash): home, zone-N, p-zN-I, mine
 const go=h=>{if(location.hash.slice(1)===h)render();else location.hash=h;};
@@ -767,10 +775,10 @@ let HIST=0,curZone=null,wallMode="digital",draft=null;
 window.addEventListener("hashchange",()=>{HIST++;render();});
 
 function mount3d(z){const el=$("#w3d");try{const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;}catch(e){return;}
-  import("./w3d/wall3d.js?v=1221e").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
+  import("./w3d/wall3d.js?v=1222a").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
     const vb=document.createElement("div");vb.className="w3views";vb.setAttribute("role","group");vb.setAttribute("aria-label","Viewing spot");const HM=HOLDMAP[z]||{};const closeInl=()=>{document.querySelectorAll(".sheet.inl").forEach(x=>x.remove());const l=$("#zlist");if(l)l.hidden=false;};
     const v=m.mount(el,z,{onPick:(c,n)=>{chip.hidden=!c;closeInl();if(!c)return;const i=HM[c],r=i!=null?climb(z,i):null;
-      chip.innerHTML=`<i style="background:${r?HEX[r.color]:"#8D9099"}"></i><span>${r?`${r.color} · ${r.grade}`:`${c} · ${n} holds`}</span><b>×</b>`;
+      chip.innerHTML=`<i style="background:${r?HEX[r.color]:"#8D9099"}"></i><span>${r?isGrade(r.grade)?`${r.color} · ${gradeLabel(r)}`:`${name(r)} · Grade not set`:`${c} · ${n} holds`}</span><b>×</b>`;
       chip.querySelector("b").onclick=()=>v.pick(null);
       if(r&&$("#zlist"))sheet(r,{host:$("#zlist"),close:()=>v.pick(null)});},onFocus:f=>{vb.hidden=f;},onView:i=>vb.querySelectorAll("button").forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);if(j===i)vb.scrollTo({left:b.offsetLeft-vb.clientWidth/2+b.offsetWidth/2,behavior:"smooth"});})});V3={z,pick:k=>v.pick(k)};if(v.views&&v.views.length>1){vb.innerHTML=v.views.map((n,j)=>`<button aria-pressed="${j===v.cur()}">${n}</button>`).join("");vb.querySelectorAll("button").forEach((b,j)=>b.onclick=()=>v.view(j));el.appendChild(vb);}el.appendChild(chip);el.classList.add("on");
     const b=document.createElement("button");b.className="w3reset";b.textContent="↺";b.title="Reset view";b.setAttribute("aria-label","Reset view");b.onclick=()=>v.reset();el.appendChild(b);
@@ -779,7 +787,7 @@ function render(){const h=location.hash.slice(1)||"home";$("#root").innerHTML=""
   if(LIVE&&!SES)return signInPage();
   let m;
   if((m=/^zone-(\d)$/.exec(h))&&ROUTES[m[1]]){curZone=+m[1];navOn("home");return zonePage(curZone);}
-  if((m=/^p-(z\d-\d+)$/.exec(h))&&byId(m[1])){const c=byId(m[1]);curZone=c.z;navOn("home");zonePage(c.z);return sheet(c);}
+  if((m=/^p-(z\d-\d+)$/.exec(h))&&byId(m[1])){const c=byId(m[1]);curZone=c.z;navOn("home");zonePage(c.z);return c.old?undefined:sheet(c);}
   if(h==="mine"){navOn("mine");return minePage();}
   curZone=null;navOn("home");homePage();}
 const navOn=k=>document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===k?"page":"false"));
@@ -796,8 +804,8 @@ const resetDate=z=>{const m=/Reset (\w+ \d+)/.exec(RESETS[z]||"");return m?new D
 const daysSince=d=>Math.floor((new Date(TODAY)-d)/864e5);
 function zoneStatus(z){if(STRIPPED[z])return{k:"reset",t:"Being reset"};const d=resetDate(z);if(!d)return{k:"set",t:"Settled"};
   const n=daysSince(d);return n<=14?{k:"fresh",t:"Fresh"}:n<=42?{k:"set",t:"Settled"}:{k:"old",t:"Coming down soon"};}
-const needCount=z=>STRIPPED[z]?0:ROUTES[z].filter((_,i)=>{const id=`z${z}-${i}`,c=crowd(id);return !FB[id]&&(!c||c.n<10);}).length;
-function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg" alt="" loading="lazy">`;if(!PANO[z]&&GYM.b[z]){const[x,y,w,h]=gymBox(z);return `<svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gymInner(z,"t"+z)}</svg>`;}if(PANO[z]){const W=PANO[z];return `<svg viewBox="0 ${W.h*.12} ${W.w} ${W.h*.88}" preserveAspectRatio="${z==8?"xMidYMid meet":"xMidYMid slice"}" aria-hidden="true">${panoInner(z,null,"h")}</svg>`;}
+const needCount=z=>STRIPPED[z]?0:ROUTES[z].filter((_,i)=>{const id=rid(z,i),c=crowd(id);return !FB[id]&&(!c||c.n<10);}).length;
+function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg?v=1222" alt="" loading="lazy">`;if(!PANO[z]&&GYM.b[z]){const[x,y,w,h]=gymBox(z);return `<svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gymInner(z,"t"+z)}</svg>`;}if(PANO[z]){const W=PANO[z];return `<svg viewBox="0 ${W.h*.12} ${W.w} ${W.h*.88}" preserveAspectRatio="${z==8?"xMidYMid meet":"xMidYMid slice"}" aria-hidden="true">${panoInner(z,null,"h")}</svg>`;}
   const g=ZONES[z],pts=g.p.split(" ").map(p=>p.split(",").map(Number)),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-20,y0=Math.min(...ys)-20,w=Math.max(...xs)-x0+20,h=Math.max(...ys)-y0+20;
   return `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polygon points="${g.p}" fill="#141518" stroke="#F4F4F5" stroke-opacity=".5" stroke-width="3" stroke-dasharray="10 8"/></svg>`;}
 // Avatar: a glowing stick-figure climber. LOOK holds the equipped cosmetics (for later rewards).
@@ -827,7 +835,7 @@ function lockStats(){const s=gearStats();return UNLOCK_ALL?Object.assign({},s,{n
 function gearStats(){const fs=Object.values(FB),p=progress();
   return{n:fs.length,proj:fs.filter(f=>f.status==="proj").length,notes:fs.filter(f=>f.note&&f.note.trim()).length,flash:fs.filter(f=>f.status==="flash").length,
    sends:fs.filter(f=>f.status==="sent"||f.status==="flash").length,lvl:p.li+1,days:new Set(fs.map(f=>f.at).filter(Boolean)).size,fa:Object.keys(MYFA).length,
-   changes:CHANGES.filter(x=>FB[x.id]).length,zone:Object.keys(ROUTES).some(z=>!STRIPPED[z]&&ROUTES[z].length&&ROUTES[z].every((_,i)=>FB[`z${z}-${i}`]))};}
+   changes:CHANGES.filter(x=>FB[x.id]).length,zone:Object.entries(OLDSETS).some(([z,os])=>os.some(o=>o.routes.every((_,i)=>FB[`z${z}-${o.from+i}`])))||Object.keys(ROUTES).some(z=>!STRIPPED[z]&&ROUTES[z].length&&ROUTES[z].every((_,i)=>FB[rid(z,i)]))};}
 const gearOn=()=>{const st=lockStats(),eq=PROF.gear||{},out={};GEAR.forEach(([id,slot,,,t])=>{if(eq[slot]===id&&t(st))out[slot]=id;});return out;};
 const GW='#F4F4F5';
 const GSVG={
@@ -1725,21 +1733,22 @@ function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)re
     const wl=root.querySelector(".walls");if(wl)wl.innerHTML=view==="front"?frontSvg(lv,keys.route):lvWallSvg(lv,keys.ds);};
   raf=requestAnimationFrame(frame);}
 
-const gradeLabel=c=>(c.grade||"Not graded").replace(/v/g,"V");
+const chipLabel=c=>isGrade(c.grade)?gradeLabel(c):name(c);
+const gradeLabel=c=>c.grade==="?"?"Grade not set":(c.grade||"Not graded").replace(/v/g,"V");
 // Pilot: only these zones are open to testers. Empty the list to open every zone again.
 const PILOT=[1];const pilotOn=()=>PILOT.length>0,isOpen=z=>!pilotOn()||PILOT.includes(+z);
 // progress line + one chip per climb (color + grade, check when rated); used on the main page and each zone page
 function climbGrid(z,pl){const mine=pl.filter(c=>FB[c.id]).length;
   return `<div class="pzp"><span>${mine?`You've rated <b>${mine} of ${pl.length}</b>`:`Rate your first climb in Zone ${z}`}</span><div class="pbar"><i style="width:${Math.round(mine/Math.max(1,pl.length)*100)}%"></i></div></div>
-      <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(c.color)} ${esc(c.grade||"")}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(gradeLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div>`;}
+      <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(name(c))}${isGrade(c.grade)?"":", grade not set"}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(chipLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div>`;}
 function homePage(){const p=progress();
-  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]),fz=Object.keys(ROUTES).map(Number).filter(z=>isOpen(z)&&!STRIPPED[z]&&ROUTES[z].length&&resetDate(z)).sort((a,b)=>resetDate(b)-resetDate(a))[0],fl=fz?ROUTES[fz].filter((_,i)=>!FB[`z${fz}-${i}`]).length:0;
+  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]),fz=Object.keys(ROUTES).map(Number).filter(z=>isOpen(z)&&!STRIPPED[z]&&ROUTES[z].length&&resetDate(z)).sort((a,b)=>resetDate(b)-resetDate(a))[0],fl=fz?ROUTES[fz].filter((_,i)=>!FB[rid(fz,i)]).length:0;
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
     <div class="top">${LOGO}<b>Ascent NHV</b><button class="mebtn" id="me" aria-label="Your profile, level ${p.li+1} ${p.name}"><span class="mlv"><b>${p.name}</b><span class="mbar"><i style="width:${Math.round(p.pct*100)}%"></i></span><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span><span class="me">${avatar()}</span></button></div>
     ${fz?`<button class="rate" id="rate" aria-label="Climb the freshest zone: Zone ${fz}"><span class="rplus">${fz}</span><span><b>Freshest zone</b><small>Zone ${fz}${resetDate(fz)?` · Reset ${resetDate(fz).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}${fl?` · ${fl} to rate`:" · All rated"}</small></span></button>`:""}
     ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
-      <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
+      <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg?v=1222" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
       ${climbGrid(pz,pl)}</section>`
     :`<section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
       ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>Need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>`}
@@ -1945,12 +1954,12 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
   const multi=(k,opts,cls="")=>`<div class="chips ${cls}" data-m="${k}">${opts.map(v=>`<button data-v="${esc(v)}" aria-pressed="${draft[k].includes(v)}">${v}</button>`).join("")}</div>`;
   const star=`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
   el.innerHTML=`<div class="app" style="--hc:${HEX[c.color]}">
-    <div class="sband"></div><div class="shead">${BACK}${sw(c)}<div style="flex:1"><h2>${esc(name(c))}</h2><span>Zone ${c.z}</span></div><span class="asv" id="asv" hidden>Saved ✓</span></div>
+    <div class="sband"></div><div class="shead">${BACK}${sw(c)}<div style="flex:1"><h2>${esc(name(c))}</h2><span>Zone ${c.z}${isGrade(c.grade)?"":" · Grade not set"}</span></div><span class="asv" id="asv" hidden>Saved ✓</span></div>
     ${faLine(c)}
     ${art?`<div class="art">${art}</div>`:""}
     ${(x=>x?`<div class="updbox"><b>Updated ${x.when}</b><span>${esc(x.what)}. ${x.n} climbers flagged it.</span></div>`:"")(changeOf(c.id))}
     <div class="q"><span class="ql">Ascent</span>${pick("status",Q.status)}<div class="tries" id="tries" hidden><span class="tl">Attempts</span><div class="step"><button id="tminus" aria-label="One less attempt">−</button><output id="tval" aria-live="polite"></output><button id="tplus" aria-label="One more attempt">+</button></div></div></div>
-    <div class="q"><span class="ql">Grade felt</span>${pick("felt",Q.felt)}
+    <div class="q"${isGrade(c.grade)?"":" hidden"}><span class="ql">Grade felt</span>${pick("felt",Q.felt)}
       <div class="crowd" id="crowd" ${draft.felt?"":"hidden"}><span class="cl">What others felt${(cr=>cr?` · ${cr.n} climbers <span class="ex">Example</span>`:"")(crowd(c.id))}</span>${crowdBar(crowd(c.id),1)}</div></div>
     <div class="q qrow"><span class="ql">Quality</span><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="${(draft.stars||0)>=n}">${star}</button>`).join("")}</div></div>
     <details class="more" id="more" ${draft.good.length||draft.bad.length||draft.note?"open":""}><summary><span>Add details</span><small>${(n=>n?`${n} added`:"Tags, note for setters")(draft.good.length+draft.bad.length+(draft.note?1:0))}</small><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
@@ -2054,7 +2063,7 @@ function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).f
   const sends=items.filter(([,f])=>f.status==="sent"||f.status==="flash"),flashes=sends.filter(([,f])=>f.status==="flash").length;
   const mych=CHANGES.filter(x=>FB[x.id]&&byId(x.id));
   const tick=f=>f.status==="flash"?`<span class="tk fl">Flashed</span>`:f.status==="sent"?`<span class="tk">Sent${f.tries?` · ${f.tries>=30?"30+":f.tries} attempts`:""}</span>`:f.status==="proj"?`<span class="tk pj">Not yet${f.tries?` · ${f.tries>=30?"30+":f.tries} ${f.tries===1?"attempt":"attempts"}`:""}</span>`:"";
-  const NEST=6,mrow=([c,f])=>`<button class="row" data-id="${c.id}">${sw(c)}<div><b>${esc(name(c))}</b><small>${[pilotOn()?"":`Zone ${c.z}`,f.stars?"★".repeat(f.stars):"",f.felt?felt[f.felt]:""].filter(Boolean).join(" · ")}</small>${tick(f)}</div>${CHEV}</button>`;
+  const NEST=6,mrow=([c,f])=>`<button class="row" data-id="${c.id}">${sw(c)}<div><b>${esc(name(c))}</b><small>${[c.old?"Last set":"",pilotOn()?"":`Zone ${c.z}`,f.stars?"★".repeat(f.stars):"",f.felt?felt[f.felt]:""].filter(Boolean).join(" · ")}</small>${tick(f)}</div>${CHEV}</button>`;
   const used=new Set(),mgroups=GBANDS.map(b=>[b,items.filter(([c])=>!used.has(c.id)&&b.has(c.grade)&&used.add(c.id))]).filter(([,cs])=>cs.length);
   // Climbing insights from ticks and attempts already logged
   const bi=c=>{const k=GBANDS.findIndex(b=>b.has(c.grade));return k<GBANDS.length-1?k:-1;},top=fn=>{let m=-1;items.forEach(([c,f])=>{if(fn(f))m=Math.max(m,bi(c));});return m<0?"–":GBANDS[m].label;};
