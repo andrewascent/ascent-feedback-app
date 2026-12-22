@@ -597,6 +597,7 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 .sheet .choice{display:flex;gap:0;padding:3px;border-radius:8px;background:#0D0D0F;box-shadow:inset 0 0 0 1px #24242a}
 .sheet .choice button{flex:1;min-height:40px;border-radius:6px;background:transparent;box-shadow:none;font:600 15px var(--f);color:var(--muted)}
 .sheet .choice button[aria-pressed="true"]{background:var(--ink);color:#050505}
+.sheet .choice.vg{display:grid;grid-auto-flow:row;grid-template-columns:repeat(6,1fr);gap:3px}.sheet .choice.vg button{min-height:44px;padding:0;color:var(--ink)}.sheet .choice.vg button[aria-pressed="true"]{color:#050505}
 .sheet .qrow{flex-direction:row;align-items:center;justify-content:space-between}
 .sheet .stars{gap:2px}.sheet .stars button{flex:none;min-height:40px;width:40px}
 .sheet .stars svg{width:26px;height:26px;fill:#1B1B20;stroke:#33333a}
@@ -1943,6 +1944,8 @@ function panoXY(r,[x,y]){const q=PANO[r.c.z].p[r.pi];return [x*q.s+q.dx,y*q.s+q.
 const Q={
   status:[["sent","Sent it"],["flash","Flashed"],["proj","Not yet"]],
   felt:[["easy","Easier"],["right","About right"],["hard","Harder"]],
+  // suggested grade, asked only while a climb has no grade; same scale the gym posts
+  sg:[["vFun","VFun"],...Array.from({length:10},(_,n)=>[`v${n}`,`V${n}`]),["v10","V10+"]],
   where:["Start","Middle","Top"],
   good:["Fun moves","Good flow","Fair for my height"],
   bad:["Reachy","Scrunchy","Confusing","Sharp or spinning hold","Bad fall zone"]};
@@ -1950,7 +1953,7 @@ const NOTE_STARTS=["The move from ___ to ___ ","I'm ___ tall and ___","Loved the
 const SAFETY=["Sharp or spinning hold","Bad fall zone"];
 function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(prev)):{good:[],bad:[],where:[]};draft.where=draft.where||[];const art=artSvg(c);
   const el=document.createElement("div");el.className=inl?"sheet inl":"sheet";el.setAttribute("role",inl?"region":"dialog");el.setAttribute("aria-label",`Feedback for ${name(c)}`);
-  const pick=(k,opts)=>`<div class="choice" data-k="${k}">${opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${draft[k]===v}">${l}</button>`).join("")}</div>`;
+  const pick=(k,opts,cls="")=>`<div class="choice ${cls}" data-k="${k}">${opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${draft[k]===v}">${l}</button>`).join("")}</div>`;
   const multi=(k,opts,cls="")=>`<div class="chips ${cls}" data-m="${k}">${opts.map(v=>`<button data-v="${esc(v)}" aria-pressed="${draft[k].includes(v)}">${v}</button>`).join("")}</div>`;
   const star=`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
   el.innerHTML=`<div class="app" style="--hc:${HEX[c.color]}">
@@ -1959,6 +1962,7 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
     ${art?`<div class="art">${art}</div>`:""}
     ${(x=>x?`<div class="updbox"><b>Updated ${x.when}</b><span>${esc(x.what)}. ${x.n} climbers flagged it.</span></div>`:"")(changeOf(c.id))}
     <div class="q"><span class="ql">Ascent</span>${pick("status",Q.status)}<div class="tries" id="tries" hidden><span class="tl">Attempts</span><div class="step"><button id="tminus" aria-label="One less attempt">−</button><output id="tval" aria-live="polite"></output><button id="tplus" aria-label="One more attempt">+</button></div></div></div>
+    ${isGrade(c.grade)?"":`<div class="q"><span class="ql">Suggest a grade</span>${pick("sg",Q.sg,"vg")}</div>`}
     <div class="q"${isGrade(c.grade)?"":" hidden"}><span class="ql">Grade felt</span>${pick("felt",Q.felt)}
       <div class="crowd" id="crowd" ${draft.felt?"":"hidden"}><span class="cl">What others felt${(cr=>cr?` · ${cr.n} climbers <span class="ex">Example</span>`:"")(crowd(c.id))}</span>${crowdBar(crowd(c.id),1)}</div></div>
     <div class="q qrow"><span class="ql">Quality</span><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="${(draft.stars||0)>=n}">${star}</button>`).join("")}</div></div>
@@ -1971,7 +1975,7 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
   if(inl){inl.host.hidden=true;inl.host.after(el);}else document.body.appendChild(el);
   const bar=document.createElement("div");bar.className=inl?"bar inl":"bar";bar.innerHTML=`<div class="in"><button class="primary" id="send"></button></div>`;(inl?el.querySelector(".app"):document.body).appendChild(bar);
   const before=progress();let newFA=false,noteTxt=draft.note||"",touched=false;
-  const autosave=()=>{const any=draft.spot||draft.status||draft.felt||draft.stars||draft.good.length||draft.bad.length||draft.where.length||draft.note;
+  const autosave=()=>{const any=draft.spot||draft.status||draft.felt||draft.sg||draft.stars||draft.good.length||draft.bad.length||draft.where.length||draft.note;
     if(newFA&&!(draft.status==="sent"||draft.status==="flash")){delete MYFA[c.id];newFA=false;}
     else if(!newFA&&(draft.status==="sent"||draft.status==="flash")&&!faOf(c)){MYFA[c.id]=TODAY;newFA=true;}
     try{localStorage.setItem(FAKEY,JSON.stringify(MYFA));}catch(e){}
@@ -2058,12 +2062,12 @@ function wireAcct(){const msg=t=>{const e=$("#amsg");if(e)e.textContent=t;};
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.msg||j.message||"Couldn't change it.");}$("#apw2").value="";msg("Password changed.");}catch(e){msg(e.message);}};
   const so=$("#sout");if(so)so.onclick=signOut;}
 function minePage(){const items=Object.entries(FB).map(([id,f])=>[byId(id),f]).filter(([c])=>c).sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""));
-  const felt=Object.fromEntries(Q.felt);
+  const felt=Object.fromEntries(Q.felt),sgl=Object.fromEntries(Q.sg);
   const p=progress();
   const sends=items.filter(([,f])=>f.status==="sent"||f.status==="flash"),flashes=sends.filter(([,f])=>f.status==="flash").length;
   const mych=CHANGES.filter(x=>FB[x.id]&&byId(x.id));
   const tick=f=>f.status==="flash"?`<span class="tk fl">Flashed</span>`:f.status==="sent"?`<span class="tk">Sent${f.tries?` · ${f.tries>=30?"30+":f.tries} attempts`:""}</span>`:f.status==="proj"?`<span class="tk pj">Not yet${f.tries?` · ${f.tries>=30?"30+":f.tries} ${f.tries===1?"attempt":"attempts"}`:""}</span>`:"";
-  const NEST=6,mrow=([c,f])=>`<button class="row" data-id="${c.id}">${sw(c)}<div><b>${esc(name(c))}</b><small>${[c.old?"Last set":"",pilotOn()?"":`Zone ${c.z}`,f.stars?"★".repeat(f.stars):"",f.felt?felt[f.felt]:""].filter(Boolean).join(" · ")}</small>${tick(f)}</div>${CHEV}</button>`;
+  const NEST=6,mrow=([c,f])=>`<button class="row" data-id="${c.id}">${sw(c)}<div><b>${esc(name(c))}</b><small>${[c.old?"Last set":"",pilotOn()?"":`Zone ${c.z}`,f.stars?"★".repeat(f.stars):"",f.felt?felt[f.felt]:"",f.sg?`You said ${sgl[f.sg]}`:""].filter(Boolean).join(" · ")}</small>${tick(f)}</div>${CHEV}</button>`;
   const used=new Set(),mgroups=GBANDS.map(b=>[b,items.filter(([c])=>!used.has(c.id)&&b.has(c.grade)&&used.add(c.id))]).filter(([,cs])=>cs.length);
   // Climbing insights from ticks and attempts already logged
   const bi=c=>{const k=GBANDS.findIndex(b=>b.has(c.grade));return k<GBANDS.length-1?k:-1;},top=fn=>{let m=-1;items.forEach(([c,f])=>{if(fn(f))m=Math.max(m,bi(c));});return m<0?"–":GBANDS[m].label;};
