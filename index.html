@@ -775,20 +775,23 @@ const back=()=>{if(history.length>1&&document.referrer!==undefined&&HIST>0){HIST
 let HIST=0,curZone=null,wallMode="digital",draft=null;
 window.addEventListener("hashchange",()=>{HIST++;render();});
 
-function mount3d(z){const el=$("#w3d");try{const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;}catch(e){return;}
+const closeInl=()=>{document.querySelectorAll(".sheet.inl").forEach(x=>x.remove());const l=$("#zlist");if(l)l.hidden=false;if(/^#p-/.test(location.hash)&&curZone)history.replaceState(null,"",`#zone-${curZone}`);};
+const inlSheet=c=>{sheet(c,{host:$("#zlist"),close:()=>V3&&V3.z===c.z&&V3.on()?V3.pick(null):closeInl()});$(".sheet.inl").dataset.id=c.id;};
+// WANT: the climb a link asked for. It lights up on the 3D wall as soon as the holds have loaded.
+let WANT=null;
+function mount3d(z){V3=null;const el=$("#w3d");try{const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;}catch(e){return;}
   import("./w3d/wall3d.js?v=1222b").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
-    const vb=document.createElement("div");vb.className="w3views";vb.setAttribute("role","group");vb.setAttribute("aria-label","Viewing spot");const HM=HOLDMAP[z]||{};const closeInl=()=>{document.querySelectorAll(".sheet.inl").forEach(x=>x.remove());const l=$("#zlist");if(l)l.hidden=false;};
-    const v=m.mount(el,z,{onPick:(c,n)=>{chip.hidden=!c;closeInl();if(!c)return;const i=HM[c],r=i!=null?climb(z,i):null;
+    const vb=document.createElement("div");vb.className="w3views";vb.setAttribute("role","group");vb.setAttribute("aria-label","Viewing spot");const HM=HOLDMAP[z]||{};    const v=m.mount(el,z,{onPick:(c,n)=>{chip.hidden=!c;const i=HM[c],r=c&&i!=null?climb(z,i):null,open=$(".sheet.inl"),keep=r&&open&&open.dataset.id===r.id;if(!keep)closeInl();if(!c)return;
       chip.innerHTML=`<i style="background:${r?HEX[r.color]:"#8D9099"}"></i><span>${r?isGrade(r.grade)?`${r.color} · ${gradeLabel(r)}`:`${name(r)} · Grade not set`:`${c} · ${n} holds`}</span><b>×</b>`;
       chip.querySelector("b").onclick=()=>v.pick(null);
-      if(r&&$("#zlist"))sheet(r,{host:$("#zlist"),close:()=>v.pick(null)});},onFocus:f=>{vb.hidden=f;},onView:i=>vb.querySelectorAll("button").forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);if(j===i)vb.scrollTo({left:b.offsetLeft-vb.clientWidth/2+b.offsetWidth/2,behavior:"smooth"});})});V3={z,pick:k=>v.pick(k)};if(v.views&&v.views.length>1){vb.innerHTML=v.views.map((n,j)=>`<button aria-pressed="${j===v.cur()}">${n}</button>`).join("");vb.querySelectorAll("button").forEach((b,j)=>b.onclick=()=>v.view(j));el.appendChild(vb);}el.appendChild(chip);el.classList.add("on");
+      if(r&&!keep&&$("#zlist"))inlSheet(r);},onHolds:()=>{const k=WANT&&colorOf(WANT);WANT=null;if(k&&document.body.contains(el)&&$(".sheet.inl"))v.pick(k);},onFocus:f=>{vb.hidden=f;},onView:i=>vb.querySelectorAll("button").forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);if(j===i)vb.scrollTo({left:b.offsetLeft-vb.clientWidth/2+b.offsetWidth/2,behavior:"smooth"});})});V3={z,pick:k=>v.pick(k),on:()=>!chip.hidden};if(v.views&&v.views.length>1){vb.innerHTML=v.views.map((n,j)=>`<button aria-pressed="${j===v.cur()}">${n}</button>`).join("");vb.querySelectorAll("button").forEach((b,j)=>b.onclick=()=>v.view(j));el.appendChild(vb);}el.appendChild(chip);el.classList.add("on");
     const b=document.createElement("button");b.className="w3reset";b.textContent="↺";b.title="Reset view";b.setAttribute("aria-label","Reset view");b.onclick=()=>v.reset();el.appendChild(b);
     const h=$("#w3dhint");if(h)h.textContent=matchMedia("(pointer:coarse)").matches?"Tap a spot to move · Drag to look around · Pinch to zoom":"Pick a spot to move · Drag to look around · Pinch to zoom";}).catch(()=>{});}
 function render(){const h=location.hash.slice(1)||"home";$("#root").innerHTML="";const old=$(".sheet");if(old)old.remove();$(".bar")&&$(".bar").remove();
   if(LIVE&&!SES)return signInPage();
   let m;
   if((m=/^zone-(\d)$/.exec(h))&&ROUTES[m[1]]){curZone=+m[1];navOn("home");return zonePage(curZone);}
-  if((m=/^p-(z\d-\d+)$/.exec(h))&&byId(m[1])){const c=byId(m[1]);curZone=c.z;navOn("home");zonePage(c.z);return c.old?undefined:sheet(c);}
+  if((m=/^p-(z\d-\d+)$/.exec(h))&&byId(m[1])){const c=byId(m[1]);curZone=c.z;navOn("home");WANT=!c.old&&colorOf(c.id)?c.id:null;zonePage(c.z);if(c.old)return;if(WANT&&$("#zlist")){inlSheet(c);scrollTo(0,0);return;}return sheet(c);}
   if(h==="mine"){navOn("mine");return minePage();}
   curZone=null;navOn("home");homePage();}
 const navOn=k=>document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===k?"page":"false"));
