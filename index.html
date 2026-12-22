@@ -776,7 +776,7 @@ let HIST=0,curZone=null,wallMode="digital",draft=null;
 window.addEventListener("hashchange",()=>{HIST++;render();});
 
 function mount3d(z){const el=$("#w3d");try{const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;}catch(e){return;}
-  import("./w3d/wall3d.js?v=1222a").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
+  import("./w3d/wall3d.js?v=1222b").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
     const vb=document.createElement("div");vb.className="w3views";vb.setAttribute("role","group");vb.setAttribute("aria-label","Viewing spot");const HM=HOLDMAP[z]||{};const closeInl=()=>{document.querySelectorAll(".sheet.inl").forEach(x=>x.remove());const l=$("#zlist");if(l)l.hidden=false;};
     const v=m.mount(el,z,{onPick:(c,n)=>{chip.hidden=!c;closeInl();if(!c)return;const i=HM[c],r=i!=null?climb(z,i):null;
       chip.innerHTML=`<i style="background:${r?HEX[r.color]:"#8D9099"}"></i><span>${r?isGrade(r.grade)?`${r.color} · ${gradeLabel(r)}`:`${name(r)} · Grade not set`:`${c} · ${n} holds`}</span><b>×</b>`;

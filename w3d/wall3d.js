@@ -50,15 +50,17 @@ export function mount(el,zone,opt={}){
       sc.add(new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:0xFF2E3F,transparent:true,opacity:.9})));}
   }
   // holds: hand-marked from wall photos, drawn as flat digital shapes; tap one to light up its route
-  const TEXZ={1:'w3d/tex/z1.json?v=1222'};const HC={red:0xF0452A,crimson:0xC4213F,orange:0xFF6A2B,yellow:0xFFD640,yellow2:0xFFD640,green:0x4FC58A,seafoam:0x34C96A,blue:0x2F6BFF,blue2:0x2F6BFF,purple:0x8E5CD9,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,gray:0x8D9099,vol:0x6B6E78};
+  const TEXZ={1:'w3d/tex/z1.json?v=1222b'};const HC={red:0xF0452A,crimson:0xC4213F,orange:0xFF6A2B,yellow:0xFFD640,yellow2:0xFFD640,green:0x4FC58A,seafoam:0x34C96A,blue:0x2F6BFF,blue2:0x2F6BFF,purple:0x8E5CD9,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,gray:0x8D9099,vol:0x6B6E78};
   const HM=[];let picked=null;
   const paint=()=>{for(const m of HM){if(m.userData.c==='vol')continue;const on=!picked||m.userData.c===picked;m.material.opacity=on?1:.06;m.userData.ol.material.opacity=on?1:.05;m.userData.ol.material.color.setHex(picked&&on?0xffffff:m.userData.oc);}
     for(const w of FOC.wall)w.color.setHex(picked?0x26272c:STY.wall);for(const t of FOC.seam)t.opacity=t.userData.op*(picked?.3:1);if(opt.onFocus)opt.onFocus(!!picked);};
   if(TEXZ[zone]&&!opt.noholds)fetch(TEXZ[zone]).then(r=>r.json()).then(js=>{for(const h of js.holds){
     const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(h.p,3));hg.setIndex(h.i);const vol=h.c==='vol';
-    const m=new THREE.Mesh(hg,new THREE.MeshBasicMaterial({color:HC[h.c]||0x888888,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:!vol,polygonOffset:true,polygonOffsetFactor:vol?-2:-6,polygonOffsetUnits:vol?-2:-6}));m.renderOrder=vol?1:2;
+    if(vol)hg.computeVertexNormals();
+    const m=new THREE.Mesh(hg,vol&&h.e?new THREE.MeshStandardMaterial({color:0x747784,roughness:.85,metalness:0,flatShading:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}):new THREE.MeshBasicMaterial({color:HC[h.c]||0x888888,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:!vol,polygonOffset:true,polygonOffsetFactor:vol?-2:-6,polygonOffsetUnits:vol?-2:-6}));m.renderOrder=vol?1:2;
     const oc=h.c==='black'?0x9a9ca6:vol?0xb9bcc6:new THREE.Color(HC[h.c]).lerp(new THREE.Color(0xffffff),.55).getHex();
-    const ol=new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(h.p,3)),new THREE.LineBasicMaterial({color:oc,transparent:true,opacity:1}));ol.renderOrder=3;
+    const ol=new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(h.n?h.p.slice(0,h.n*3):h.p,3)),new THREE.LineBasicMaterial({color:oc,transparent:true,opacity:1}));ol.renderOrder=3;
+    if(h.e){const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(h.p,3));rg.setIndex(h.e);const rl=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:oc,transparent:true,opacity:.35}));rl.renderOrder=3;sc.add(rl);}
     m.userData={c:h.c,ol,oc};sc.add(m);sc.add(ol);HM.push(m);}
     if(opt.onHolds){const n={};for(const m of HM)if(m.userData.c!=='vol')n[m.userData.c]=(n[m.userData.c]||0)+1;opt.onHolds(n);}}).catch(()=>{});
   {let dn=null;const cv=r.domElement,rc=new THREE.Raycaster();
