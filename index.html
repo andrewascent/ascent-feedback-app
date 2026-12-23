@@ -188,8 +188,6 @@ textarea:focus{outline:2px solid var(--accent);box-shadow:none}
 .av .hd{fill:var(--fc,#FF2E3F);stroke:none}
 .fig .ol{stroke:#050505!important;fill:none}.av .fig .ol{stroke-width:7.6}.fig .hd{stroke:#050505!important}.av .fig .hd{stroke-width:.8}
 .av .gw{stroke:none;stroke-width:1}
-.av.big .puff{animation:puff 1.6s ease-in-out infinite}
-@keyframes puff{50%{transform:translate(1px,-2px);opacity:.6}}
 .av.big .up{animation:bob .8s cubic-bezier(.45,0,.55,1) infinite}
 .av.big .lgs{transform-origin:30px 72px;animation:knee .8s cubic-bezier(.45,0,.55,1) infinite}
 .av.big .af{transform-origin:30px 30px;animation:jab .8s ease-in-out infinite}
@@ -631,6 +629,9 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 .hbig{display:flex;justify-content:center;gap:34px}.hbig svg{width:96px;height:96px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.hbig svg:first-child{fill:var(--accent);stroke:var(--accent)}
 .apf{display:flex;flex-direction:column;gap:18px}.apf label{display:flex;align-items:center;gap:8px;margin-bottom:8px;font:800 24px "Barlow Condensed",var(--f);text-transform:uppercase}.apf label svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.apf label.lv svg{fill:var(--accent);stroke:var(--accent)}
 .apf textarea{width:100%;min-height:104px;font-size:16px}.apf .primary:disabled{opacity:.4;box-shadow:none}.apmsg{margin:0;font:600 16px var(--f);min-height:1.4em}
+.salert{position:relative;display:flex;flex-direction:column;gap:2px;width:100%;min-height:64px;padding:12px 44px 12px 16px;border:0;border-left:6px solid #FFC53D;border-radius:6px;background:#2b2208;color:#fff;text-align:left}.salert b{font:800 22px/1.1 "Barlow Condensed",var(--f);text-transform:uppercase;color:#FFC53D}.salert small{font:500 14px var(--f);color:#e9e2cb}.salert .chev{position:absolute;right:14px;top:50%;margin-top:-10px;width:20px;height:20px;fill:none;stroke:#FFC53D;stroke-width:2.4}
+#stf{display:flex;flex-direction:column;gap:14px}#stf .ggrp+.ggrp{margin-top:8px}.sfl{border-left:4px solid #FFC53D}.sfl.ok{border-left-color:var(--line)}.sfl h4{margin:0;display:flex;align-items:center;gap:8px;font:800 22px/1.1 "Barlow Condensed",var(--f);text-transform:uppercase}.sfl h4 small{font:500 14px var(--f);text-transform:none;color:var(--muted)}.api p.hz{color:#FFC53D;font-weight:700}
+.scl{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px}.scl p{margin:0;font-size:16px}.scl p b{color:var(--muted);margin-right:6px}.scl blockquote{margin:0;padding:10px 12px;border-radius:6px;background:var(--surface);font-size:16px;overflow-wrap:anywhere}.scl cite{display:block;margin-top:4px;font:600 13px var(--f);color:var(--muted)}
 .apl{display:flex;flex-direction:column;gap:10px}.api{padding:14px;border-radius:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:8px}.api .aph{display:flex;justify-content:space-between;gap:8px;font:600 14px var(--f);color:var(--muted)}.api p{margin:0;font:500 16px/1.45 var(--f);white-space:pre-wrap;overflow-wrap:anywhere}.api p b{color:var(--muted);font-weight:700}.api p.l b{color:var(--accent)}
 @media(prefers-reduced-motion:reduce){.htap{animation:none}}
 /* profile: a full-width scene on top, then plates with depth */
@@ -802,7 +803,7 @@ const NEON={Red:"#FF3B4E",Orange:"#FF8A2A",Yellow:"#FFE03A",Green:"#7CFF4F",Seaf
 
 // ===== Ascent feedback app (v2): one job, good routesetting feedback =====
 const $=s=>document.querySelector(s);
-const esc=t=>String(t).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const GRADES=["vFun","v0","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11"];
 // Split grades like "V3/V4": the lower grade decides the folder.
 const lo=g=>/^V\d+\/V\d+$/i.test(g||"")?g.split("/")[0].toLowerCase():g;const isGrade=g=>GRADES.includes(lo(g));
@@ -826,7 +827,9 @@ for(const z in PHOTO_WALLS)photoRoutes(+z);
 // ===== Storage (this phone only in the prototype)
 const KEY="ascent-fb-v2";let FB={};try{FB=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(FB));}catch(e){}};
-const TODAY=new Date().toISOString().slice(0,10);
+// The gym's day: New Haven time, and it turns over at 10 PM, when the gym closes
+const gymDay=t=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date((t||Date.now())+2*36e5));
+let TODAY=gymDay();
 const doneIn=z=>ROUTES[z].filter((_,i)=>FB[rid(z,i)]).length;
 
 // ===== What other climbers said (example data until the app has a shared backend)
@@ -843,11 +846,15 @@ function crowdBar(c,big){if(c&&c.n<5)return big?`<p class="muted" style="margin:
 const FAKEY="ascent-fa-v1";let MYFA={};try{MYFA=JSON.parse(localStorage.getItem(FAKEY))||{};}catch(e){}
 const FANAMES=["Maya R.","Jordan T.","Sam K.","Priya N.","Leo M.","Ava C.","Marcus B.","Nina F.","Theo W.","Rosa L."];
 const fmtD=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
-function faOf(c){if(MYFA[c.id])return{me:1,who:"You",when:fmtD(new Date(MYFA[c.id]+"T12:00"))};
-  if(STRIPPED[c.z]||(LIVE&&SETBASE[c.z]))return null;const h=hash(c.id+"fa");if(h%4===0)return null;
+// Live app: the database decides who was first (FAS, from fa_list). The demo uses this phone plus example names.
+const FASKEY="ascent-fas-v1";let FAS=null;try{FAS=JSON.parse(localStorage.getItem(FASKEY));}catch(e){}
+const myFas=()=>LIVE?Object.values(FAS||{}).filter(x=>x.me).length:Object.keys(MYFA).length;
+function faOf(c){if(LIVE){const f=(FAS||{})[c.id];return f?{me:f.me,who:f.me?"You":f.name||"A climber",when:fmtD(new Date(f.sent_at)),cd:f}:null;}
+  if(MYFA[c.id])return{me:1,who:"You",when:fmtD(new Date(MYFA[c.id]+"T12:00"))};
+  if(STRIPPED[c.z])return null;const h=hash(c.id+"fa");if(h%4===0)return null;
   const r=resetDate(c.z),now=new Date();let d=r?new Date(r.getTime()+(1+h%6)*864e5):new Date(now.getTime()-(3+h%20)*864e5);if(d>now)d=now;
   return{who:FANAMES[(h>>>3)%FANAMES.length],when:fmtD(d),ex:1};}
-const faLine=c=>{const f=faOf(c);return f?`<button class="fa ${f.me?"me":""}" data-fa="${c.id}" aria-label="First ascent by ${esc(f.who)}. Open player card."><b>FA</b><span>${esc(f.who)} · ${f.when}</span>${f.ex?`<span class="ex">Example</span>`:""}<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`:`<div class="fa open"><b>FA</b><span>Open. Send it first and it's yours.</span></div>`;};
+const faLine=c=>{if(LIVE&&!FAS)return "";const f=faOf(c);return f?`<button class="fa ${f.me?"me":""}" data-fa="${c.id}" aria-label="First ascent by ${esc(f.who)}. Open player card."><b>FA</b><span>${esc(f.who)} · ${f.when}</span>${f.ex?`<span class="ex">Example</span>`:""}<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`:`<div class="fa open"><b>FA</b><span>Open. Send it first and it's yours.</span></div>`;};
 // Changes setters made because of feedback (example data)
 const CHANGES=[
   {id:"z8-9",when:"Nov 19",what:"Spinning foot hold tightened",n:4},
@@ -887,7 +894,7 @@ const back=()=>{if(history.length>1&&document.referrer!==undefined&&HIST>0){HIST
 let HIST=0,curZone=null,wallMode="digital",draft=null;
 window.addEventListener("hashchange",()=>{HIST++;render();});
 
-const closeInl=()=>{document.querySelectorAll(".sheet.inl").forEach(x=>x.remove());const l=$("#zlist");if(l)l.hidden=false;if(/^#p-/.test(location.hash)&&curZone)history.replaceState(null,"",`#zone-${curZone}`);};
+const closeInl=()=>{const had=document.querySelectorAll(".sheet.inl");had.forEach(x=>x.remove());const l=$("#zlist");if(l){l.hidden=false;if(had.length&&curZone)zoneList(curZone);}if(/^#p-/.test(location.hash)&&curZone)history.replaceState(null,"",`#zone-${curZone}`);};
 const inlSheet=c=>{sheet(c,{host:$("#zlist"),close:()=>V3&&V3.z===c.z&&V3.on()?V3.pick(null):closeInl()});$(".sheet.inl").dataset.id=c.id;};
 // WANT: the climb a link asked for. It lights up on the 3D wall as soon as the holds have loaded.
 let WANT=null;
@@ -899,12 +906,13 @@ function mount3d(z){V3=null;const el=$("#w3d");try{const c=document.createElemen
       if(r&&!keep&&$("#zlist"))inlSheet(r);},onHolds:()=>{const k=WANT&&colorOf(WANT);WANT=null;if(k&&document.body.contains(el)&&$(".sheet.inl"))v.pick(k);},onFocus:f=>{vb.hidden=f;},onView:i=>vb.querySelectorAll("button").forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);if(j===i)vb.scrollTo({left:b.offsetLeft-vb.clientWidth/2+b.offsetWidth/2,behavior:"smooth"});})});V3={z,pick:k=>v.pick(k),on:()=>!chip.hidden};if(v.views&&v.views.length>1){vb.innerHTML=v.views.map((n,j)=>`<button aria-pressed="${j===v.cur()}">${n}</button>`).join("");vb.querySelectorAll("button").forEach((b,j)=>b.onclick=()=>v.view(j));el.appendChild(vb);}el.appendChild(chip);el.classList.add("on");
     const b=document.createElement("button");b.className="w3reset";b.textContent="↺";b.title="Reset view";b.setAttribute("aria-label","Reset view");b.onclick=()=>v.reset();el.appendChild(b);
     const h=$("#w3dhint");if(h)h.textContent=matchMedia("(pointer:coarse)").matches?"Tap a spot to move · Drag to look around · Pinch to zoom":"Pick a spot to move · Drag to look around · Pinch to zoom";}).catch(()=>{});}
-function render(){const h=location.hash.slice(1)||"home";$("#root").innerHTML="";const old=$(".sheet");if(old)old.remove();$(".bar")&&$(".bar").remove();
+function render(){TODAY=gymDay();const h=location.hash.slice(1)||"home";$("#root").innerHTML="";const old=$(".sheet");if(old)old.remove();$(".bar")&&$(".bar").remove();
   if(LIVE&&!SES)return signInPage();
   let m;
   if((m=/^zone-(\d)$/.exec(h))&&ROUTES[m[1]]){curZone=+m[1];navOn("home");return zonePage(curZone);}
   if((m=/^p-(z\d-\d+)$/.exec(h))&&byId(m[1])){const c=byId(m[1]);curZone=c.z;navOn("home");WANT=!c.old&&colorOf(c.id)?c.id:null;zonePage(c.z);if(c.old)return;if(WANT&&$("#zlist")){inlSheet(c);scrollTo(0,0);return;}return sheet(c);}
   if(h==="mine"){navOn("mine");return minePage();}
+  if(h==="staff"&&isStaff()){curZone=null;navOn("home");return staffPage();}
   if(h==="app"){curZone=null;navOn("home");return appPage();}
   curZone=null;navOn("home");homePage();}
 const navOn=k=>document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===k?"page":"false"));
@@ -917,8 +925,8 @@ const sw=c=>`<span class="sw" style="background:${HEX[c.color]}"></span>`;
 
 // ===== Home: answers "what should I give feedback on today?"
 const STRIPPED={8:"Dec 17"};
-const resetDate=z=>{const m=/Reset (\w+ \d+)/.exec(RESETS[z]||"");return m?new Date(m[1]+", 2026"):null;};
-const daysSince=d=>Math.floor((new Date(TODAY)-d)/864e5);
+const resetDate=z=>{const m=/Reset (\w+ \d+)/.exec(RESETS[z]||"");if(!m)return null;const y=+TODAY.slice(0,4),d=new Date(`${m[1]}, ${y}`);return d-new Date(TODAY+"T00:00")>40*864e5?new Date(`${m[1]}, ${y-1}`):d;};
+const daysSince=d=>Math.max(0,Math.round((new Date(TODAY+"T00:00")-d)/864e5));
 function zoneStatus(z){if(STRIPPED[z])return{k:"reset",t:"Being reset"};const d=resetDate(z);if(!d)return{k:"set",t:"Settled"};
   const n=daysSince(d);return n<=14?{k:"fresh",t:"Fresh"}:n<=42?{k:"set",t:"Settled"}:{k:"old",t:"Coming down soon"};}
 const needCount=z=>STRIPPED[z]?0:ROUTES[z].filter((_,i)=>{const id=rid(z,i),c=crowd(id);return !FB[id]&&(!c||c.n<10);}).length;
@@ -974,7 +982,7 @@ const UNLOCK_ALL=!["localhost","127.0.0.1","andrewascent.github.io"].includes(lo
 function lockStats(){const s=gearStats();return UNLOCK_ALL?Object.assign({},s,{n:1e3,proj:1e3,notes:1e3,flash:1e3,sends:1e3,lvl:9,days:1e3,fa:1e3,changes:1e3,zone:true}):s;}
 function gearStats(){const fs=Object.values(FB),p=progress();
   return{n:fs.length,proj:fs.filter(f=>f.status==="proj").length,notes:fs.filter(f=>f.note&&f.note.trim()).length,flash:fs.filter(f=>f.status==="flash").length,
-   sends:fs.filter(f=>f.status==="sent"||f.status==="flash").length,lvl:p.li+1,days:new Set(fs.map(f=>f.at).filter(Boolean)).size,fa:Object.keys(MYFA).length,
+   sends:fs.filter(f=>f.status==="sent"||f.status==="flash").length,lvl:p.li+1,days:new Set(fs.map(f=>f.at).filter(Boolean)).size,fa:myFas(),
    changes:CHANGES.filter(x=>FB[x.id]).length,zone:Object.entries(OLDSETS).some(([z,os])=>os.some(o=>o.routes.every((_,i)=>FB[`z${z}-${o.from+i}`])))||Object.keys(ROUTES).some(z=>!STRIPPED[z]&&ROUTES[z].length&&ROUTES[z].every((_,i)=>FB[rid(z,i)]))};}
 const gearOn=()=>{const st=lockStats(),eq=PROF.gear||{},out={};GEAR.forEach(([id,slot,,,t])=>{if(eq[slot]===id&&t(st))out[slot]=id;});return out;};
 const GW='#F4F4F5';
@@ -1570,6 +1578,9 @@ function playCards(root){if(matchMedia("(prefers-reduced-motion: reduce)").match
     requestAnimationFrame(step);});}
 function myCard(){const st=gearStats(),ls=lockStats(),p=progress(),t=TITLES.find(x=>x[0]===PROF.title&&x[3](ls))||TITLES[0];
   return{name:(LIVE&&SES&&SES.name)||PROF.name||"You",title:t[1],lvl:p.li,lname:p.name,gear:gearOn(),move:CMOVE[PROF.move]&&moveOk(PROF.move,ls)?PROF.move:"dead",fa:st.fa,sends:st.sends,flash:st.flash,me:1};}
+// Another member's card, from the database. Everything is checked against our own lists, so nobody can slip in anything else.
+function liveCard(f){const k=f.card||{},G={},gr=k.gear&&typeof k.gear==="object"?k.gear:{};GEAR.forEach(([id,sl])=>{if(gr[sl]===id)G[sl]=id;});const lvl=Math.max(0,Math.min(LEVELS.length-1,Math.floor(+k.lvl)||0));
+  return{name:f.name||"A climber",title:(TITLES.find(x=>x[0]===k.title)||TITLES[0])[1],lvl,lname:LEVELS[lvl][1],gear:G,move:MOVES.some(m=>m[0]===k.move)?k.move:"dead",fa:+f.fas||0,sends:+f.sends||0,flash:+f.flashes||0};}
 // Example players until the database can share other climbers' cards
 function exCard(nm){const h=hash(nm),G={};const pick=(sl,ids)=>{const v=ids[(h>>>(sl.length*3))%(ids.length+1)];if(v)G[sl]=v;};
   pick("head",["band","beanie","cap","lamp","crown"]);pick("hands",["tape","brush","puff"]);pick("back",["bag","pad"]);pick("feet",["shoes"]);pick("legs",["knee"]);pick("glow",["blue","green","gold"]);
@@ -1580,7 +1591,7 @@ function playerCard(cd,c){const col=c?HEX[c.color]:"#FF2E3F",mv=MOVES.find(m=>m[
     <div class="pcb"><div class="pct"><span class="lb">${hexBadge("#FF2E3F",1,cd.lvl+1)}</span><div><h2>${esc(cd.name)}</h2><p class="pctl">${esc(cd.title)}</p></div></div>
     <div class="pcst"><div><b>${cd.fa}</b><span>FAs</span></div><div><b>${cd.sends}</b><span>Sends</span></div><div><b>${cd.flash}</b><span>Flashes</span></div><div><b>${esc(cd.lname)}</b><span>Level</span></div></div>
     ${c?`<p class="pcfa"><span class="sw" style="background:${col}"></span>FA of ${esc(name(c))}</p>`:""}</div></div>`;}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-fa]");if(!b)return;const c=byId(b.dataset.fa),f=c&&faOf(c);if(f)openCard(f.me?myCard():exCard(f.who),c);});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-fa]");if(!b)return;const c=byId(b.dataset.fa),f=c&&faOf(c);if(f)openCard(f.me?myCard():f.cd?liveCard(f.cd):exCard(f.who),c);});
 function openCard(cd,c){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label",cd.name+"'s player card");
   el.innerHTML=`<div class="pin">${playerCard(cd,c)}<button class="ghost" id="pcx">Close</button></div>`;
   document.body.appendChild(el);playCards(el);el.onclick=e=>{if(e.target===el)el.remove();};el.querySelector("#pcx").onclick=()=>el.remove();}
@@ -2151,6 +2162,7 @@ function homePage(){const p=progress();
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
     <div class="top">${LOGO}<b>Ascent NHV</b><button class="mebtn" id="me" aria-label="Your profile, level ${p.li+1} ${p.name}"><span class="mlv"><b>${p.name}</b><span class="mbar"><i style="width:${Math.round(p.pct*100)}%"></i></span><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span><span class="me">${avatar()}</span></button></div>
+    ${isStaff()&&STAFF&&STAFF.open?`<button class="salert" id="sal"><b>${STAFF.open} safety flag${STAFF.open>1?"s":""} to check</b><small>${esc([...new Set(STAFF.flags.filter(f=>!f.done).map(f=>name(byId(f.id))))].slice(0,3).join(", "))}</small>${CHEV}</button>`:""}
     ${fz?`<button class="rate" id="rate" aria-label="Climb the freshest zone: Zone ${fz}"><span class="rplus">${fz}</span><span><b>Freshest zone</b><small>Zone ${fz}${resetDate(fz)?` · Reset ${resetDate(fz).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}${fl?` · ${fl} to rate`:" · All rated"}</small></span></button>`:""}
     ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
       <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg?v=1222" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
@@ -2161,8 +2173,9 @@ function homePage(){const p=progress();
     <div class="gmap">${gmapSvg()}</div>
     <p class="gleg">${pilotOn()?`<span class="k fresh"></span>Open now<span class="k later"></span>Coming soon`:`<span class="k fresh"></span>New set<span class="k set"></span>Set<span class="k reset"></span>Being reset`}</p>
     ${pilotOn()?"":`<button class="tick" id="tick" aria-live="polite"></button>`}
-    ${pilotOn()?`<div class="hfoot"><button class="apbtn" id="apb"><span class="lh">${HEART}${BROKEN}</span><span><b>Love it or hate it?</b><small>Tell us about the app</small></span>${CHEV}</button><button class="hlink" id="hwb">How it works</button></div>`:""}
+    ${pilotOn()?`<div class="hfoot"><button class="apbtn" id="apb"><span class="lh">${HEART}${BROKEN}</span><span><b>Love it or hate it?</b><small>Tell us about the app</small></span>${CHEV}</button>${isStaff()?`<button class="hlink" id="stb">Staff view</button>`:""}<button class="hlink" id="hwb">How it works</button></div>`:""}
   </main>`;
+  ["#sal","#stb"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>go("staff");});
   if($("#apb")){$("#apb").onclick=()=>go("app");$("#hwb").onclick=()=>howTo();if(pilotOn()&&(!LIVE||SES)&&HOWSEEN!==howWho())howTo();}
   const tk=$("#tick");if(tk){let ti=0;const showT=()=>{const x=CHANGES[ti%CHANGES.length],c=byId(x.id);tk.dataset.id=c.id;tk.innerHTML=`<span class="tl">Fixed from feedback</span><span class="tt"><span class="sw" style="background:${HEX[c.color]}"></span>${esc(name(c))} · ${esc(x.what)}</span><small>${x.when}</small>`;tk.classList.remove("in");void tk.offsetWidth;tk.classList.add("in");};
     showT();clearInterval(window.TICK);window.TICK=setInterval(()=>{if(!document.body.contains(tk))return clearInterval(window.TICK);ti++;showT();},4500);
@@ -2196,16 +2209,18 @@ function gymInner(z,u){const[x,y,w,h]=gymBox(z),fl=GYM.b[z][1]+GYM.b[z][3];
 function gymSvg(z){const[x,y,w,h]=gymBox(z);return `<div class="strip one"><svg class="wall" viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="Zone ${z} wall drawing">${gymInner(z,"w"+z)}</svg></div>`;}
 const OPEN=new Set();
 const VM={};
+function zoneList(z){const l=$("#zlist"),list=ROUTES[z].map((_,i)=>climb(z,i));if(!l)return;l.innerHTML=list.length?climbGrid(z,list.sort(byTag)):`<p class="hint">No climbs listed yet</p>`;
+  l.querySelectorAll(".pzb").forEach(b=>b.onclick=()=>{const k=colorOf(b.dataset.id);if(k&&V3&&V3.z===z){V3.pick(k);$("#w3d").scrollIntoView({behavior:"smooth",block:"start"});}else go(`p-${b.dataset.id}`);});}
 function zonePage(z){const P=PHOTO_WALLS[z],vm=VM[z]||"3d";if(vm!=="3d")wallMode=vm;const list=ROUTES[z].map((_,i)=>climb(z,i));
   const order=P?[...photoRoutes(z).map(r=>r.c),...list.filter(c=>!photoRoutes(z).some(r=>r.c.id===c.id))]:list;
   $("#root").innerHTML=`<main class="app" style="--zc:${ZC[z]};--zt:${ZT[z]}">
     <div class="zband"></div><div class="zhead">${BACK}<h1>Zone ${z}</h1>${P?`<div class="seg" role="group" aria-label="Wall view"><button data-vm="3d" aria-pressed="${vm==="3d"}">3D</button><button data-vm="digital" aria-pressed="${vm==="digital"}">Drawing</button>${PANO[z]&&PANO[z].stripped?"":`<button data-vm="photo" aria-pressed="${vm==="photo"}">Photo</button>`}</div>`:""}</div>
     ${P&&vm==="3d"?`<div class="w3d" id="w3d" data-z="${z}"><div class="wallbox" id="wall">${wallSvg(z)}</div></div><p class="hint" id="w3dhint">From the gym's 3D model · Climbs get placed next</p>`:P?`<div class="wallbox" id="wall">${wallSvg(z)}</div>${PANO[z]&&PANO[z].stripped?`<p class="hint strip-note">Stripped ${PANO[z].stripped} · New set coming</p>`:`<p class="hint">Swipe the wall. Tap a problem.</p>`}`:""}
     ${P?"":GYM.b[z]?`<div class="w3d" id="w3d" data-z="${z}"><div class="wallbox" id="wall">${gymSvg(z)}</div></div><p class="hint" id="w3dhint">From the gym's 3D model · Climbs get placed next</p>`:""}
-    <div id="zlist" class="pz">${list.length?climbGrid(z,[...list].sort(byTag)):`<p class="hint">No climbs listed yet</p>`}</div>
+    <div id="zlist" class="pz"></div>
   </main>`;
   $("#back").onclick=()=>go("home");
-  document.querySelectorAll("#zlist .pzb").forEach(b=>b.onclick=()=>{const k=colorOf(b.dataset.id);if(k&&V3&&V3.z===z){V3.pick(k);$("#w3d").scrollIntoView({behavior:"smooth",block:"start"});}else go(`p-${b.dataset.id}`);});
+  zoneList(z);
   document.querySelectorAll(".seg button[data-vm]").forEach(b=>b.onclick=()=>{VM[z]=b.dataset.vm;if(b.dataset.vm!=="3d")wallMode=b.dataset.vm;zonePage(z);});
   document.querySelectorAll(".seg button[data-m]").forEach(b=>b.onclick=()=>{wallMode=b.dataset.m;const sl=$("#wall").scrollLeft;zonePage(z);$("#wall").scrollLeft=sl;});
   document.querySelectorAll("#wall .prob").forEach(g=>g.onclick=()=>go(`p-${g.dataset.id}`));
@@ -2356,6 +2371,9 @@ const Q={
   good:["Fun moves","Good flow","Fair for my height"],
   bad:["Reachy","Scrunchy","Confusing","Sharp or spinning hold","Bad fall zone"]};
 const NOTE_STARTS=["The move from ___ to ___ ","I'm ___ tall and ___","Loved the ___",""];
+// A note starter nobody filled in is not a note. Blanks left inside a real note become "…".
+const cleanNote=t=>{t=t.trim();return NOTE_STARTS.some(x=>x&&x.trim()===t)?"":t.replace(/_{3,}/g,"…");};
+let SHEETBUSY=()=>false; // true while someone is using the feedback form, so a background update never redraws it
 const SAFETY=["Sharp or spinning hold","Bad fall zone"];
 function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(prev)):{good:[],bad:[],where:[]};draft.where=draft.where||[];const art=artSvg(c);
   const el=document.createElement("div");el.className=inl?"sheet inl":"sheet";el.setAttribute("role",inl?"region":"dialog");el.setAttribute("aria-label",`Feedback for ${name(c)}`);
@@ -2374,23 +2392,24 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
     <div class="q qrow"><span class="ql">Quality</span><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="${(draft.stars||0)>=n}">${star}</button>`).join("")}</div></div>
     <details class="more" id="more" ${draft.good.length||draft.bad.length||draft.note?"open":""}><summary><span>Add details</span><small>${(n=>n?`${n} added`:"Tags, note for setters")(draft.good.length+draft.bad.length+(draft.note?1:0))}</small><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <p class="sayp" id="sayp" hidden></p>
-    <div class="q"><span class="ql">Anything stand out?</span><div class="chips tags">${Q.good.map(v=>`<button class="g" data-m="good" data-v="${esc(v)}" aria-pressed="${draft.good.includes(v)}">${v}</button>`).join("")}${Q.bad.map(v=>`<button class="b" data-m="bad" data-v="${esc(v)}" aria-pressed="${draft.bad.includes(v)}">${v}</button>`).join("")}</div><div class="flag" id="flag" hidden>Safety issue. Staff will check it today.</div><button class="nudge" id="nudge" hidden>Add your height so setters can read this in context →</button></div>
+    <div class="q"><span class="ql">Anything stand out?</span><div class="chips tags">${Q.good.map(v=>`<button class="g" data-m="good" data-v="${esc(v)}" aria-pressed="${draft.good.includes(v)}">${v}</button>`).join("")}${Q.bad.map(v=>`<button class="b" data-m="bad" data-v="${esc(v)}" aria-pressed="${draft.bad.includes(v)}">${v}</button>`).join("")}</div><div class="flag" id="flag" hidden>Flagged for staff. If it's dangerous right now, tell the front desk too.</div><button class="nudge" id="nudge" hidden>Add your height so setters can read this in context →</button></div>
     <div class="q where" id="where" hidden>${art?`<span class="ql">Where? <span class="opt">tap the move · optional</span></span><div class="art pinart" id="pinart">${art}</div>`:`<span class="ql">Which part? <span class="opt">optional</span></span>${multi("where",Q.where)}`}</div>
     <div class="q">${draft.note?"":`<div id="starters"><span class="ql">Add a note? <span class="opt">optional</span></span><div class="chips starters">${NOTE_STARTS.map(t=>`<button data-t="${esc(t)}">${t==="" ?"Write my own":esc(t.replace(/___/g,"…"))}</button>`).join("")}</div></div>`}<div id="notebox" ${draft.note?"":"hidden"}><label class="ql" for="note">Note for the setters <span class="opt">optional</span></label><textarea id="note" maxlength="400" placeholder="Be specific and kind. Which move?">${esc(draft.note||"")}</textarea></div></div></details>
   </div>`;
   if(inl){inl.host.hidden=true;inl.host.after(el);}else document.body.appendChild(el);
   const bar=document.createElement("div");bar.className=inl?"bar inl":"bar";bar.innerHTML=`<div class="in"><button class="primary" id="send"></button></div>`;(inl?el.querySelector(".app"):document.body).appendChild(bar);
-  const before=progress();let newFA=false,noteTxt=draft.note||"",touched=false;
-  const autosave=()=>{const any=draft.spot||draft.status||draft.felt||draft.sg||draft.stars||draft.good.length||draft.bad.length||draft.where.length||draft.note;
-    if(newFA&&!(draft.status==="sent"||draft.status==="flash")){delete MYFA[c.id];newFA=false;}
+  const before=progress(),note0=draft.note||"";let newFA=false,noteTxt=note0,touched=false,used=false;
+  ["pointerdown","input","keydown"].forEach(k=>el.addEventListener(k,()=>{used=true;},true));SHEETBUSY=()=>used&&el.isConnected;
+  const autosave=quiet=>{TODAY=gymDay();const any=draft.spot||draft.status||draft.felt||draft.sg||draft.stars||draft.good.length||draft.bad.length||draft.where.length||draft.note;
+    if(LIVE){}else if(newFA&&!(draft.status==="sent"||draft.status==="flash")){delete MYFA[c.id];newFA=false;}
     else if(!newFA&&(draft.status==="sent"||draft.status==="flash")&&!faOf(c)){MYFA[c.id]=TODAY;newFA=true;}
     try{localStorage.setItem(FAKEY,JSON.stringify(MYFA));}catch(e){}
     if(any){draft.at=TODAY;if(PROF.hIn||PROF.ape!=null||PROF.grade)draft.me={hIn:PROF.hIn,ape:PROF.ape,grade:PROF.grade};FB[c.id]=JSON.parse(JSON.stringify(draft));}else delete FB[c.id];
-    save();push(c.id);touched=true;const a=$("#asv");if(a){a.hidden=false;a.classList.remove("pop");void a.offsetWidth;a.classList.add("pop");}};
-  const sync=(user=true)=>{if(user)autosave();{const t=$("#tries"),on=draft.status==="sent"||draft.status==="proj";t.hidden=!on;if(on){const mn=draft.status==="sent"?2:1;$("#tval").textContent=draft.tries?(draft.tries>=30?"30+":draft.tries):"—";$("#tminus").disabled=!draft.tries;$("#tval").classList.toggle("set",!!draft.tries);}}const b=$("#send"),pend=noteTxt.trim()!==(draft.note||"").trim()&&!/___/.test(noteTxt)&&!NOTE_STARTS.includes(noteTxt);b.textContent=pend?(draft.note?"Update note":"Send note to setters"):"Done";b.classList.toggle("ghost",!pend);$("#flag").hidden=!draft.bad.some(v=>SAFETY.includes(v));$("#nudge").hidden=!!PROF.hIn||!(draft.bad.some(v=>["Reachy","Scrunchy"].includes(v))||draft.good.includes("Fair for my height"));if(draft.felt)$("#crowd").hidden=false;$("#where").hidden=!(draft.felt==="easy"||draft.felt==="hard"||draft.bad.length||draft.spot);};
+    save();push(c.id);touched=true;const a=$("#asv");if(a&&(a.hidden||!quiet)){a.hidden=false;a.classList.remove("pop");void a.offsetWidth;a.classList.add("pop");}};
+  const sync=(user=true)=>{if(user)autosave();{const t=$("#tries"),on=draft.status==="sent"||draft.status==="proj";t.hidden=!on;if(on){const mn=draft.status==="sent"?2:1;$("#tval").textContent=draft.tries?(draft.tries>=30?"30+":draft.tries):"—";$("#tminus").disabled=!draft.tries;$("#tval").classList.toggle("set",!!draft.tries);}}const b=$("#send"),pend=cleanNote(noteTxt)!==note0&&!!cleanNote(noteTxt);b.textContent=pend?(note0?"Update note":"Send note to setters"):"Done";b.classList.toggle("ghost",!pend);$("#flag").hidden=!draft.bad.some(v=>SAFETY.includes(v));$("#nudge").hidden=!!PROF.hIn||!(draft.bad.some(v=>["Reachy","Scrunchy"].includes(v))||draft.good.includes("Fair for my height"));if(draft.felt)$("#crowd").hidden=false;$("#where").hidden=!(draft.felt==="easy"||draft.felt==="hard"||draft.bad.length||draft.spot);};
   el.querySelector("#back").onclick=()=>inl?inl.close():go(`zone-${c.z}`);
   el.querySelectorAll(".choice").forEach(g=>g.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=g.dataset.k;draft[k]=draft[k]===b.dataset.v?null:b.dataset.v;if(k==="status"){if(draft.status==="flash")draft.tries=1;else if(draft.status==="sent"&&draft.tries===1)draft.tries=2;else if(!draft.status)delete draft.tries;}g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",draft[k]===x.dataset.v));sync();}));
-  el.querySelectorAll(".chips").forEach(g=>g.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=b.dataset.m||g.dataset.m,v=b.dataset.v,a=draft[k];const i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);b.setAttribute("aria-pressed",i<0);sync();}));
+  el.querySelectorAll(".chips").forEach(g=>g.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=b.dataset.m||g.dataset.m,v=b.dataset.v,a=draft[k];const i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);if(k==="bad"&&SAFETY.includes(v)){if(i<0)draft.flagAt=new Date().toISOString();else if(!a.some(x=>SAFETY.includes(x)))delete draft.flagAt;}b.setAttribute("aria-pressed",i<0);sync();}));
   el.querySelectorAll("#stars button").forEach(b=>b.onclick=()=>{draft.stars=+b.dataset.n;el.querySelectorAll("#stars button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.n<=draft.stars));sync();
     // a 1 or 5 star rating opens details and asks why, so setters learn what made it great or what didn't work
     const sp=$("#sayp"),hi=draft.stars===5,lo1=draft.stars===1;sp.hidden=!(hi||lo1);if(hi||lo1){sp.textContent=hi?"5 stars! What made it great? Tap a tag or add a note.":"1 star. What didn't work? Tap a tag or add a note so setters can fix it.";const md=$("#more");if(!md.open){md.open=true;}setTimeout(()=>md.scrollIntoView({behavior:"smooth",block:"start"}),80);}});
@@ -2398,15 +2417,15 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
     el.querySelector("#tplus").onclick=()=>{draft.tries=draft.tries?Math.min(30,draft.tries+1):mn();sync();};
     el.querySelector("#tminus").onclick=()=>{if(!draft.tries)return;draft.tries--;if(draft.tries<mn())delete draft.tries;sync();};}
   el.querySelector("#nudge").onclick=()=>{go("mine");setTimeout(()=>{const p=$("#prof");p&&p.scrollIntoView({behavior:"smooth"});},60);};
-  el.querySelector("#note").oninput=e=>{noteTxt=e.target.value;sync(false);};
+  el.querySelector("#note").oninput=e=>{noteTxt=e.target.value;draft.note=cleanNote(noteTxt);autosave(true);sync(false);};
   el.querySelectorAll(".starters button").forEach(b=>b.onclick=()=>{const t=b.dataset.t;$("#starters").remove();$("#notebox").hidden=false;const ta=$("#note");ta.value=t;noteTxt=t;ta.focus();const i=t.indexOf("___");if(i>=0)ta.setSelectionRange(i,i+3);sync(false);});
   const pa=el.querySelector("#pinart svg");if(pa){const drawPin=()=>{pa.querySelector(".mpin")?.remove();if(!draft.spot)return;const[x,y]=draft.spot,vb=pa.viewBox.baseVal,r=vb.height*.06;const NS="http://www.w3.org/2000/svg",g=document.createElementNS(NS,"g");g.setAttribute("class","mpin");[[r*1.6,"ring"],[r,""],[r*.3,"dot"]].forEach(([rr,k])=>{const ci=document.createElementNS(NS,"circle");ci.setAttribute("cx",x);ci.setAttribute("cy",y);ci.setAttribute("r",rr);if(k)ci.setAttribute("class",k);g.appendChild(ci);});pa.appendChild(g);};
     pa.onclick=e=>{const pt=pa.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(pa.getScreenCTM().inverse());const old=draft.spot;draft.spot=old&&Math.hypot(old[0]-q.x,old[1]-q.y)<pa.viewBox.baseVal.height*.08?null:[Math.round(q.x),Math.round(q.y)];if(!draft.spot)delete draft.spot;drawPin();sync();};drawPin();}
-  $("#send").onclick=()=>{if(noteTxt.trim()!==(draft.note||"").trim()){draft.note=noteTxt.trim();autosave();}
-    if(touched&&FB[c.id])thanks(c,el,bar,before,newFA,inl);else if(inl)inl.close();else go(`zone-${c.z}`);};
+  $("#send").onclick=()=>{if(touched&&FB[c.id])thanks(c,el,bar,before,newFA,inl);else if(inl)inl.close();else go(`zone-${c.z}`);};
   sync(false);el.scrollTop=0;}
 function thanks(c,el,bar,before,newFA,inl){const z=c.z,next=ROUTES[z].map((_,i)=>climb(z,i)).find(x=>!FB[x.id]&&x.id!==c.id),ch=challenge(),chDone=ch.have>=ch.goal;
   if(chDone&&!CHD.includes(TODAY)){CHD.push(TODAY);try{localStorage.setItem(CHKEY,JSON.stringify(CHD));}catch(e){}}
+  saveAbout();
   const p=progress(),gain=p.pts-before.pts,up=p.li>before.li,f=FB[c.id],why=[detailed(f)&&"Detailed",(f.note||"").trim().length>=20&&"Note",changeOf(c.id)&&!before.ids?.includes(c.id)&&"Led to a change",chDone&&!before.chd&&CHD.includes(TODAY)&&gain>ptsOf(f)&&"Challenge"].filter(Boolean);
   const newB=BADGES.filter(([,, t])=>t(p)&&!t(before));
   el.innerHTML=`<div class="app"><div class="done">
@@ -2420,6 +2439,8 @@ function thanks(c,el,bar,before,newFA,inl){const z=c.z,next=ROUTES[z].map((_,i)=
 </div>
     <div style="display:flex;flex-direction:column;gap:10px">${next?`<button class="primary" id="nx">Next: ${esc(name(next))}</button>`:""}<button class="ghost" id="bz">Back to Zone ${z}</button></div></div>`;
   bar.remove();el.scrollTop=0;
+  // ask the database whether this send was the first one
+  if(LIVE&&FAS&&!FAS[c.id]&&(f.status==="sent"||f.status==="flash"))(async()=>{await flush();await loadFA();if(FAS[c.id]&&FAS[c.id].me&&el.isConnected){const h=el.querySelector(".done h2");if(h)h.insertAdjacentHTML("afterend",`<div class="lvup fa-win"><span class="fab">FA</span><b>First ascent. Your name is on it.</b></div>`);}})();
   requestAnimationFrame(()=>{const i=el.querySelector(".pbar i");if(i){const w=i.style.width;i.style.width=Math.round((up?0:before.pct)*100)+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{i.style.width=w;}));}});
   if(next)el.querySelector("#nx").onclick=()=>{const k=inl&&colorOf(next.id);if(k&&V3)V3.pick(k);else go(`p-${next.id}`);};
   el.querySelector("#bz").onclick=()=>inl?inl.close():go(`zone-${z}`);}
@@ -2428,14 +2449,14 @@ function thanks(c,el,bar,before,newFA,inl){const z=c.z,next=ROUTES[z].map((_,i)=
 // ===== Optional climber profile: helps setters read reach feedback
 const PKEY="ascent-prof-v1";let PROF={};try{PROF=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
 if(PROF.move==="gaston")PROF.move="aframe"; // the gaston card move became the A-frame gaston
-const saveProf=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PROF));}catch(e){}};
+const saveProf=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PROF));}catch(e){}saveAbout();};
 const APE=[["-3","-3 in or less"],["-2","-2 in"],["-1","-1 in"],["0","0 (even)"],["1","+1 in"],["2","+2 in"],["3","+3 in"],["4","+4 in"],["5","+5 in"],["6","+6 in or more"]];
 const UGR=GSCALE;
 const hText=p=>p.hIn?(p.unit==="cm"?`${Math.round(p.hIn*2.54)} cm`:`${Math.floor(p.hIn/12)}′${p.hIn%12}″`):"";
 function profCard(){const u=PROF.unit||"ft",h=PROF.hIn||0;
   const opt=(v,l,cur)=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`;
   return `<section class="prof" id="prof"><div class="ph"><span class="ql">Climber details</span><span class="ex">Optional</span></div>
-    <p class="how">Helps setters. Never shown with your name.</p>
+    <p class="how">Helps setters read your feedback. Other climbers never see it.</p>
     <div class="pf"><span class="ql">Height</span><div class="hrow">
       <div class="seg" role="group" aria-label="Units"><button data-u="ft" aria-pressed="${u==="ft"}">ft/in</button><button data-u="cm" aria-pressed="${u==="cm"}">cm</button></div>
       ${u==="ft"?`<select id="hft" aria-label="Feet">${opt("","ft",h?Math.floor(h/12):"")}${[4,5,6,7].map(f=>opt(f,f+" ft",h?Math.floor(h/12):"")).join("")}</select><select id="hin" aria-label="Inches">${opt("","in",h?h%12:"")}${Array.from({length:12},(_,i)=>opt(i,i+" in",h?h%12:"")).join("")}</select>`
@@ -2455,7 +2476,7 @@ function wireProf(){if(!$("#prof"))return;const sv=()=>{saveProf();const e=$("#p
 function acctBody(){const nm=(LIVE&&SES&&SES.name)||PROF.name||"",em=LIVE&&SES?SES.email||"":"";
   return `<div class="acctf"><div class="pf"><label class="ql" for="anm">Name</label><div class="arow"><input id="anm" value="${esc(nm)}" autocomplete="name" placeholder="Your name"><button class="ghost" id="anms">Save</button></div></div>
     ${LIVE&&SES?`<div class="pf"><span class="ql">Email</span><p class="aval">${esc(em)}</p><small class="amut">To change your email, ask a staff member.</small></div>
-    <div class="pf"><label class="ql" for="apw2">New password</label><div class="arow"><input id="apw2" type="password" autocomplete="new-password" minlength="6" placeholder="6+ characters"><button class="ghost" id="apws">Save</button></div></div>`:`<p class="amut">Demo mode. Sign in on the live app to see your email and password.</p>`}
+    <div class="pf"><label class="ql" for="apw2">New password</label><div class="arow"><input id="apw2" type="password" autocomplete="new-password" minlength="8" placeholder="8+ characters"><button class="ghost" id="apws">Save</button></div></div>`:`<p class="amut">Demo mode. Sign in on the live app to see your email and password.</p>`}
     <p class="amsg" id="amsg" aria-live="polite"></p></div>
     ${profCard()}
     ${LIVE&&SES?`<button class="ghost sout" id="sout">Sign out</button>`:""}`;}
@@ -2463,8 +2484,8 @@ function wireAcct(){const msg=t=>{const e=$("#amsg");if(e)e.textContent=t;};
   const ns=$("#anms");if(ns)ns.onclick=async()=>{const v=$("#anm").value.trim().slice(0,60);if(!v)return msg("Name can't be empty.");PROF.name=v;saveProf();
     if(LIVE&&SES){try{await sbRest("PATCH","profiles?id=eq."+SES.uid,{name:v},"return=minimal");SES.name=v;setSes(SES);}catch(e){return msg("Couldn't save. Check your connection.");}}
     msg("Name saved.");const h=$(".idp h1");if(h)h.textContent=v;};
-  const ps=$("#apws");if(ps)ps.onclick=async()=>{const v=$("#apw2").value;if(v.length<6)return msg("Use at least 6 characters.");
-    try{const t=await token();const r=await fetch(SB.url+"/auth/v1/user",{method:"PUT",headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({password:v})});
+  const ps=$("#apws");if(ps)ps.onclick=async()=>{const v=$("#apw2").value;if(v.length<8)return msg("Use at least 8 characters.");
+    try{const t=await token();if(!t)return;const r=await fetch(SB.url+"/auth/v1/user",{method:"PUT",headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({password:v})});
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.msg||j.message||"Couldn't change it.");}$("#apw2").value="";msg("Password changed.");}catch(e){msg(e.message);}};
   const so=$("#sout");if(so)so.onclick=signOut;}
 // ===== Profile art: the sky behind the climber, the level badge, medals and small icons
@@ -2532,28 +2553,90 @@ const LIVE=LIVE_HOSTS.includes(location.hostname)&&!/[?&]demo\b/.test(location.s
 const SKEY="ascent-session-v1";let SES=null;try{SES=JSON.parse(localStorage.getItem(SKEY));}catch(e){}
 const setSes=x=>{SES=x;try{x?localStorage.setItem(SKEY,JSON.stringify(x)):localStorage.removeItem(SKEY);}catch(e){}};
 async function sbAuth(path,body){const r=await fetch(SB.url+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.error_description||j.message||j.error||"Something went wrong. Try again.");return j;}
-const keep=j=>{if(j&&j.access_token)setSes({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user&&j.user.id,email:j.user&&j.user.email});return SES;};
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.msg||j.error_description||j.message||j.error||"Something went wrong. Try again.");
+    e.refused=[400,401,403].includes(r.status)&&!!(j.msg||j.error||j.error_code||j.code);throw e;}return j;}
+const keep=j=>{if(j&&j.access_token){const uid=j.user&&j.user.id,old=SES&&SES.uid===uid?SES:{};setSes({name:old.name,admin:old.admin,at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid,email:j.user&&j.user.email});own(uid);}return SES;};
+// Everything saved on this phone belongs to one account. Signing out, or signing in as someone else, clears it.
+const OWNKEY="ascent-owner-v1";
+function wipePhone(){FB={};PEND=[];PROF={};MYFA={};CHD=[];FAS=null;STAFF=null;ABOUT=0;[KEY,PENDKEY,PKEY,FAKEY,CHKEY,FASKEY,ABKEY,APKEY,OWNKEY].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});}
+function own(uid){try{const o=localStorage.getItem(OWNKEY);if(o&&o!==uid)wipePhone();localStorage.setItem(OWNKEY,uid);}catch(e){}}
+// The sign-in pass lasts an hour and renews itself. No signal is not a reason to sign anyone out: only a clear "no" from the server is.
+let renewing=null;
 async function token(){if(!SES)return null;if(SES.exp-Date.now()>60000)return SES.at;
-  try{keep(await sbAuth("token?grant_type=refresh_token",{refresh_token:SES.rt}));return SES.at;}catch(e){setSes(null);render();return null;}}
+  if(!renewing)renewing=(async()=>{const newer=()=>{try{const o=JSON.parse(localStorage.getItem(SKEY));if(o&&o.uid===SES.uid&&o.rt!==SES.rt&&o.exp-Date.now()>60000){SES=o;return true;}}catch(e){}return false;}; // another tab may have renewed already
+    if(newer())return SES.at;const was=SES.rt;
+    try{const j=await sbAuth("token?grant_type=refresh_token",{refresh_token:was});if(!SES||SES.rt!==was)return SES&&SES.at;keep(j);return SES.at;}
+    catch(e){if(!e.refused)throw e;if(!SES)return null;if(newer())return SES.at;setSes(null);render();return null;}})().finally(()=>{renewing=null;});
+  return renewing;}
 async function sbRest(method,path,body,prefer){const t=await token();if(!t)throw new Error("Signed out");
   const r=await fetch(SB.url+"/rest/v1/"+path,{method,headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json",...(prefer?{Prefer:prefer}:{})},body:body?JSON.stringify(body):undefined});
-  if(!r.ok)throw new Error("Could not reach the database ("+r.status+")");return r.status===204?null:r.json().catch(()=>null);}
+  if(!r.ok){const e=new Error("Could not reach the database ("+r.status+")");e.status=r.status;throw e;}return r.status===204?null:r.json().catch(()=>null);}
 // Feedback sync: the phone keeps a copy, the database is the shared record
 const PENDKEY="ascent-pending-v1";let PEND=[];try{PEND=JSON.parse(localStorage.getItem(PENDKEY))||[];}catch(e){}
 const savePend=()=>{try{localStorage.setItem(PENDKEY,JSON.stringify(PEND));}catch(e){}};
-let flushing=false;
-async function flush(){if(!LIVE||!SES||flushing||!PEND.length)return;flushing=true;
-  try{while(PEND.length){const id=PEND[0];
-      if(FB[id])await sbRest("POST","feedback?on_conflict=user_id,climb_id",{climb_id:id,data:FB[id],updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
-      else await sbRest("DELETE","feedback?climb_id=eq."+encodeURIComponent(id)+"&user_id=eq."+SES.uid);
-      PEND.shift();savePend();}}catch(e){}flushing=false;}
-function push(id){if(!LIVE)return;if(!PEND.includes(id))PEND.push(id);savePend();clearTimeout(push.t);push.t=setTimeout(flush,900);}
-async function pull(){if(!LIVE||!SES)return;try{await flush();const rows=await sbRest("GET","feedback?select=climb_id,data&user_id=eq."+SES.uid);
-    const next={};(rows||[]).forEach(r=>next[r.climb_id]=r.data);PEND.forEach(id=>{if(FB[id])next[id]=FB[id];});FB=next;save();
-    const me=await sbRest("GET","profiles?select=name,is_admin&id=eq."+SES.uid);if(me&&me[0]){SES.name=me[0].name;SES.admin=me[0].is_admin;setSes(SES);}render();}catch(e){}}
-window.addEventListener("online",flush);
-function signOut(){const t=SES&&SES.at;setSes(null);FB={};save();PEND=[];savePend();if(t)fetch(SB.url+"/auth/v1/logout",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+t}}).catch(()=>{});location.hash="";render();}
+let flushing=null;const EDITED=new Map();let EDITN=0; // EDITED: when each climb was last changed on this phone
+// A climb leaves the waiting list only when the version that was uploaded is still the newest one, so a tap made during an upload goes up next.
+function flush(){if(!LIVE||!SES)return Promise.resolve();if(flushing)return flushing;
+  flushing=(async()=>{const uid=SES.uid,skip=new Set();let id;
+    while(SES&&SES.uid===uid&&(id=PEND.find(x=>!skip.has(x)))){const sent=JSON.stringify(FB[id]);
+      try{if(sent)await sbRest("POST","feedback?on_conflict=user_id,climb_id",{climb_id:id,data:JSON.parse(sent)},"resolution=merge-duplicates,return=minimal");
+        else await sbRest("DELETE","feedback?climb_id=eq."+encodeURIComponent(id)+"&user_id=eq."+uid);}
+      catch(e){if([400,409,413,422].includes(e.status)){skip.add(id);continue;}break;} // one bad record never blocks the rest
+      if(SES&&SES.uid===uid&&JSON.stringify(FB[id])===sent){PEND=PEND.filter(x=>x!==id);savePend();}}
+    if(ABOUT)await pushAbout();})().catch(()=>{}).finally(()=>{flushing=null;});
+  return flushing;}
+function push(id){if(!LIVE)return;EDITED.set(id,++EDITN);if(!PEND.includes(id))PEND.push(id);savePend();clearTimeout(push.t);push.t=setTimeout(flush,900);}
+// Climber details, gear, title, card move and daily challenge live in the account too (profiles.about), so they follow the person to any phone
+const ABKEY="ascent-about-pending-v1";let ABOUT=0;try{ABOUT=+localStorage.getItem(ABKEY)||0;}catch(e){}
+const setAbout=n=>{ABOUT=n;try{n?localStorage.setItem(ABKEY,n):localStorage.removeItem(ABKEY);}catch(e){}};
+function saveAbout(){if(!LIVE||!SES)return;setAbout(ABOUT+1);clearTimeout(saveAbout.t);saveAbout.t=setTimeout(flush,1200);}
+async function pushAbout(){const n=ABOUT,{name:_,...prof}=PROF;await sbRest("PATCH","profiles?id=eq."+SES.uid,{about:{prof,chd:CHD.slice(-400),lvl:progress().li}},"return=minimal");if(ABOUT===n)setAbout(0);}
+async function loadFA(){try{const rows=await sbRest("POST","rpc/fa_list",{});if(!Array.isArray(rows))return;FAS={};rows.forEach(x=>FAS[x.climb_id]=x);localStorage.setItem(FASKEY,JSON.stringify(FAS));}catch(e){}}
+let pulled=0;
+async function pull(){if(!LIVE||!SES)return;pulled=Date.now();const uid=SES.uid,snap=()=>JSON.stringify([FB,PROF,CHD,FAS,STAFF,SES&&SES.name,SES&&SES.admin]),was=snap();
+  try{await flush();const mark=EDITN,waiting=new Set(PEND),rows=await sbRest("GET","feedback?select=climb_id,data&user_id=eq."+uid);if(!SES||SES.uid!==uid)return;
+    if(Array.isArray(rows)){const next={};rows.forEach(r=>next[r.climb_id]=r.data);new Set([...waiting,...PEND,...[...EDITED].filter(([,n])=>n>mark).map(([id])=>id)]).forEach(id=>{if(FB[id])next[id]=FB[id];else delete next[id];});FB=next;save();}
+    const me=await sbRest("GET","profiles?select=name,is_admin,about&id=eq."+uid);if(!SES||SES.uid!==uid)return;
+    if(me&&me[0]){SES.name=me[0].name;SES.admin=me[0].is_admin;setSes(SES);const a=me[0].about;
+      if(a&&!ABOUT){PROF=a.prof&&typeof a.prof==="object"?a.prof:{};CHD=Array.isArray(a.chd)?a.chd:[];try{localStorage.setItem(PKEY,JSON.stringify(PROF));localStorage.setItem(CHKEY,JSON.stringify(CHD));}catch(e){}}
+      else if(!a&&(Object.keys(PROF).length||CHD.length))saveAbout();}
+    await loadFA();if(SES&&SES.admin)await loadStaff().catch(()=>{});}catch(e){}
+  if(SES&&snap()!==was&&!SHEETBUSY()&&!$(".pick")&&!$(".howto")&&!/^#(app|staff)$/.test(location.hash)&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){const y=scrollY;render();scrollTo(0,y);}}
+window.addEventListener("online",()=>flush());
+document.addEventListener("visibilitychange",()=>{if(document.hidden){flush();return;}TODAY=gymDay();if(Date.now()-pulled>60000)pull();});
+setInterval(()=>{if(!document.hidden&&(PEND.length||ABOUT))flush();},30000);
+let outAsk=0;
+async function signOut(){const b=$("#sout");if(b){b.disabled=true;b.textContent="Signing out…";}
+  await Promise.race([flush(),new Promise(q=>setTimeout(q,5000))]);
+  if((PEND.length||ABOUT)&&!outAsk){outAsk=1;const m=$("#amsg");if(m)m.textContent="Some of your changes haven't uploaded yet. Get a signal and try again, or tap Sign out again to leave without them.";if(b){b.disabled=false;b.textContent="Sign out";}return;}
+  outAsk=0;const t=SES&&SES.at;setSes(null);wipePhone();if(t)fetch(SB.url+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+t}}).catch(()=>{});location.hash="";render();}
+// ===== Staff view: safety flags first, then what climbers said about each climb. Only admins can load it; the database refuses everyone else.
+let STAFF=null;const isStaff=()=>!LIVE||!!(SES&&SES.admin),DEMOCHK="ascent-demo-checks-v1";
+const hazards=d=>Array.isArray(d.bad)?SAFETY.filter(x=>d.bad.includes(x)):[];
+async function loadStaff(){let rows,checks;
+  if(LIVE){[rows,checks]=await Promise.all([sbRest("GET","feedback?select=user_id,climb_id,data,updated_at,profiles(name)&order=updated_at.desc&limit=1000"),sbRest("GET","safety_checks?select=user_id,climb_id,flag_at,checked_at").catch(()=>[])]);
+    rows=(rows||[]).map(r=>({uid:r.user_id,id:r.climb_id,d:r.data||{},at:r.updated_at,who:(r.profiles||{}).name||"Tester"}));}
+  else{try{checks=JSON.parse(localStorage.getItem(DEMOCHK));}catch(e){}const ex=(id,who,d)=>({uid:who,id,who,ex:1,at:TODAY+"T12:00",d:{good:[],bad:[],...d}});
+    rows=[...Object.entries(FB).map(([id,d])=>({uid:"me",id,d,at:d.flagAt||(d.at||TODAY)+"T12:00",who:"You"})),ex("z1-102","Maya R.",{status:"proj",stars:3,sg:"v3",bad:["Sharp or spinning hold"],note:"The third hold spins when you weight it."}),ex("z1-102","Sam K.",{status:"sent",stars:4,sg:"v4",good:["Fun moves"]}),ex("z1-103","Leo M.",{status:"flash",stars:5,sg:"v2",good:["Good flow"],note:"Best climb of the set."})];}
+  const ck={};(checks||[]).forEach(x=>ck[x.user_id+"|"+x.climb_id]=x);rows=rows.filter(r=>byId(r.id));
+  const flags=rows.filter(r=>hazards(r.d).length).map(r=>{const c=ck[r.uid+"|"+r.id];return{...r,done:!!c&&c.flag_at===String(r.d.flagAt||""),chk:c};});
+  STAFF={rows,flags,open:flags.filter(f=>!f.done).length};return STAFF;}
+async function markChecked(f){const x={user_id:f.uid,climb_id:f.id,flag_at:String(f.d.flagAt||"")};
+  if(LIVE)await sbRest("POST","safety_checks?on_conflict=user_id,climb_id",{...x,checked_by:SES.uid,checked_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
+  else{let a=[];try{a=JSON.parse(localStorage.getItem(DEMOCHK))||[];}catch(e){}localStorage.setItem(DEMOCHK,JSON.stringify([...a.filter(y=>!(y.user_id===x.user_id&&y.climb_id===x.climb_id)),x]));}}
+const staffDay=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleString("en-US",String(t).length>16?{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}:{month:"short",day:"numeric"});};
+function staffPage(){$("#root").innerHTML=`<main class="app"><div class="zhead">${BACK}<h1>Staff view</h1></div><div id="stf"><p class="muted">Loading…</p></div></main>`;scrollTo(0,0);$("#back").onclick=()=>go("home");
+  const box=$("#stf"),exT=r=>r.ex?` <span class="ex">Example</span>`:"",draw=()=>{if(!box.isConnected)return;const {rows,flags}=STAFF,open=flags.filter(f=>!f.done),done=flags.filter(f=>f.done),sgl=Object.fromEntries(Q.sg);
+    const flag=(f,i)=>{const c=byId(f.id);return `<div class="api sfl${f.done?" ok":""}"><div class="aph"><span>${esc(f.who)}${exT(f)}</span><span>${staffDay(f.d.flagAt||f.at)}</span></div><h4>${sw(c)}${esc(name(c))} <small>Zone ${c.z}${c.old?", last set":""}</small></h4><p class="hz">${hazards(f.d).map(esc).join(" · ")}</p>${f.d.note?`<p>${esc(f.d.note)}</p>`:""}${f.done?`<p class="muted">Checked</p>`:`<button class="primary" data-i="${i}">Mark as checked</button>`}</div>`;};
+    const by={};rows.forEach(r=>(by[r.id]=by[r.id]||[]).push(r));const tally=(rs,get)=>{const n={};rs.forEach(r=>{[].concat(get(r.d)||[]).forEach(v=>{n[v]=(n[v]||0)+1;});});return Object.entries(n).sort((a,b)=>b[1]-a[1]);};
+    const ids=Object.keys(by).sort((a,b)=>{const x=byId(a),y=byId(b);return (x.old?1:0)-(y.old?1:0)||x.z-y.z||x.i-y.i;});
+    const cl=id=>{const c=byId(id),rs=by[id],st=rs.map(r=>+r.d.stars).filter(n=>n>=1&&n<=5),sg=tally(rs,d=>sgl[d.sg]),tg=tally(rs,d=>[...(Array.isArray(d.good)?d.good:[]),...(Array.isArray(d.bad)?d.bad:[])]),nt=rs.filter(r=>r.d.note),sent=rs.filter(r=>r.d.status==="sent"||r.d.status==="flash").length;
+      return `<details class="ggrp"><summary class="gh">${sw(c)}<span>${esc(name(c))}</span><em>${st.length?`${(st.reduce((a,x)=>a+x,0)/st.length).toFixed(1)} ★`:"No stars"}${c.old?" · last set":""}</em><i>${rs.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="scl">
+        <p><b>Sent it</b> ${sent} of ${rs.length}</p>${sg.length?`<p><b>Suggested grade</b> ${sg.map(([v,n])=>`${esc(v)} (${n})`).join(", ")}</p>`:""}${tg.length?`<p><b>Tags</b> ${tg.map(([v,n])=>`${esc(v)} (${n})`).join(", ")}</p>`:""}${nt.map(r=>`<blockquote>${esc(r.d.note)}<cite>${esc(r.who)}${exT(r)}</cite></blockquote>`).join("")}</div></details>`;};
+    box.innerHTML=`<h3 class="gh"><span>Safety flags</span><i>${open.length}</i></h3><div class="apl">${open.length?open.map(flag).join(""):`<p class="muted" style="margin:0">Nothing to check right now.</p>`}${done.length?`<details class="ggrp"><summary class="gh"><span>Already checked</span><i>${done.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="apl">${done.map(flag).join("")}</div></details>`:""}</div>
+      <h3 class="gh"><span>Climbs</span><em>What climbers said</em><i>${ids.length}</i></h3><div>${ids.length?ids.map(cl).join(""):`<p class="muted">No ratings yet.</p>`}</div>`;
+    box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent="Saving…";try{await markChecked(open[+b.dataset.i]);await loadStaff();draw();}catch(e){b.disabled=false;b.textContent="Couldn't save. Tap to try again";}});};
+  loadStaff().then(draw).catch(()=>{if(box.isConnected)box.innerHTML=`<p class="muted">Couldn't load this. Check your connection and open the page again.</p>`;});}
 function signInPage(){let mode="in";const nav=$("#nav");if(nav)nav.hidden=true;
   const draw=()=>{$("#root").innerHTML=`<main class="app auth"><div class="top">${LOGO}<b>Ascent NHV</b></div>
     <h1>${mode==="in"?"Sign in":"Create your account"}</h1><p class="muted">${mode==="in"?"Pilot testers only. Use the email you were invited with.":"Use the email you were invited with, and pick a password of 8 or more characters."}</p>
@@ -2573,7 +2656,8 @@ function signInPage(){let mode="in";const nav=$("#nav");if(nav)nav.hidden=true;
       catch(e){const m=String(e.message||"");err(/invite list|Database error saving new user/i.test(m)?"That email isn't on the pilot invite list. Ask Andrew to add you.":/Invalid login/i.test(m)?"Wrong email or password.":/already registered/i.test(m)?"That email already has an account. Sign in instead.":m);b.disabled=false;b.textContent=mode==="in"?"Sign in":"Create account";}};};
   draw();}
 
-render();if(LIVE&&SES)pull();
+if(LIVE&&SES)own(SES.uid);
+render();if(LIVE&&SES)pull();else if(!LIVE)loadStaff().then(()=>{if(/^#?(home)?$/.test(location.hash)&&!$(".howto"))render();}).catch(()=>{});
 
 </script>
 </body>
