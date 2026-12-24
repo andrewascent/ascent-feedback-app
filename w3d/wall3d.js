@@ -50,11 +50,20 @@ export function mount(el,zone,opt={}){
       sc.add(new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:0xFF2E3F,transparent:true,opacity:.9})));}
   }
   // holds: hand-marked from wall photos, drawn as flat digital shapes; tap one to light up its route
-  const TEXZ={1:'w3d/tex/z1.json?v=1223a'};const HC={red:0xFF7A1F,crimson:0xC4213F,orange:0xFF6A2B,yellow:0xFFD640,yellow2:0xFFD640,green:0x4FC58A,seafoam:0x34C96A,blue:0x2F6BFF,blue2:0x2F6BFF,purple:0xCDB7E8,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,teal:0x4FC58A,lime:0x4FC58A,lime2:0x4FC58A,pink2:0xFF4FA3,red2:0xC4213F,black2:0x101114,white:0xF1E9CF,gray:0x8D9099,vol:0x6B6E78};
+  const TEXZ={1:'w3d/tex/z1.json?v=1224a'};const HC={red:0xFF7A1F,crimson:0xC4213F,orange:0xFF6A2B,yellow:0xFFD640,yellow2:0xFFD640,green:0x4FC58A,seafoam:0x34C96A,blue:0x2F6BFF,blue2:0x2F6BFF,purple:0xCDB7E8,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,teal:0x4FC58A,lime:0x4FC58A,lime2:0x4FC58A,pink2:0xFF4FA3,red2:0xC4213F,black2:0x101114,white:0xF1E9CF,gray:0x8D9099,vol:0x6B6E78};
   const HM=[];let picked=null;
+  // start and finish labels for the picked climb (read from the tape on the wall)
+  let TAPE=null,tags=[],tagOf=null;const TV=new THREE.Vector3();
+  const drawTape=()=>{const k=TAPE&&picked&&TAPE[picked]?picked:null;
+    if(k!==tagOf){tags.forEach(t=>{t.d.remove();t.o.remove();});tags=[];tagOf=k;if(k){const t=TAPE[k],add=(p,f)=>{const d=document.createElement('div');d.className='w3tape'+(f?' fin':'');d.textContent=f?'Finish':'Start';const o=document.createElement('div');o.className='w3ring';el.appendChild(o);el.appendChild(d);tags.push({d,o,p,f});};t.s.forEach(p=>add(p,0));add(t.f,1);}}
+    if(!k)return;const w=r.domElement.clientWidth,h=r.domElement.clientHeight,at=tags.map(t=>{TV.fromArray(t.p).project(cam);return[(TV.x+1)/2*w,(1-TV.y)/2*h];});
+    // two start holds close together share one label
+    const join=tags.length===3&&Math.abs(at[0][1]-at[1][1])<26&&Math.abs(at[0][0]-at[1][0])<80;
+    tags.forEach((t,i)=>{let[x,y]=at[i];t.o.style.display=fly||x<0||x>w||y<0||y>h?'none':'';t.o.style.transform=`translate(${Math.round(x-13)}px,${Math.round(y-13)}px)`;if(join&&i===1){t.d.style.display='none';return;}if(join&&i===0){x=Math.max(at[0][0],at[1][0]);y=(at[0][1]+at[1][1])/2;}
+      if(!t.f)t.d.textContent=join?'Start · 2 holds':'Start';t.d.style.display=fly||x<0||x>w||y<0||y>h?'none':'';const lw=t.f?56:join?112:50,left=x+22+lw>w-4;if(left&&join&&!t.f)x=Math.min(at[0][0],at[1][0]);t.d.style.transform=`translate(${Math.round(left?x-20-lw:x+20)}px,${Math.round(Math.max(4,Math.min(h-26,y-11)))}px)`;});};
   const paint=()=>{for(const m of HM){if(m.userData.c==='vol')continue;const on=!picked||m.userData.c===picked;m.material.opacity=on?1:.06;m.userData.ol.material.opacity=on?1:.05;m.userData.ol.material.color.setHex(picked&&on?0xffffff:m.userData.oc);}
     for(const w of FOC.wall)w.color.setHex(picked?0x26272c:STY.wall);for(const t of FOC.seam)t.opacity=t.userData.op*(picked?.3:1);if(opt.onFocus)opt.onFocus(!!picked);};
-  if(TEXZ[zone]&&!opt.noholds)fetch(TEXZ[zone]).then(r=>r.json()).then(js=>{for(const h of js.holds){
+  if(TEXZ[zone]&&!opt.noholds)fetch(TEXZ[zone]).then(r=>r.json()).then(js=>{TAPE=js.tape||null;for(const h of js.holds){
     const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(h.p,3));hg.setIndex(h.i);const vol=h.c==='vol';
     if(vol)hg.computeVertexNormals();
     const m=new THREE.Mesh(hg,vol&&h.e?new THREE.MeshStandardMaterial({color:0x747784,roughness:.85,metalness:0,flatShading:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}):new THREE.MeshBasicMaterial({color:HC[h.c]||0x888888,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:!vol,polygonOffset:true,polygonOffsetFactor:vol?-2:-6,polygonOffsetUnits:vol?-2:-6}));m.renderOrder=vol?1:2;
@@ -64,11 +73,21 @@ export function mount(el,zone,opt={}){
     m.userData={c:h.c,ol,oc};sc.add(m);sc.add(ol);HM.push(m);}
     if(opt.onHolds){const n={};for(const m of HM)if(m.userData.c!=='vol')n[m.userData.c]=(n[m.userData.c]||0)+1;opt.onHolds(n);}}).catch(()=>{});
   {let dn=null;const cv=r.domElement,rc=new THREE.Raycaster();
-    cv.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY,performance.now()];});
-    cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8||performance.now()-dn[2]>500){dn=null;return;}dn=null;
-      const b=cv.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1),cam);
-      const hit=rc.intersectObjects(HM.filter(m=>m.userData.c!=='vol'),false)[0];const c=hit?hit.object.userData.c:null;if(!c)return;picked=c!==picked?c:null;paint();if(typeof onPicked==='function')onPicked();
-      if(opt.onPick)opt.onPick(picked,picked?HM.filter(m=>m.userData.c===picked).length:0);});}
+    // px distance from the tap to a hold's outline on screen (0 = on it)
+    const V3_=new THREE.Vector3();const away=(m,x,y,b)=>{const a=m.geometry.attributes.position,q=[];for(let i=0;i<a.count;i++){V3_.fromBufferAttribute(a,i).project(cam);if(V3_.z>1)return 1e9;q.push([(V3_.x+1)/2*b.width,(1-V3_.y)/2*b.height]);}
+      let d=1e9,ins=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[ax,ay]=q[j],[bx,by]=q[i],ux=bx-ax,uy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy||1)));d=Math.min(d,Math.hypot(x-ax-ux*t,y-ay-uy*t));if((ay>y)!==(by>y)&&x<ux*(y-ay)/(uy||1e-9)+ax)ins=!ins;}
+      return ins?0:d;};
+    const downs=new Set();let multi=false;
+    cv.addEventListener('pointerdown',e=>{downs.add(e.pointerId);if(downs.size===1)multi=false;else multi=true;dn=[e.clientX,e.clientY,performance.now()];});
+    cv.addEventListener('pointercancel',e=>{downs.delete(e.pointerId);dn=null;});
+    cv.addEventListener('pointerup',e=>{downs.delete(e.pointerId);if(multi||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8||performance.now()-dn[2]>500){dn=null;return;}dn=null;
+      const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,hs=HM.filter(m=>m.userData.c!=='vol');rc.setFromCamera(new THREE.Vector2(x/b.width*2-1,-(y/b.height)*2+1),cam);
+      const hit=rc.intersectObjects(hs,false)[0],R=e.pointerType==='touch'?24:12;let c=hit?hit.object.userData.c:null,near=[];
+      if(!picked){const D={};for(const m of hs){const d=away(m,x,y,b),k=m.userData.c;if(d<=R&&!(D[k]<=d))D[k]=d;}
+        // a gray down-climb jug is not a climb: only take it when nothing else is close
+        const L=Object.keys(D).sort((p,q)=>(p==='gray')-(q==='gray')||D[p]-D[q]);if(!c||c==='gray')c=L[0]||c;near=L.filter(k=>k!==c&&k!=='gray').slice(0,3);}
+      if(!c)return;choose(c!==picked?c:null,near);});}
+  const choose=(c,near)=>{if(c&&!picked)keepSpot();picked=c;paint();onPicked();if(opt.onPick)opt.onPick(picked,picked?HM.filter(m=>m.userData.c===picked).length:0,near||[]);};
   const grid=new THREE.GridHelper(80,80,0x3a0b10,0x1a0608);grid.position.set(14,0,-18);sc.add(grid);
   const C=W.cams[zone];const tgt=new THREE.Vector3(...C.t);const home=new THREE.Vector3(...C.p);
   if(opt.pull)home.sub(tgt).multiplyScalar(opt.pull).add(tgt);cam.fov=55;cam.updateProjectionMatrix();cam.position.copy(home);const dist=home.distanceTo(tgt);
@@ -81,17 +100,17 @@ export function mount(el,zone,opt={}){
     cam.fov=Math.min(100,2*Math.atan(Math.max(tv,th/cam.aspect)*opt.fit)*180/Math.PI);cam.updateProjectionMatrix();}
   ctl.update();
   // sidestep: slide left/right along the wall, kept at standing height and within LIM metres of the start spot
-  const LIM=8;let glide=null,swx=0;
+  const LIM=8;let glide=null;
   const HR=(()=>{const f=tgt.clone().sub(home);f.y=0;f.normalize();return new THREE.Vector3(-f.z,0,f.x);})();
   const CR=()=>{const f=ctl.target.clone().sub(cam.position);f.y=0;f.normalize();return new THREE.Vector3(-f.z,0,f.x);};
-  const clamp=()=>{const d=ctl.target.clone().sub(tgt);const want=d.clone();want.y=picked?Math.max(-2,Math.min(2,d.y)):0;if(want.length()>LIM)want.setLength(LIM);
+  const clamp=()=>{const d=ctl.target.clone().sub(tgt);const want=d.clone();{const up=picked?2:GUARD?Math.max(0,1-cam.position.distanceTo(ctl.target)/VD())*2.6:0;want.y=Math.max(-Math.min(up,1.4),Math.min(up,d.y));}if(want.length()>LIM)want.setLength(LIM);
     const fix=want.sub(d);if(fix.lengthSq()>1e-9){ctl.target.add(fix);cam.position.add(fix);}};
   const step=dir=>{glide={v:CR().multiplyScalar(dir*1.5),t0:performance.now(),done:0};};
   // trackpad: two-finger swipe sideways slides along the wall, pinch zooms, vertical swipe scrolls the page
   r.domElement.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.stopImmediatePropagation();
-    if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();if(typeof GUARD!=='undefined'&&GUARD){swx+=e.deltaX;if(!fly&&Math.abs(swx)>90){goView(cur+(swx>0?1:-1));swx=0;}return;}const d=CR().multiplyScalar(e.deltaX*0.012);cam.position.add(d);ctl.target.add(d);}},{capture:true,passive:false});
+    if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();if(GUARD){slide(e.deltaX,0);return;}const d=CR().multiplyScalar(e.deltaX*0.012);cam.position.add(d);ctl.target.add(d);}},{capture:true,passive:false});
   // fly: smooth move of camera + target, used to frame a picked route and to go back home
-  let fly=null;const flyTo=(P,T)=>{glide=null;unlim();fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:P.clone(),t1:T.clone(),s:performance.now()};};
+  let fly=null;const flyTo=(P,T,L)=>{glide=null;unlim();fly={L,p0:cam.position.clone(),t0:ctl.target.clone(),p1:P.clone(),t1:T.clone(),s:performance.now()};};
   const frame=c=>{const ms=HM.filter(m=>m.userData.c===c);if(!ms.length)return;const pts=[],n=new THREE.Vector3(),ctr=new THREE.Vector3();
     for(const m of ms){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++)pts.push(new THREE.Vector3().fromBufferAttribute(a,i));
       if(!m.geometry.attributes.normal)m.geometry.computeVertexNormals();const nn=m.geometry.attributes.normal;for(let i=0;i<nn.count;i++)n.add(new THREE.Vector3().fromBufferAttribute(nn,i));}
@@ -105,6 +124,19 @@ export function mount(el,zone,opt={}){
       d=Math.max(2.5,Math.min(dist*2.4,d*need*1.45));}
     ctr.y+=d*th*.13; // aim a little high so the top hold sits clear of the route label
     flyTo(ctr.clone().addScaledVector(n,d),ctr);};
+  // two fingers slide the view along the wall, following the fingers; up and down opens up once you zoom in
+  let U=null,base=null;const VD=()=>{const v=VIEWS[cur];return v?v.p.distanceTo(v.t):dist;};
+  const slide=(dx,dy)=>{if(fly)return;const px=2*Math.tan(cam.fov*Math.PI/360)*cam.position.distanceTo(ctl.target)/r.domElement.clientHeight;const d=CR().multiplyScalar(dx*px);
+    if(U){const u=ctl.target.clone().sub(tgt).dot(HR),k=d.dot(HR),in_=Math.min(1,cam.position.distanceTo(ctl.target)/VD())*(U[1]-U[0])*.17,n=Math.max(U[0]+in_,Math.min(U[1]-in_,u+k))-u;d.copy(HR).multiplyScalar(n);}
+    d.y=dy*px;cam.position.add(d);ctl.target.add(d);clamp();
+    if(U&&!picked){let b=cur,bd=1e9;VIEWS.forEach((v,i)=>{const q=Math.abs(v.t.clone().sub(ctl.target).dot(HR));if(q<bd-.01){bd=q;b=i;}});if(b!==cur){cur=b;if(opt.onView)opt.onView(b);}}};
+  {const T=new Map();let c0=null;const mid=()=>{const a=[...T.values()];return[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];},cv=r.domElement;
+    cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;T.set(e.pointerId,[e.clientX,e.clientY]);c0=T.size===2?mid():null;});
+    // capture phase, so the slide lands before the zoom of the same move
+    cv.addEventListener('pointermove',e=>{if(!T.has(e.pointerId))return;T.set(e.pointerId,[e.clientX,e.clientY]);if(T.size!==2||!GUARD)return;const m=mid();if(c0)slide(c0[0]-m[0],m[1]-c0[1]);c0=m;},{capture:true});
+    for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>{T.delete(e.pointerId);c0=null;});}
+  // where you were looking from when you opened a climb: closing it brings you back there
+  const keepSpot=()=>{base=fly?{p:fly.p1.clone(),t:fly.t1.clone()}:{p:cam.position.clone(),t:ctl.target.clone()};};
   // set viewing spots: each zone gets a few fixed positions; at each one you can only look around a little
   const GUARD=!opt.free&&opt.az==null&&!opt.fit;const VIEWS=[];let ISORB=false;
   {const ORB=opt.orb||{2:[['Front',0,1],['Corner 1',1.05,.8],['Tip',1.5,.85],['Corner 2',2.1,1],['Back',2.9,1]],5:[['Left',1.0],['Front',0],['Right',-1.0]]}[zone];
@@ -117,18 +149,18 @@ export function mount(el,zone,opt={}){
           d=Math.min(18,Math.max(4,d*need*1.08));}
         d*=k||1;const P=ctr.clone().addScaledVector(o,d);P.y=1.7;VIEWS.push({n:nm,p:P,t:ctr.clone()});}}
     else{let u0=1e9,u1=-1e9;for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z]){const u=new THREE.Vector3(x,0,z).sub(tgt).dot(HR);u0=Math.min(u0,u);u1=Math.max(u1,u);}
-      const w=u1-u0,c=(u0+u1)/2,sh=u=>HR.clone().multiplyScalar(u);
+      U=[u0,u1];const w=u1-u0,c=(u0+u1)/2,sh=u=>HR.clone().multiplyScalar(u);
       if(w>7){VIEWS.push({n:'Left',p:home.clone().add(sh(c-w/4)),t:tgt.clone().add(sh(c-w/4))});const cc=zone==1?c:0;VIEWS.push({n:'Center',p:home.clone().add(sh(cc)),t:tgt.clone().add(sh(cc))});VIEWS.push({n:'Right',p:home.clone().add(sh(c+w/4)),t:tgt.clone().add(sh(c+w/4))});}
       else VIEWS.push({n:'Center',p:home.clone(),t:tgt.clone()});}}
-  const ORBZ=VIEWS.length&&ISORB;let cur=Math.max(0,VIEWS.findIndex(v=>v.n==='Center'));if(!ORBZ&&VIEWS[cur]&&VIEWS[cur].n==='Center'){home.copy(VIEWS[cur].p);tgt.copy(VIEWS[cur].t);cam.position.copy(home);ctl.target.copy(tgt);}
+  const ORBZ=VIEWS.length&&ISORB;let cur=Math.max(0,VIEWS.findIndex(v=>v.n==='Center'));if(!ORBZ&&VIEWS[cur]&&VIEWS[cur].n==='Center'){const s0=VIEWS[cur].t.clone().sub(tgt).dot(HR);if(U)U=[U[0]-s0,U[1]-s0];home.copy(VIEWS[cur].p);tgt.copy(VIEWS[cur].t);cam.position.copy(home);ctl.target.copy(tgt);}
   function unlim(){if(!GUARD)return;ctl.minAzimuthAngle=-Infinity;ctl.maxAzimuthAngle=Infinity;ctl.minDistance=0.5;ctl.maxDistance=200;}
-  function lim(P,T){if(!GUARD)return;const o=P.clone().sub(T),th=Math.atan2(o.x,o.z),d=o.length();ctl.minAzimuthAngle=th-0.4;ctl.maxAzimuthAngle=th+0.4;ctl.minDistance=Math.max(1.5,d*0.5);ctl.maxDistance=d*1.3;}
-  const goView=i=>{if(i<0||i>=VIEWS.length)return;cur=i;if(picked){picked=null;paint();if(opt.onPick)opt.onPick(null,0);}flyTo(VIEWS[i].p,VIEWS[i].t);if(opt.onView)opt.onView(i);};
-  if(GUARD){ctl.enablePan=false;if(ORBZ){cam.position.copy(VIEWS[0].p);ctl.target.copy(VIEWS[0].t);ctl.update();lim(VIEWS[0].p,VIEWS[0].t);}else lim(home,tgt);}
-  const onPicked=()=>{if(picked)frame(picked);else flyTo(VIEWS[cur].p,VIEWS[cur].t);};
+  function lim(P,T){if(!GUARD)return;const o=P.clone().sub(T),th=Math.atan2(o.x,o.z),d=o.length();ctl.minAzimuthAngle=th-0.4;ctl.maxAzimuthAngle=th+0.4;ctl.minDistance=Math.max(1.5,d*(picked?.5:.25));ctl.maxDistance=d*1.3;}
+  const goView=i=>{if(i<0||i>=VIEWS.length)return;cur=i;base=null;if(picked){picked=null;paint();if(opt.onPick)opt.onPick(null,0);}flyTo(VIEWS[i].p,VIEWS[i].t);if(opt.onView)opt.onView(i);};
+  if(GUARD){ctl.enablePan=false;ctl.zoomToCursor=true;if(ORBZ){cam.position.copy(VIEWS[0].p);ctl.target.copy(VIEWS[0].t);ctl.update();lim(VIEWS[0].p,VIEWS[0].t);}else lim(home,tgt);}
+  const onPicked=()=>{if(picked)frame(picked);else{const b=base||VIEWS[cur];base=null;flyTo(b.p,b.t,VIEWS[cur]);}};
   let run=true;const loop=()=>{if(!run)return;if(!document.body.contains(el)){run=false;r.dispose();return;}
-    if(fly){const k=Math.min(1,(performance.now()-fly.s)/520),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1){const f=fly;fly=null;lim(f.p1,f.t1);}}
+    if(fly){const k=Math.min(1,(performance.now()-fly.s)/520),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1){const f=fly;fly=null;if(f.L)lim(f.L.p,f.L.t);else lim(f.p1,f.t1);}}
     else if(glide){const k=Math.min(1,(performance.now()-glide.t0)/280),e=1-(1-k)*(1-k),d=glide.v.clone().multiplyScalar(e-glide.done);glide.done=e;cam.position.add(d);ctl.target.add(d);if(k>=1)glide=null;}
-    ctl.update();if(!fly)clamp();r.render(sc,cam);requestAnimationFrame(loop);};loop();
-  return {stop(){run=false;r.dispose();},pick(c,quiet){picked=c||null;paint();onPicked();if(quiet)return;if(opt.onPick)opt.onPick(picked,picked?HM.filter(m=>m.userData.c===picked).length:0);},reset(){glide=null;fly=null;unlim();cam.position.copy(VIEWS[cur].p);ctl.target.copy(VIEWS[cur].t);lim(VIEWS[cur].p,VIEWS[cur].t);},views:VIEWS.map(v=>v.n),view(i){goView(i);},cur(){return cur;},left(){step(-1);},right(){step(1);}};
+    ctl.update();if(!fly)clamp();r.render(sc,cam);drawTape();requestAnimationFrame(loop);};loop();
+  return {stop(){run=false;r.dispose();},pick(c,quiet){if(c&&!picked)keepSpot();picked=c||null;paint();onPicked();if(quiet)return;if(opt.onPick)opt.onPick(picked,picked?HM.filter(m=>m.userData.c===picked).length:0);},reset(){glide=null;fly=null;base=null;unlim();cam.position.copy(VIEWS[cur].p);ctl.target.copy(VIEWS[cur].t);lim(VIEWS[cur].p,VIEWS[cur].t);},views:VIEWS.map(v=>v.n),view(i){goView(i);},cur(){return cur;},left(){step(-1);},right(){step(1);}};
 }
