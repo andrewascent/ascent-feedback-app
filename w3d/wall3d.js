@@ -50,7 +50,7 @@ export function mount(el,zone,opt={}){
       sc.add(new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:0xFF2E3F,transparent:true,opacity:.9})));}
   }
   // holds: hand-marked from wall photos, drawn as flat digital shapes; tap one to light up its route
-  const TEXZ={1:'w3d/tex/z1.json?v=1223a'};const HC={red:0xF0452A,crimson:0xC4213F,orange:0xFF6A2B,yellow:0xFFD640,yellow2:0xFFD640,green:0x4FC58A,seafoam:0x34C96A,blue:0x2F6BFF,blue2:0x2F6BFF,purple:0xCDB7E8,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,teal:0x4FC58A,lime:0x4FC58A,lime2:0x4FC58A,pink2:0xFF4FA3,red2:0xC4213F,black2:0x101114,white:0xF1E9CF,gray:0x8D9099,vol:0x6B6E78};
+  const TEXZ={1:'w3d/tex/z1.json?v=1223a'};const HC={red:0xFF7A1F,crimson:0xC4213F,orange:0xFF6A2B,yellow:0xFFD640,yellow2:0xFFD640,green:0x4FC58A,seafoam:0x34C96A,blue:0x2F6BFF,blue2:0x2F6BFF,purple:0xCDB7E8,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,teal:0x4FC58A,lime:0x4FC58A,lime2:0x4FC58A,pink2:0xFF4FA3,red2:0xC4213F,black2:0x101114,white:0xF1E9CF,gray:0x8D9099,vol:0x6B6E78};
   const HM=[];let picked=null;
   const paint=()=>{for(const m of HM){if(m.userData.c==='vol')continue;const on=!picked||m.userData.c===picked;m.material.opacity=on?1:.06;m.userData.ol.material.opacity=on?1:.05;m.userData.ol.material.color.setHex(picked&&on?0xffffff:m.userData.oc);}
     for(const w of FOC.wall)w.color.setHex(picked?0x26272c:STY.wall);for(const t of FOC.seam)t.opacity=t.userData.op*(picked?.3:1);if(opt.onFocus)opt.onFocus(!!picked);};

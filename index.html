@@ -742,7 +742,7 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 <!-- Bottom tabs removed Dec 21: the avatar button (top right of the main page) is the one way to the profile -->
 <script>
 const ROUTES={
-1:[["?","Red",3],["?","Blue",1],["?","Yellow",9],["?","Black",12],["?","Blue",6],["?","White",16],["?","Yellow",13],["?","Red",18],["?","Green",8],["?","Green",2],["?","Pink",4],["?","Black",5],["?","Green",7],["?","Pink",10],["?","White",11],["?","Red",14],["?","Green",15],["?","Lavender",17]],
+1:[["?","Orange",3],["?","Blue",1],["?","Yellow",9],["?","Black",12],["?","Blue",6],["?","White",16],["?","Yellow",13],["?","Red",18],["?","Green",8],["?","Green",2],["?","Pink",4],["?","Black",5],["?","Green",7],["?","Pink",10],["?","White",11],["?","Red",14],["?","Green",15],["?","Lavender",17]],
 2:[["v0","Red"],["v1","Black"],["v2","Pink"],["v2","Green"],["v3","Orange"],["v3","Blue"],["v4","White"],["v4","Lavender"],["v5","White"],["v5","Blue"],["v6","Seafoam"],["v6","Seafoam"],["v7","Pink"],["v7","Lavender"],["v8","Yellow"],["v8","Green"],["v10","Red"],["v11","Black"]],
 3:[["vFun","Green"],["v0","Black"],["v1","Yellow"],["v1","Seafoam"],["v2","Orange"],["v3","White"],["v3","Pink"],["v4","Orange"],["v4","Green"],["v4","Yellow"],["v5","Pink"],["v5","Lavender"],["v6","Black"],["v7","Blue"],["v7","Red"],["v8","White"],["v8","Lavender"],["v9","Blue"]],
 4:[["vFun","White"],["v0","Black"],["v1","Pink"],["v1","Yellow"],["v2","Seafoam"],["v2","Green"],["v3","Yellow"],["v3","Blue"],["v4","Pink"],["v4","Lavender"],["v5","Red"],["v5","Orange"],["v6","Lavender"],["v6","Green"],["v7","Red"],["v7","Seafoam"],["v8","Blue"],["v9","White"],["v9","Orange"],["v10","Black"]],
@@ -899,7 +899,7 @@ const inlSheet=c=>{sheet(c,{host:$("#zlist"),close:()=>V3&&V3.z===c.z&&V3.on()?V
 // WANT: the climb a link asked for. It lights up on the 3D wall as soon as the holds have loaded.
 let WANT=null;
 function mount3d(z){V3=null;const el=$("#w3d");try{const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;}catch(e){return;}
-  import("./w3d/wall3d.js?v=1223b").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
+  import("./w3d/wall3d.js?v=1223c").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
     const vb=document.createElement("div");vb.className="w3views";vb.setAttribute("role","group");vb.setAttribute("aria-label","Viewing spot");const HM=HOLDMAP[z]||{};    const v=m.mount(el,z,{onPick:(c,n)=>{chip.hidden=!c;const i=HM[c],r=c&&i!=null?climb(z,i):null,open=$(".sheet.inl"),keep=r&&open&&open.dataset.id===r.id;if(!keep)closeInl();if(!c)return;
       chip.innerHTML=`<i style="background:${r?HEX[r.color]:"#8D9099"}"></i><span>${r?isGrade(r.grade)?`${r.tag?name(r):r.color} · ${gradeLabel(r)}`:`${name(r)} · Grade not set`:`${c} · ${n} holds`}</span><b>×</b>`;
       chip.querySelector("b").onclick=()=>v.pick(null);
@@ -930,7 +930,7 @@ const daysSince=d=>Math.max(0,Math.round((new Date(TODAY+"T00:00")-d)/864e5));
 function zoneStatus(z){if(STRIPPED[z])return{k:"reset",t:"Being reset"};const d=resetDate(z);if(!d)return{k:"set",t:"Settled"};
   const n=daysSince(d);return n<=14?{k:"fresh",t:"Fresh"}:n<=42?{k:"set",t:"Settled"}:{k:"old",t:"Coming down soon"};}
 const needCount=z=>STRIPPED[z]?0:ROUTES[z].filter((_,i)=>{const id=rid(z,i),c=crowd(id);return !FB[id]&&(!c||c.n<10);}).length;
-function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg?v=1223b" alt="" loading="lazy">`;if(!PANO[z]&&GYM.b[z]){const[x,y,w,h]=gymBox(z);return `<svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gymInner(z,"t"+z)}</svg>`;}if(PANO[z]){const W=PANO[z];return `<svg viewBox="0 ${W.h*.12} ${W.w} ${W.h*.88}" preserveAspectRatio="${z==8?"xMidYMid meet":"xMidYMid slice"}" aria-hidden="true">${panoInner(z,null,"h")}</svg>`;}
+function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg?v=1223c" alt="" loading="lazy">`;if(!PANO[z]&&GYM.b[z]){const[x,y,w,h]=gymBox(z);return `<svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gymInner(z,"t"+z)}</svg>`;}if(PANO[z]){const W=PANO[z];return `<svg viewBox="0 ${W.h*.12} ${W.w} ${W.h*.88}" preserveAspectRatio="${z==8?"xMidYMid meet":"xMidYMid slice"}" aria-hidden="true">${panoInner(z,null,"h")}</svg>`;}
   const g=ZONES[z],pts=g.p.split(" ").map(p=>p.split(",").map(Number)),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-20,y0=Math.min(...ys)-20,w=Math.max(...xs)-x0+20,h=Math.max(...ys)-y0+20;
   return `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polygon points="${g.p}" fill="#141518" stroke="#F4F4F5" stroke-opacity=".5" stroke-width="3" stroke-dasharray="10 8"/></svg>`;}
 // Avatar: a glowing stick-figure climber. LOOK holds the equipped cosmetics (for later rewards).
@@ -2123,7 +2123,7 @@ const BROKEN=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15
 const HOWKEY="ascent-howto-v1";let HOWSEEN=null;try{HOWSEEN=localStorage.getItem(HOWKEY);}catch(e){}
 const howWho=()=>LIVE&&SES?SES.uid:"demo";
 function howTo(){if($(".howto"))return;const z=PILOT[0]||1,star=on=>`<svg class="${on?"on":""}" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
-  const S=[["Find your climb",`Tap a climb in the list, or tap its holds on the 3D wall.`,`<img src="w3d/th/z${z}.jpg?v=1223b" alt=""><span class="htap" style="left:67%;top:37%"></span>`],
+  const S=[["Find your climb",`Tap a climb in the list, or tap its holds on the 3D wall.`,`<img src="w3d/th/z${z}.jpg?v=1223c" alt=""><span class="htap" style="left:67%;top:37%"></span>`],
     ["Rate it","Say if you sent it, suggest a grade, and give it stars. It saves as you tap.",`<div class="hmr"><span class="on">Sent it</span><span>Flashed</span><span>Not yet</span></div><div class="hmr"><span>V3</span><span class="on">V4</span><span>V5</span><span>V6</span></div><div class="hst">${[1,2,3,4,5].map(n=>star(n<5)).join("")}</div>`],
     ["Level up","Ratings earn points. Notes for the setters earn more. Points unlock levels, gear, and moves.",`<div class="hlv"><span class="who1">${avatar()}</span><ul>${LEVELS.slice(0,4).map(([,n],i)=>`<li class="${i?"":"on"}">${n}</li>`).join("")}</ul></div>`],
     ["Tell us the truth",`This is a test version. Tell us what you love and what you hate. The button is at the bottom of the main page.`,`<div class="hbig">${HEART}${BROKEN}</div>`]];
@@ -2165,7 +2165,7 @@ function homePage(){const p=progress();
     ${isStaff()&&STAFF&&STAFF.open?`<button class="salert" id="sal"><b>${STAFF.open} safety flag${STAFF.open>1?"s":""} to check</b><small>${esc([...new Set(STAFF.flags.filter(f=>!f.done).map(f=>name(byId(f.id))))].slice(0,3).join(", "))}</small>${CHEV}</button>`:""}
     ${fz?`<button class="rate" id="rate" aria-label="Climb the freshest zone: Zone ${fz}"><span class="rplus">${fz}</span><span><b>Freshest zone</b><small>Zone ${fz}${resetDate(fz)?` · Reset ${resetDate(fz).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}${fl?` · ${fl} to rate`:" · All rated"}</small></span></button>`:""}
     ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
-      <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg?v=1223b" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
+      <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg?v=1223c" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
       ${climbGrid(pz,pl)}</section>`
     :`<section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
       ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>Need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>`}
