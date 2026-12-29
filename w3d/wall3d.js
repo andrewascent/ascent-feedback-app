@@ -51,6 +51,8 @@ export function mount(el,zone,opt={}){
   }
   // holds: hand-marked from wall photos, drawn as flat digital shapes; tap one to light up its route
   const TEXZ={1:'w3d/tex/z1.json?v=1224a'};const HC={red:0xFF7A1F,crimson:0xC4213F,orange:0xFF6A2B,yellow:0xFFD640,yellow2:0xFFD640,green:0x4FC58A,seafoam:0x34C96A,blue:0x2F6BFF,blue2:0x2F6BFF,purple:0xCDB7E8,pink:0xFF4FA3,black:0x101114,cream:0xF1E9CF,lavender:0xCDB7E8,teal:0x4FC58A,lime:0x4FC58A,lime2:0x4FC58A,pink2:0xFF4FA3,red2:0xC4213F,black2:0x101114,white:0xF1E9CF,gray:0x8D9099,vol:0x6B6E78};
+  // Zone 1: #8 and #2 are teal, #7 and #15 are green (checked against the wall photos, Dec 28)
+  if(+zone===1){HC.green=HC.teal=0x5FD9C0;HC.lime=HC.lime2=0x5CC83A;}
   const HM=[];let picked=null;
   // start and finish labels for the picked climb (read from the tape on the wall)
   let TAPE=null,tags=[],tagOf=null;const TV=new THREE.Vector3();
@@ -158,9 +160,9 @@ export function mount(el,zone,opt={}){
   const goView=i=>{if(i<0||i>=VIEWS.length)return;cur=i;base=null;if(picked){picked=null;paint();if(opt.onPick)opt.onPick(null,0);}flyTo(VIEWS[i].p,VIEWS[i].t);if(opt.onView)opt.onView(i);};
   if(GUARD){ctl.enablePan=false;ctl.zoomToCursor=true;if(ORBZ){cam.position.copy(VIEWS[0].p);ctl.target.copy(VIEWS[0].t);ctl.update();lim(VIEWS[0].p,VIEWS[0].t);}else lim(home,tgt);}
   const onPicked=()=>{if(picked)frame(picked);else{const b=base||VIEWS[cur];base=null;flyTo(b.p,b.t,VIEWS[cur]);}};
-  let run=true;const loop=()=>{if(!run)return;if(!document.body.contains(el)){run=false;r.dispose();return;}
+  let run=true;const loop=()=>{if(!run)return;if(!document.body.contains(el)){run=false;r.dispose();r.forceContextLoss();return;}
     if(fly){const k=Math.min(1,(performance.now()-fly.s)/520),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1){const f=fly;fly=null;if(f.L)lim(f.L.p,f.L.t);else lim(f.p1,f.t1);}}
     else if(glide){const k=Math.min(1,(performance.now()-glide.t0)/280),e=1-(1-k)*(1-k),d=glide.v.clone().multiplyScalar(e-glide.done);glide.done=e;cam.position.add(d);ctl.target.add(d);if(k>=1)glide=null;}
     ctl.update();if(!fly)clamp();r.render(sc,cam);drawTape();requestAnimationFrame(loop);};loop();
-  return {stop(){run=false;r.dispose();},pick(c,quiet){if(c&&!picked)keepSpot();picked=c||null;paint();onPicked();if(quiet)return;if(opt.onPick)opt.onPick(picked,picked?HM.filter(m=>m.userData.c===picked).length:0);},reset(){glide=null;fly=null;base=null;unlim();cam.position.copy(VIEWS[cur].p);ctl.target.copy(VIEWS[cur].t);lim(VIEWS[cur].p,VIEWS[cur].t);},views:VIEWS.map(v=>v.n),view(i){goView(i);},cur(){return cur;},left(){step(-1);},right(){step(1);}};
+  return {stop(){run=false;r.dispose();r.forceContextLoss();},pick(c,quiet){if(c&&!picked)keepSpot();picked=c||null;paint();onPicked();if(quiet)return;if(opt.onPick)opt.onPick(picked,picked?HM.filter(m=>m.userData.c===picked).length:0);},reset(){glide=null;fly=null;base=null;unlim();cam.position.copy(VIEWS[cur].p);ctl.target.copy(VIEWS[cur].t);lim(VIEWS[cur].p,VIEWS[cur].t);},views:VIEWS.map(v=>v.n),view(i){goView(i);},cur(){return cur;},left(){step(-1);},right(){step(1);}};
 }

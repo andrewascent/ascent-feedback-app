@@ -70,7 +70,7 @@ h2{font-size:22px;font-weight:800}
 .w3ring{position:absolute;left:0;top:0;width:26px;height:26px;border:1.5px solid #F4F4F5;border-radius:50%;pointer-events:none}
 .w3tape{position:absolute;left:0;top:0;height:22px;padding:0 8px;display:flex;align-items:center;white-space:nowrap;pointer-events:none;font:700 12px/1 Inter,sans-serif;color:#050505;background:#F4F4F5;border-radius:4px}.w3tape.fin{color:#F4F4F5;background:#050505;box-shadow:inset 0 0 0 1.5px #F4F4F5}
 .w3near{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}.w3near[hidden]{display:none}.w3near em{flex:none;font:500 12px Inter,sans-serif;color:#C9CAD1}.w3near button{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;font:600 12px "JetBrains Mono",monospace;color:#F4F4F5;background:rgba(5,5,5,.86);border:1px solid #3a3a41;border-radius:6px}.w3near i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px #5a5b63}
-.w3reset{position:absolute;right:8px;top:8px;font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:#F4F4F5;background:rgba(5,5,5,.7);border:1px solid #333;border-radius:6px;padding:5px 10px;font-size:15px;line-height:1}
+.w3reset{position:absolute;right:8px;top:8px;font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:#F4F4F5;background:rgba(5,5,5,.7);border:1px solid #333;border-radius:6px;padding:5px 10px;font-size:15px;line-height:1;min-width:44px;min-height:44px}
 .strip{display:flex;gap:3px;width:max-content}
 .strip svg{display:block;width:max(150cqw,560px);height:auto;flex:none;scroll-snap-align:start}
 .strip.one svg{width:max(150cqw,560px)}
@@ -459,7 +459,7 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 .pzp{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}.pzp b{color:var(--ink)}
 .pzr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .pzb{display:flex;align-items:center;gap:7px;min-height:44px;padding:6px 9px;border:0;border-radius:4px;background:var(--surface);box-shadow:0 0 0 1px var(--line);font:700 13px "JetBrains Mono",monospace;color:var(--ink);text-align:left}
-.pzb .sw{width:14px;height:14px;flex:none}.pzb svg{width:15px;height:15px;margin-left:auto;fill:none;stroke:var(--accent);stroke-width:3}
+.pzb small{display:block;margin-top:1px;font:500 12px "JetBrains Mono",monospace;color:var(--muted)}.pzb.won small{color:inherit}.pzb .sw{width:14px;height:14px;flex:none}.pzb svg{width:15px;height:15px;margin-left:auto;fill:none;stroke:var(--accent);stroke-width:3}
 .pzb.on{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--line))}
 .gz.later{cursor:default}.gz.later polygon{fill:transparent;stroke:#5A5B63;stroke-dasharray:12 9}.gz.later rect{fill:#3A3B42}.gz.later text{fill:#8A8B92}
 .gz.later:hover polygon,.gz.later:active polygon{fill:rgba(255,255,255,.04)}
@@ -592,7 +592,7 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 .sheet .stars button[aria-pressed="true"] svg{fill:var(--accent);stroke:var(--accent);filter:none}
 .sheet .tries{padding:6px 0 0}.sheet .tries .tl{font:500 13px var(--f);text-transform:none;letter-spacing:0;color:var(--muted)}
 .sheet .tries .step button{min-height:36px;width:40px}
-.sheet .chips{gap:6px}.sheet .chips button{min-height:36px;padding:6px 12px;border-radius:18px;font:500 14px var(--f);background:transparent;box-shadow:inset 0 0 0 1px #2a2a31;color:#C9C9CE}
+.sheet .chips{gap:6px}.sheet .chips button{min-height:44px;padding:6px 12px;border-radius:18px;font:500 14px var(--f);background:transparent;box-shadow:inset 0 0 0 1px #2a2a31;color:#C9C9CE}
 .sheet .chips.tags button.g[aria-pressed="true"]{background:var(--ink);color:#050505;box-shadow:none}
 .sheet .chips.tags button.b[aria-pressed="true"]{background:var(--accent);color:#050505;box-shadow:none}
 .sheet .fa{padding:0 0 12px;border:0;background:transparent;font-size:12px}.sheet .fa b{font-size:12px;padding:1px 5px}
@@ -745,7 +745,8 @@ button.fa{width:100%;text-align:left;color:inherit;cursor:pointer}button.fa .che
 <!-- Bottom tabs removed Dec 21: the avatar button (top right of the main page) is the one way to the profile -->
 <script>
 const ROUTES={
-1:[["?","Orange",3],["?","Blue",1],["?","Yellow",9],["?","Black",12],["?","Blue",6],["?","White",16],["?","Yellow",13],["?","Red",18],["?","Green",8],["?","Green",2],["?","Pink",4],["?","Black",5],["?","Green",7],["?","Pink",10],["?","White",11],["?","Red",14],["?","Green",15],["?","Lavender",17]],
+// Zone 1 grades: the tags on the wall, from the setters' sheet "Zone 1 2026", tab 12.20.26 (the sheet calls #2 Lavender; on the wall it is seafoam)
+1:[["V1/V2","Orange",3],["V0/V1","Blue",1],["V4/V5","Yellow",9],["V6/V7","Black",12],["V2/V3","Blue",6],["V8/V9","White",16],["V6/V7","Yellow",13],["V9+","Red",18],["V3/V4","Seafoam",8],["V0/V1","Seafoam",2],["V1/V2","Pink",4],["V2/V3","Black",5],["V3/V4","Green",7],["V5/V6","Pink",10],["V5/V6","White",11],["V7/V8","Red",14],["V7/V8","Green",15],["V8/V9","Lavender",17]],
 2:[["v0","Red"],["v1","Black"],["v2","Pink"],["v2","Green"],["v3","Orange"],["v3","Blue"],["v4","White"],["v4","Lavender"],["v5","White"],["v5","Blue"],["v6","Seafoam"],["v6","Seafoam"],["v7","Pink"],["v7","Lavender"],["v8","Yellow"],["v8","Green"],["v10","Red"],["v11","Black"]],
 3:[["vFun","Green"],["v0","Black"],["v1","Yellow"],["v1","Seafoam"],["v2","Orange"],["v3","White"],["v3","Pink"],["v4","Orange"],["v4","Green"],["v4","Yellow"],["v5","Pink"],["v5","Lavender"],["v6","Black"],["v7","Blue"],["v7","Red"],["v8","White"],["v8","Lavender"],["v9","Blue"]],
 4:[["vFun","White"],["v0","Black"],["v1","Pink"],["v1","Yellow"],["v2","Seafoam"],["v2","Green"],["v3","Yellow"],["v3","Blue"],["v4","Pink"],["v4","Lavender"],["v5","Red"],["v5","Orange"],["v6","Lavender"],["v6","Green"],["v7","Red"],["v7","Seafoam"],["v8","Blue"],["v9","White"],["v9","Orange"],["v10","Black"]],
@@ -809,7 +810,7 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const GRADES=["vFun","v0","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11"];
 // Split grades like "V3/V4": the lower grade decides the folder.
-const lo=g=>/^V\d+\/V\d+$/i.test(g||"")?g.split("/")[0].toLowerCase():g;const isGrade=g=>GRADES.includes(lo(g));
+const lo=g=>/^V\d+(\/V\d+|\+)$/i.test(g||"")?g.split(/[/+]/)[0].toLowerCase():g;const isGrade=g=>GRADES.includes(lo(g));
 const NEW_ZONES=[4];
 const ZC={1:"#F4F4F5",2:"#F4F4F5",3:"#F4F4F5",4:"#FF2E3F",5:"#F4F4F5",6:"#F4F4F5",7:"#F4F4F5",8:"#FF2E3F"};
 const ZT={1:"#050505",2:"#050505",3:"#050505",4:"#050505",5:"#050505",6:"#050505",7:"#050505",8:"#050505"};
@@ -828,22 +829,28 @@ function photoRoutes(z){const P=PHOTO_WALLS[z],used=new Set(),out=[];if(!P)retur
 for(const z in PHOTO_WALLS)photoRoutes(+z);
 
 // ===== Storage (this phone only in the prototype)
-const KEY="ascent-fb-v2";let FB={};try{FB=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
+const KEY="ascent-fb-v2";let FB={};
+// a damaged saved rating is skipped or repaired, so it can never blank the whole app
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+const fbClean=o=>{const out={};if(isObj(o))Object.entries(o).forEach(([id,f])=>{if(!isObj(f))return;["good","bad","where","stop"].forEach(k=>{if(!Array.isArray(f[k])&&(k!=="stop"||k in f))f[k]=[];});
+  ["note","memo","at"].forEach(k=>{if(k in f&&typeof f[k]!=="string")delete f[k];});if("stars" in f&&!(f.stars>=1&&f.stars<=5))delete f.stars;if("tries" in f&&!(f.tries>=1))delete f.tries;if("spot" in f&&!(Array.isArray(f.spot)&&f.spot.length===2))delete f.spot;
+  if("days" in f){if(isObj(f.days))Object.keys(f.days).forEach(d=>{if(!/^\d{4}-\d\d-\d\d$/.test(d)||!(f.days[d]>=1))delete f.days[d];});else delete f.days;}out[id]=f;});return out;};
+const profClean=p=>{if(!isObj(p))return{};["gear","next"].forEach(k=>{if(k in p&&!isObj(p[k]))delete p[k];});["name","title","move","grade","inUp"].forEach(k=>{if(k in p&&typeof p[k]!=="string")delete p[k];});if("hIn" in p&&!(p.hIn>=36&&p.hIn<=100))delete p.hIn;return p;};
+try{FB=fbClean(JSON.parse(localStorage.getItem(KEY)));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(FB));}catch(e){}};
 // The gym's day: New Haven time, and it turns over at 10 PM, when the gym closes
 const gymDay=t=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date((t||Date.now())+2*36e5));
 let TODAY=gymDay();
-const doneIn=z=>ROUTES[z].filter((_,i)=>FB[rid(z,i)]).length;
 
 // ===== What other climbers said (example data until the app has a shared backend)
 function crowd(id){const m0=/^z(\d+)-/.exec(id);if(LIVE&&m0&&SETBASE[m0[1]])return null; // live app, real set: no example numbers
   const h=hash(id+"crowd");if(h%7===0)return null;
   const n=6+h%23,bias=[-2,-1,0,0,1,2,1][h%7],e=Math.max(1,Math.round(n*(.25-bias*.15))),hd=Math.max(1,Math.round(n*(.25+bias*.17)));
   return{n,easy:e,right:Math.max(0,n-e-hd),hard:hd,stars:(3+(h>>>5)%20/10).toFixed(1)};}
-const feelWord=c=>{const m=Math.max(c.easy,c.right,c.hard);return m===c.right?"Feels right":m===c.hard?"Feels harder":"Feels easier";};
+const feelWord=c=>{const m=Math.max(c.easy,c.right,c.hard);return m===c.right?"Feels right":m===c.hard?"Feels harder":"Feels softer";};
 function crowdBar(c,big){if(c&&c.n<5)return big?`<p class="muted" style="margin:0">${c.n} of 5 ratings needed before we show this.</p>`:"";if(!c)return big?`<p class="muted" style="margin:0">No ratings yet. Be the first.</p>`:"";const p=k=>Math.round(c[k]/c.n*100);
-  return `<div class="cbar ${big?"big":""}" role="img" aria-label="${c.n} climbers: ${p("easy")}% easier, ${p("right")}% about right, ${p("hard")}% harder"><i class="e" style="flex:${c.easy}"></i><i class="r" style="flex:${c.right}"></i><i class="h" style="flex:${c.hard}"></i></div>
-    ${big?`<div class="clab"><span>Easier ${p("easy")}%</span><span>Right ${p("right")}%</span><span>Harder ${p("hard")}%</span></div>`:""}`;}
+  return `<div class="cbar ${big?"big":""}" role="img" aria-label="${c.n} climbers: ${p("easy")}% softer, ${p("right")}% about right, ${p("hard")}% harder"><i class="e" style="flex:${c.easy}"></i><i class="r" style="flex:${c.right}"></i><i class="h" style="flex:${c.hard}"></i></div>
+    ${big?`<div class="clab"><span>Softer ${p("easy")}%</span><span>Right ${p("right")}%</span><span>Harder ${p("hard")}%</span></div>`:""}`;}
 
 // ===== First ascents (FA). Example names until the app has real accounts; your own FA is saved on this phone.
 const FAKEY="ascent-fa-v1";let MYFA={};try{MYFA=JSON.parse(localStorage.getItem(FAKEY))||{};}catch(e){}
@@ -868,29 +875,20 @@ const changeOf=id=>CHANGES.find(x=>x.id===id);
 
 
 // ===== Progression: one ladder, earned only by giving feedback
-const CHKEY="ascent-ch-v2";let CHD=[];try{CHD=JSON.parse(localStorage.getItem(CHKEY))||[];}catch(e){}
+const CHKEY="ascent-ch-v2";let CHD=[];try{CHD=JSON.parse(localStorage.getItem(CHKEY));}catch(e){}if(!Array.isArray(CHD))CHD=[];
 const detailed=f=>(f.good&&f.good.length)||(f.where&&f.where.length)||f.spot||(f.bad&&f.bad.length)||((f.note||"").trim().length>=20);
 const ptsOf=f=>1+(detailed(f)?1:0)+((f.note||"").trim().length>=20?1:0);
 const LEVELS=[[0,"Gumby"],[6,"Spotter"],[18,"Beta Scout"],[40,"Crux Reader"],[80,"Route Doctor"]];
 function progress(){const fs=Object.entries(FB).filter(([id])=>byId(id));const impact=fs.filter(([id])=>changeOf(id)).length;
   const pts=fs.reduce((a,[,f])=>a+ptsOf(f),0)+CHD.length*2+impact*5;let li=0;LEVELS.forEach(([t],i)=>{if(pts>=t)li=i;});
   const nxt=LEVELS[li+1],cur=LEVELS[li][0];return{ids:fs.map(([id])=>id),pts,li,name:LEVELS[li][1],next:nxt&&nxt[1],need:nxt?nxt[0]-pts:0,pct:nxt?(pts-cur)/(nxt[0]-cur):1,impact,count:fs.length,
-    det:fs.filter(([,f])=>(f.note||"").trim().length>=20).length,zoneDone:Object.keys(ROUTES).some(z=>doneIn(z)===ROUTES[z].length)};}
-const BADGES=[["first","First review",p=>p.count>=1,"#8A8D94"],["detail","Detail matters",p=>p.det>=5,"#F4F4F5"],["zone","Zone complete",p=>p.zoneDone,"#FF2E3F"],["change","Changemaker",p=>p.impact>=1,"#FF2E3F"]];
+    det:fs.filter(([,f])=>(f.note||"").trim().length>=20).length};}
 const hexBadge=(col,on,n)=>`<svg viewBox="0 0 44 48" aria-hidden="true"><path d="M22 2l19 11v22L22 46 3 35V13z" fill="${on?col:"var(--chip)"}" stroke="${on?"rgba(0,0,0,.15)":"var(--line)"}" stroke-width="1.5"/>${n!=null?`<text x="22" y="25" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="800" fill="${on?"#fff":"var(--muted)"}">${n}</text>`:`<path d="M15 24.5l5 5 9-10" fill="none" stroke="${on?"#fff":"var(--muted)"}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="${on?1:.5}"/>`}</svg>`;
 function levelCard(p,big){return `<div class="lvl ${big?"big":""}"><span class="lb">${hexBadge("#FF2E3F",1,p.li+1)}</span><div class="lm"><b>${p.name}</b>
   <div class="pbar"><i style="width:${Math.round(p.pct*100)}%"></i></div><span>${p.next?`${p.need} pts to ${p.next}`:"Top level"}${p.impact?` · <em>${p.impact} change${p.impact>1?"s":""} from you</em>`:""}</span></div></div>`;}
 
-// ===== Daily challenge: one per day, picked from the date
+// The daily challenge is gone. CHD only keeps the points people already earned with it.
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
-function challenge(){const h=hash(TODAY),walls=Object.keys(PHOTO_WALLS).map(Number);
-  if(pilotOn()){const z=PILOT[h%PILOT.length];if(h%2===0){const r=climb(z,(h>>>3)%ROUTES[z].length);return{kind:"one",z,id:r.id,title:`Rate ${name(r)} in Zone ${z}`,goal:1,have:FB[r.id]&&FB[r.id].at===TODAY?1:0};}
-    return{kind:"zone",z,title:`Rate 3 climbs in Zone ${z}`,goal:3,have:Math.min(3,ROUTES[z].filter((_,i)=>(FB[rid(z,i)]||{}).at===TODAY).length)};}
-  if(h%2===0){const z=walls[h%walls.length],rs=photoRoutes(z),r=rs[(h>>>3)%rs.length].c;
-    return{kind:"one",z,id:r.id,title:`Find ${name(r)} in Zone ${z}`,goal:1,have:FB[r.id]&&FB[r.id].at===TODAY?1:0};}
-  const z=[...walls,...NEW_ZONES][(h>>>4)%(walls.length+NEW_ZONES.length)];
-  return{kind:"zone",z,title:`Review 3 problems in Zone ${z}`,goal:3,have:Math.min(3,ROUTES[z].filter((_,i)=>(FB[rid(z,i)]||{}).at===TODAY).length)};}
-
 // ===== Routing (hash): home, zone-N, p-zN-I, mine
 const go=h=>{if(location.hash.slice(1)===h)render();else location.hash=h;};
 const back=()=>{if(history.length>1&&document.referrer!==undefined&&HIST>0){HIST--;history.back();}else go(curZone?`zone-${curZone}`:"home");};
@@ -901,19 +899,21 @@ const closeInl=()=>{const had=document.querySelectorAll(".sheet.inl");had.forEac
 const inlSheet=c=>{sheet(c,{host:$("#zlist"),close:()=>V3&&V3.z===c.z&&V3.on()?V3.pick(null):closeInl()});$(".sheet.inl").dataset.id=c.id;};
 // WANT: the climb a link asked for. It lights up on the 3D wall as soon as the holds have loaded.
 let WANT=null;
-function mount3d(z){V3=null;const el=$("#w3d");try{const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;}catch(e){return;}
-  import("./w3d/wall3d.js?v=1224d").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
+// can this phone draw 3D? Checked once, and the test canvas is given back right away
+let GLOK=null;const canGL=()=>{if(GLOK===null)try{const c=document.createElement("canvas"),g=c.getContext("webgl2")||c.getContext("webgl");GLOK=!!g;const x=g&&g.getExtension("WEBGL_lose_context");if(x)x.loseContext();}catch(e){GLOK=false;}return GLOK;};
+function mount3d(z){V3=null;const el=$("#w3d");if(!canGL())return;
+  import("./w3d/wall3d.js?v=1229a").then(m=>{if(!document.body.contains(el))return;const chip=document.createElement("div");chip.className="w3chip";chip.hidden=true;
     const vb=document.createElement("div");vb.className="w3views";vb.setAttribute("role","group");vb.setAttribute("aria-label","Viewing spot");const HM=HOLDMAP[z]||{};const nr=document.createElement("div");nr.className="w3near";nr.hidden=true;    const v=m.mount(el,z,{onPick:(c,n,near)=>{chip.hidden=!c;nr.hidden=!(c&&near&&near.length);nr.innerHTML=nr.hidden?"":"<em>Or this one?</em>"+near.filter(k=>HM[k]!=null).map(k=>{const q=climb(z,HM[k]);return`<button data-k="${k}"><i style="background:${HEX[q.color]}"></i>${esc(name(q))}</button>`;}).join("");nr.querySelectorAll("button").forEach(b=>b.onclick=()=>v.pick(b.dataset.k));const i=HM[c],r=c&&i!=null?climb(z,i):null,open=$(".sheet.inl"),keep=r&&open&&open.dataset.id===r.id;if(!keep)closeInl();if(!c)return;
       chip.innerHTML=`<i style="background:${r?HEX[r.color]:"#8D9099"}"></i><span>${r?isGrade(r.grade)?`${r.tag?name(r):r.color} · ${gradeLabel(r)}`:`${name(r)} · Grade not set`:`${c} · ${n} holds`}</span><b>×</b>`;
       chip.querySelector("b").onclick=()=>v.pick(null);
       if(r&&!keep&&$("#zlist"))inlSheet(r);},onHolds:()=>{const k=WANT&&colorOf(WANT);WANT=null;if(k&&document.body.contains(el)&&$(".sheet.inl"))v.pick(k);},onFocus:f=>{vb.hidden=f;},onView:i=>vb.querySelectorAll("button").forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);if(j===i)vb.scrollTo({left:b.offsetLeft-vb.clientWidth/2+b.offsetWidth/2,behavior:"smooth"});})});V3={z,pick:k=>v.pick(k),on:()=>!chip.hidden};if(v.views&&v.views.length>1){vb.innerHTML=v.views.map((n,j)=>`<button aria-pressed="${j===v.cur()}">${n}</button>`).join("");vb.querySelectorAll("button").forEach((b,j)=>b.onclick=()=>v.view(j));el.appendChild(vb);}el.appendChild(chip);el.appendChild(nr);el.classList.add("on");
     const b=document.createElement("button");b.className="w3reset";b.textContent="↺";b.title="Reset view";b.setAttribute("aria-label","Reset view");b.onclick=()=>v.reset();el.appendChild(b);
     const h=$("#w3dhint");if(h)h.textContent=matchMedia("(pointer:coarse)").matches?"Slide with two fingers · Pinch to zoom in · Tap a hold":"Swipe with two fingers to slide · Pinch to zoom in · Click a hold";}).catch(()=>{});}
-function render(){TODAY=gymDay();const h=location.hash.slice(1)||"home";$("#root").innerHTML="";const old=$(".sheet");if(old)old.remove();$(".bar")&&$(".bar").remove();
+function render(){document.querySelectorAll(".pick").forEach(x=>x.remove());TODAY=gymDay();const h=location.hash.slice(1)||"home";$("#root").innerHTML="";const old=$(".sheet");if(old)old.remove();$(".bar")&&$(".bar").remove();
   if(LIVE&&!SES)return signInPage();
   let m;
-  if((m=/^zone-(\d)$/.exec(h))&&ROUTES[m[1]]){curZone=+m[1];navOn("home");return zonePage(curZone);}
-  if((m=/^p-(z\d-\d+)$/.exec(h))&&byId(m[1])){const c=byId(m[1]);curZone=c.z;navOn("home");WANT=!c.old&&colorOf(c.id)?c.id:null;zonePage(c.z);if(c.old)return;if(WANT&&$("#zlist")){inlSheet(c);scrollTo(0,0);return;}return sheet(c);}
+  if((m=/^zone-(\d)$/.exec(h))&&ROUTES[m[1]]&&(!LIVE||isOpen(m[1]))){curZone=+m[1];navOn("home");return zonePage(curZone);}
+  if((m=/^p-(z\d-\d+)$/.exec(h))&&byId(m[1])&&(!LIVE||isOpen(byId(m[1]).z))){const c=byId(m[1]);curZone=c.z;navOn("home");WANT=!c.old&&colorOf(c.id)?c.id:null;zonePage(c.z);if(c.old)return;if(WANT&&$("#zlist")){inlSheet(c);scrollTo(0,0);return;}return sheet(c);}
   if(h==="mine"){navOn("mine");return minePage();}
   if(h==="staff"&&isStaff()){curZone=null;navOn("home");return staffPage();}
   if(h==="app"){curZone=null;navOn("home");return appPage();}
@@ -933,7 +933,7 @@ const daysSince=d=>Math.max(0,Math.round((new Date(TODAY+"T00:00")-d)/864e5));
 function zoneStatus(z){if(STRIPPED[z])return{k:"reset",t:"Being reset"};const d=resetDate(z);if(!d)return{k:"set",t:"Settled"};
   const n=daysSince(d);return n<=14?{k:"fresh",t:"Fresh"}:n<=42?{k:"set",t:"Settled"}:{k:"old",t:"Coming down soon"};}
 const needCount=z=>STRIPPED[z]?0:ROUTES[z].filter((_,i)=>{const id=rid(z,i),c=crowd(id);return !FB[id]&&(!c||c.n<10);}).length;
-function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg?v=1223c" alt="" loading="lazy">`;if(!PANO[z]&&GYM.b[z]){const[x,y,w,h]=gymBox(z);return `<svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gymInner(z,"t"+z)}</svg>`;}if(PANO[z]){const W=PANO[z];return `<svg viewBox="0 ${W.h*.12} ${W.w} ${W.h*.88}" preserveAspectRatio="${z==8?"xMidYMid meet":"xMidYMid slice"}" aria-hidden="true">${panoInner(z,null,"h")}</svg>`;}
+function thumbSvg(z){if(z>=1&&z<=7)return `<img src="w3d/th/z${z}.jpg?v=1229a" alt="" loading="lazy">`;if(!PANO[z]&&GYM.b[z]){const[x,y,w,h]=gymBox(z);return `<svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gymInner(z,"t"+z)}</svg>`;}if(PANO[z]){const W=PANO[z];return `<svg viewBox="0 ${W.h*.12} ${W.w} ${W.h*.88}" preserveAspectRatio="${z==8?"xMidYMid meet":"xMidYMid slice"}" aria-hidden="true">${panoInner(z,null,"h")}</svg>`;}
   const g=ZONES[z],pts=g.p.split(" ").map(p=>p.split(",").map(Number)),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-20,y0=Math.min(...ys)-20,w=Math.max(...xs)-x0+20,h=Math.max(...ys)-y0+20;
   return `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polygon points="${g.p}" fill="#141518" stroke="#F4F4F5" stroke-opacity=".5" stroke-width="3" stroke-dasharray="10 8"/></svg>`;}
 // Avatar: a glowing stick-figure climber. LOOK holds the equipped cosmetics (for later rewards).
@@ -1173,7 +1173,7 @@ const TITLES=[
 const MOVES=[["dead","Deadpoint"],["dyno","Dyno"],["paddle","Paddle dyno"],["campus","Pocket campus"],["aframe","A-frame gaston"],["heel","Roof heel hook"],["cut","Cut feet"],["slab","Slab run and jump"],["chimney","Chimney"],["bat","Bat hang"],["mantle","Top-out mantle"],["fig4","Figure 4"],["kneebar","No-hands kneebar"],["gap","Wall-to-wall dyno"],["coord","Comp coordination"],["whale","Beached whale"],["cry","Crying"]];
 // card moves are earned by giving feedback and using the app: [id, how to unlock, test(stats)], easiest first (stats from gearStats; lvl 1 = Gumby)
 const MOVE_EARN=[["dead","Everyone starts here",()=>true],["slab","Rate 2 climbs",x=>x.n>=2],["cry","Log a climb as Not yet",x=>x.proj>=1],["whale","Rate 3 climbs",x=>x.n>=3],["cut","Rate 5 climbs",x=>x.n>=5],["heel","Write 2 notes to setters",x=>x.notes>=2],
-  ["dyno","Log 3 sends",x=>x.sends>=3],["campus","Rate on 3 different days",x=>x.days>=3],["kneebar","Rate on 5 different days",x=>x.days>=5],["bat","Rate 10 climbs",x=>x.n>=10],["mantle","Claim a first ascent",x=>x.fa>=1],["chimney","Rate every climb in a zone",x=>x.zone],
+  ["dyno","Log 3 sends",x=>x.sends>=3],["campus","Rate on 3 different days",x=>x.days>=3],["kneebar","Rate on 5 different days",x=>x.days>=5],["bat","Rate 10 climbs",x=>x.n>=10],["mantle","Claim a first ascent",x=>x.fa>=1],["chimney","Rate 7 climbs",x=>x.n>=7],
   ["paddle","Log 3 flashes",x=>x.flash>=3],["coord","Log 8 sends",x=>x.sends>=8],["fig4","Write 5 notes to setters",x=>x.notes>=5],["aframe","Reach Crux Reader",x=>x.lvl>=4],["gap","Reach Route Doctor",x=>x.lvl>=5]];
 const moveOk=(id,st)=>{const m=MOVE_EARN.find(x=>x[0]===id);return !!m&&m[2](st||lockStats());};
 // A wall is a base point plus segments [length, angle]. Angle is degrees past vertical toward the climber:
@@ -1598,6 +1598,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 function openCard(cd,c){const el=document.createElement("div");el.className="pick";el.setAttribute("role","dialog");el.setAttribute("aria-label",cd.name+"'s player card");
   el.innerHTML=`<div class="pin">${playerCard(cd,c)}<button class="ghost" id="pcx">Close</button></div>`;
   document.body.appendChild(el);playCards(el);el.onclick=e=>{if(e.target===el)el.remove();};el.querySelector("#pcx").onclick=()=>el.remove();}
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const k=[...document.querySelectorAll(".pick")].pop(),b=k&&k.querySelector("#pcx,#cdone");if(b)b.click();});
 // ===== Profile stage: level wall + climbing animation
 // The figure is drawn from joints (hips, hands, feet), so it can climb. Gear rides along on the joints.
 const SC={W:352,H:160,F:150,S:.6};
@@ -2069,7 +2070,7 @@ function frontSvg(lv,route){const w=WALLS[lv],R=rnd(lv+11),f2=v=>v.toFixed(1),W=
 // replay the member's latest rated climb: its color, and whether they flashed, sent after attempts, or are still projecting
 function lastClimb(){const it=Object.entries(FB).filter(([id,f])=>f&&f.status&&byId(id)).sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""))[0];if(!it)return null;
   const c=byId(it[0]),f=it[1],n=f.status==="flash"?1:Math.max(1,Math.min(30,f.tries||(f.status==="proj"?2:2)));
-  return{c,f,col:HEX[c.color],label:`${name(c)} · ${f.status==="flash"?"Flashed":f.status==="sent"?`Sent in ${n>=30?"30+":n} attempts`:`Projecting · ${n} attempt${n>1?"s":""}`}`,
+  return{c,f,col:HEX[c.color],label:`${name(c)} · ${f.status==="flash"?"Flashed":f.status==="sent"?`Sent in ${n>=30?"30+":n} attempt${n===1?"":"s"}`:`Projecting · ${n} attempt${n>1?"s":""}`}`,
     falls:f.status==="flash"?0:f.status==="sent"?Math.min(2,n-1):Math.min(2,n),send:f.status!=="proj"};}
 function climbPlan(lv,last,view){const r=Math.random;
   if(view==="front"){const route=frontRoute(lv,r),K=[];const falls=last?last.falls:(lv>=1&&r()<.18?1:0),send=last?last.send:true,hi=Math.max(2,route.length-2);
@@ -2112,22 +2113,21 @@ function stagePlay(root,lv,gear){const who=root.querySelector(".who");if(!who)re
     const wl=root.querySelector(".walls");if(wl)wl.innerHTML=view==="front"?frontSvg(lv,keys.route):lvWallSvg(lv,keys.ds);};
   raf=requestAnimationFrame(frame);}
 
-const chipLabel=c=>isGrade(c.grade)?(c.tag?`#${c.tag} · `:"")+gradeLabel(c):name(c);
 const gradeLabel=c=>c.grade==="?"?"Grade not set":(c.grade||"Not graded").replace(/v/g,"V");
 // Pilot: only these zones are open to testers. Empty the list to open every zone again.
 const PILOT=[1];const pilotOn=()=>PILOT.length>0,isOpen=z=>!pilotOn()||PILOT.includes(+z);
 // progress line + one chip per climb (color + grade, check when rated); used on the main page and each zone page
 function climbGrid(z,pl){const mine=pl.filter(c=>FB[c.id]).length;
-  return `<div class="pzp"><span>${mine?`You've rated <b>${mine} of ${pl.length}</b>`:`Rate your first climb in Zone ${z}`}</span><div class="pbar"><i style="width:${Math.round(mine/Math.max(1,pl.length)*100)}%"></i></div></div>
-      <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(name(c))}${isGrade(c.grade)?"":", grade not set"}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(chipLabel(c))}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div>`;}
+  return `<div class="pzp"><span>${mine?`<b>${mine}</b> rated`:"Tap a climb to rate it"}</span></div>
+      <div class="pzr">${pl.map(c=>`<button class="pzb ${FB[c.id]?"on":""}" data-id="${c.id}" aria-label="${esc(name(c))}${isGrade(c.grade)?", "+gradeLabel(c):", grade not set"}${FB[c.id]?", rated":""}"><span class="sw" style="background:${HEX[c.color]}"></span><span>${esc(name(c))}${isGrade(c.grade)?`<small>${gradeLabel(c)}</small>`:""}</span>${FB[c.id]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`:""}</button>`).join("")}</div>`;}
 const HEART=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15.5 3 12 3 8.7A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 9 2.2c0 3.3-2 6.8-9 11.8z"/></svg>`;
 const BROKEN=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15.5 3 12 3 8.7A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 9 2.2c0 3.3-2 6.8-9 11.8z"/><path d="M12 6.5l-2.5 4 4 2-2.5 4.5"/></svg>`;
 // ===== How-to: opens by itself the first time someone signs in, and from "How it works" on the main page
 const HOWKEY="ascent-howto-v1";let HOWSEEN=null;try{HOWSEEN=localStorage.getItem(HOWKEY);}catch(e){}
 const howWho=()=>LIVE&&SES?SES.uid:"demo";
 function howTo(){if($(".howto"))return;const z=PILOT[0]||1,star=on=>`<svg class="${on?"on":""}" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
-  const S=[["Find your climb",`Tap a climb in the list, or tap its holds on the 3D wall.`,`<img src="w3d/th/z${z}.jpg?v=1223c" alt=""><span class="htap" style="left:67%;top:37%"></span>`],
-    ["Rate it","Say if you sent it, suggest a grade, and give it stars. It saves as you tap.",`<div class="hmr"><span class="on">Sent it</span><span>Flashed</span><span>Not yet</span></div><div class="hmr"><span>V3</span><span class="on">V4</span><span>V5</span><span>V6</span></div><div class="hst">${[1,2,3,4,5].map(n=>star(n<5)).join("")}</div>`],
+  const S=[["Find your climb",`Tap a climb in the list, or tap its holds on the 3D wall.`,`<img src="w3d/th/z${z}.jpg?v=1229a" alt=""><span class="htap" style="left:67%;top:37%"></span>`],
+    ["Rate it","Say if you sent it, tell us if the grade felt soft or hard, and give it stars. It saves as you tap.",`<div class="hmr"><span class="on">Sent it</span><span>Flashed</span><span>Not yet</span></div><div class="hmr"><span>Softer</span><span class="on">About right</span><span>Harder</span></div><div class="hst">${[1,2,3,4,5].map(n=>star(n<5)).join("")}</div>`],
     ["Level up","Ratings earn points. Notes for the setters earn more. Points unlock levels, gear, and moves.",`<div class="hlv"><span class="who1">${avatar()}</span><ul>${LEVELS.slice(0,4).map(([,n],i)=>`<li class="${i?"":"on"}">${n}</li>`).join("")}</ul></div>`],
     ["Tell us the truth",`This is a test version. Tell us what you love and what you hate. The button is at the bottom of the main page.`,`<div class="hbig">${HEART}${BROKEN}</div>`]];
   const el=document.createElement("div");el.className="howto";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","How it works");let i=0,x0=null;const from=document.activeElement;
@@ -2161,15 +2161,14 @@ function appPage(){let D={};try{D=JSON.parse(localStorage.getItem(APKEY))||{};}c
     b.textContent="Send";sync();};
   list();}
 function homePage(){const p=progress();
-  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]),fz=Object.keys(ROUTES).map(Number).filter(z=>isOpen(z)&&!STRIPPED[z]&&ROUTES[z].length&&resetDate(z)).sort((a,b)=>resetDate(b)-resetDate(a))[0],fl=fz?ROUTES[fz].filter((_,i)=>!FB[rid(fz,i)]).length:0;
+  const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]),fz=Object.keys(ROUTES).map(Number).filter(z=>isOpen(z)&&!STRIPPED[z]&&ROUTES[z].length&&resetDate(z)).sort((a,b)=>resetDate(b)-resetDate(a))[0];
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
     <div class="top">${LOGO}<b>Ascent NHV</b><button class="mebtn" id="me" aria-label="Your profile, level ${p.li+1} ${p.name}"><span class="mlv"><b>${p.name}</b><span class="mbar"><i style="width:${Math.round(p.pct*100)}%"></i></span><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span><span class="me">${avatar()}</span></button></div>
     ${isStaff()&&STAFF&&STAFF.open?`<button class="salert" id="sal"><b>${STAFF.open} safety flag${STAFF.open>1?"s":""} to check</b><small>${esc([...new Set(STAFF.flags.filter(f=>!f.done).map(f=>name(byId(f.id))))].slice(0,3).join(", "))}</small>${CHEV}</button>`:""}
-    ${fz?`<button class="rate" id="rate" aria-label="Climb the freshest zone: Zone ${fz}"><span class="rplus">${fz}</span><span><b>Freshest zone</b><small>Zone ${fz}${resetDate(fz)?` · Reset ${resetDate(fz).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}${fl?` · ${fl} to rate`:" · All rated"}</small></span></button>`:""}
+    ${fz?`<button class="rate" id="rate" aria-label="Climb the freshest zone: Zone ${fz}"><span class="rplus">${fz}</span><span><b>Freshest zone</b><small>Zone ${fz}${resetDate(fz)?` · Reset ${resetDate(fz).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}</small></span></button>`:""}
     ${pilotOn()?`<section class="pz"><h3 class="gh"><span>Zone ${pz}</span><em>Pilot zone</em><i>${pl.length}</i></h3>
-      <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg?v=1223c" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button>
-      ${climbGrid(pz,pl)}</section>`
+      <button class="pzc" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg?v=1229a" alt=""><span class="pzm"><b>Open the wall</b><small>${d?`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · `:""}${pl.length} climbs</small></span>${CHEV}</button></section>`
     :`<section class="fresh"><h3 class="gh"><span>Latest sets</span><em>Where setters need you</em></h3>
       ${latest.map(z=>{const st=zoneStatus(z),d=resetDate(z),n=needCount(z);return `<button class="frow" data-z="${z}"><span class="fz">${z}</span><span class="fm"><b>Zone ${z}</b><small>${STRIPPED[z]?`Stripped ${STRIPPED[z]} · new set coming`:`Reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · ${daysSince(d)} days ago`}</small></span>${n?`<span class="need">${n}<small>Need ratings</small></span>`:`<span class="chip ${st.k}">${st.t}</span>`}</button>`;}).join("")}</section>`}
     <h3 class="gh"><span>Zones</span><em>${pilotOn()?"More open after the pilot":"Tap a zone"}</em><i>8</i></h3>
@@ -2185,7 +2184,6 @@ function homePage(){const p=progress();
     tk.onclick=()=>go(`p-${tk.dataset.id}`);}
   {const rb=$("#rate");if(rb)rb.onclick=()=>go(`zone-${fz}`);}
   $("#me").onclick=()=>go("mine");
-  document.querySelectorAll(".pzb").forEach(b=>b.onclick=()=>go(`p-${b.dataset.id}`));
   document.querySelectorAll(".frow,.gz,.pzc").forEach(b=>{b.onclick=()=>isOpen(b.dataset.z)?go(`zone-${b.dataset.z}`):note(`Zone ${b.dataset.z} opens after the pilot`);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick();}};});}
 function note(t){let n=$(".hnote");if(!n){n=document.createElement("div");n.className="hnote";n.setAttribute("role","status");document.body.appendChild(n);}n.textContent=t;n.classList.remove("in");void n.offsetWidth;n.classList.add("in");clearTimeout(window.NT);window.NT=setTimeout(()=>n.classList.remove("in"),2200);}
 function gmapSvg(){return `<svg viewBox="0 0 1060 510" role="group" aria-label="Gym map, top down">${ROCKS.map(r=>`<polygon class="rock" points="${r}"/>`).join("")}
@@ -2367,7 +2365,7 @@ function panoXY(r,[x,y]){const q=PANO[r.c.z].p[r.pi];return [x*q.s+q.dx,y*q.s+q.
 // ===== Feedback sheet
 const Q={
   status:[["sent","Sent it"],["flash","Flashed"],["proj","Not yet"]],
-  felt:[["easy","Easier"],["right","About right"],["hard","Harder"]],
+  felt:[["easy","Softer"],["right","About right"],["hard","Harder"]],
   // suggested grade, asked only while a climb has no grade; same scale the gym posts
   sg:[["vFun","VFun"],...Array.from({length:10},(_,n)=>[`v${n}`,`V${n}`]),["v10","V10+"]],
   where:["Start","Middle","Top"],
@@ -2384,14 +2382,14 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
   const multi=(k,opts,cls="")=>`<div class="chips ${cls}" data-m="${k}">${opts.map(v=>`<button data-v="${esc(v)}" aria-pressed="${draft[k].includes(v)}">${v}</button>`).join("")}</div>`;
   const star=`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
   el.innerHTML=`<div class="app" style="--hc:${HEX[c.color]}">
-    <div class="sband"></div><div class="shead">${BACK}${sw(c)}<div style="flex:1"><h2>${esc(name(c))}</h2><span>Zone ${c.z}${isGrade(c.grade)?"":" · Grade not set"}</span></div><span class="asv" id="asv" hidden>Saved ✓</span></div>
+    <div class="sband"></div><div class="shead">${BACK}${sw(c)}<div style="flex:1"><h2>${esc(name(c))}</h2><span>Zone ${c.z}${isGrade(c.grade)?` · ${gradeLabel(c)}`:" · Grade not set"}</span></div><span class="asv" id="asv" hidden>Saved ✓</span></div>
     ${faLine(c)}
     ${art?`<div class="art">${art}</div>`:""}
     ${(x=>x?`<div class="updbox"><b>Updated ${x.when}</b><span>${esc(x.what)}. ${x.n} climbers flagged it.</span></div>`:"")(changeOf(c.id))}
     <div class="q"><span class="ql">Ascent</span>${pick("status",Q.status)}<div class="tries" id="tries" hidden><span class="tl">Attempts</span><div class="step"><button id="tminus" aria-label="One less attempt">−</button><output id="tval" aria-live="polite"></output><button id="tplus" aria-label="One more attempt">+</button></div></div></div>
     ${isGrade(c.grade)?"":`<div class="q"><span class="ql">Suggest a grade</span>${pick("sg",Q.sg,"vg")}</div>`}
     <div class="q"${isGrade(c.grade)?"":" hidden"}><span class="ql">Grade felt</span>${pick("felt",Q.felt)}
-      <div class="crowd" id="crowd" ${draft.felt?"":"hidden"}><span class="cl">What others felt${(cr=>cr?` · ${cr.n} climbers <span class="ex">Example</span>`:"")(crowd(c.id))}</span>${crowdBar(crowd(c.id),1)}</div></div>
+      <div class="crowd" id="crowd" ${draft.felt?"":"hidden"}${LIVE&&!crowd(c.id)?` style="display:none"`:""}><span class="cl">What others felt${(cr=>cr?` · ${cr.n} climbers <span class="ex">Example</span>`:"")(crowd(c.id))}</span>${crowdBar(crowd(c.id),1)}</div></div>
     <div class="q qrow"><span class="ql">Quality</span><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="${(draft.stars||0)>=n}">${star}</button>`).join("")}</div></div>
     <details class="more" id="more" ${draft.good.length||draft.bad.length||draft.note?"open":""}><summary><span>Add details</span><small>${(n=>n?`${n} added`:"Tags, note for setters")(draft.good.length+draft.bad.length+(draft.note?1:0))}</small><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <p class="sayp" id="sayp" hidden></p>
@@ -2426,31 +2424,27 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
     pa.onclick=e=>{const pt=pa.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(pa.getScreenCTM().inverse());const old=draft.spot;draft.spot=old&&Math.hypot(old[0]-q.x,old[1]-q.y)<pa.viewBox.baseVal.height*.08?null:[Math.round(q.x),Math.round(q.y)];if(!draft.spot)delete draft.spot;drawPin();sync();};drawPin();}
   $("#send").onclick=()=>{if(touched&&FB[c.id])thanks(c,el,bar,before,newFA,inl);else if(inl)inl.close();else go(`zone-${c.z}`);};
   sync(false);el.scrollTop=0;}
-function thanks(c,el,bar,before,newFA,inl){const z=c.z,next=ROUTES[z].map((_,i)=>climb(z,i)).find(x=>!FB[x.id]&&x.id!==c.id),ch=challenge(),chDone=ch.have>=ch.goal;
-  if(chDone&&!CHD.includes(TODAY)){CHD.push(TODAY);try{localStorage.setItem(CHKEY,JSON.stringify(CHD));}catch(e){}}
+function thanks(c,el,bar,before,newFA,inl){const z=c.z;
   saveAbout();
-  const p=progress(),gain=p.pts-before.pts,up=p.li>before.li,f=FB[c.id],why=[detailed(f)&&"Detailed",(f.note||"").trim().length>=20&&"Note",changeOf(c.id)&&!before.ids?.includes(c.id)&&"Led to a change",chDone&&!before.chd&&CHD.includes(TODAY)&&gain>ptsOf(f)&&"Challenge"].filter(Boolean);
-  const newB=BADGES.filter(([,, t])=>t(p)&&!t(before));
+  const p=progress(),gain=p.pts-before.pts,up=p.li>before.li,f=FB[c.id],why=[detailed(f)&&"Detailed",(f.note||"").trim().length>=20&&"Note",changeOf(c.id)&&!before.ids?.includes(c.id)&&"Led to a change"].filter(Boolean);
   el.innerHTML=`<div class="app"><div class="done">
     <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg></div>
     <h2>${f.note?"Sent to the setters":"Saved"}</h2>
     ${newFA?`<div class="lvup fa-win"><span class="fab">FA</span><b>First ascent. Your name is on it.</b></div>`:""}
     ${gain>0?`<div class="gain">+${gain}${why.length?` <span>${why.join(" · ")}</span>`:""}</div>`:`<p>Feedback updated.</p>`}
     ${up?`<div class="lvup">${hexBadge("#FF2E3F",1,p.li+1)}<b>You're now ${p.name}</b></div>`:""}
-    ${newB.map(([,n,,col])=>`<div class="lvup">${hexBadge(col,1)}<b>Badge: ${n}</b></div>`).join("")}
     <div class="card" style="width:100%;text-align:left">${levelCard(p)}</div>
 </div>
-    <div style="display:flex;flex-direction:column;gap:10px">${next?`<button class="primary" id="nx">Next: ${esc(name(next))}</button>`:""}<button class="ghost" id="bz">Back to Zone ${z}</button></div></div>`;
+    <div style="display:flex;flex-direction:column;gap:10px"><button class="primary" id="bz">Back to Zone ${z}</button></div></div>`;
   bar.remove();el.scrollTop=0;
   // ask the database whether this send was the first one
   if(LIVE&&FAS&&!FAS[c.id]&&(f.status==="sent"||f.status==="flash"))(async()=>{await flush();await loadFA();if(FAS[c.id]&&FAS[c.id].me&&el.isConnected){const h=el.querySelector(".done h2");if(h)h.insertAdjacentHTML("afterend",`<div class="lvup fa-win"><span class="fab">FA</span><b>First ascent. Your name is on it.</b></div>`);}})();
   requestAnimationFrame(()=>{const i=el.querySelector(".pbar i");if(i){const w=i.style.width;i.style.width=Math.round((up?0:before.pct)*100)+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{i.style.width=w;}));}});
-  if(next)el.querySelector("#nx").onclick=()=>{const k=inl&&colorOf(next.id);if(k&&V3)V3.pick(k);else go(`p-${next.id}`);};
   el.querySelector("#bz").onclick=()=>inl?inl.close():go(`zone-${z}`);}
 
 // ===== My feedback
 // ===== Optional climber profile: helps setters read reach feedback
-const PKEY="ascent-prof-v1";let PROF={};try{PROF=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
+const PKEY="ascent-prof-v1";let PROF={};try{PROF=profClean(JSON.parse(localStorage.getItem(PKEY)));}catch(e){}
 if(PROF.move==="gaston")PROF.move="aframe"; // the gaston card move became the A-frame gaston
 const saveProf=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PROF));}catch(e){}saveAbout();};
 const APE=[["-3","-3 in or less"],["-2","-2 in"],["-1","-1 in"],["0","0 (even)"],["1","+1 in"],["2","+2 in"],["3","+3 in"],["4","+4 in"],["5","+5 in"],["6","+6 in or more"]];
@@ -2470,8 +2464,9 @@ function profCard(){const u=PROF.unit||"ft",h=PROF.hIn||0;
 function wireProf(){if(!$("#prof"))return;const sv=()=>{saveProf();const e=$("#psaved");if(e)e.textContent="Saved";};
   document.querySelectorAll("#prof .seg button").forEach(b=>b.onclick=()=>{PROF.unit=b.dataset.u;saveProf();const y=scrollY;minePage();scrollTo(0,y);});
   const ft=$("#hft"),inn=$("#hin"),cm=$("#hcm");
-  if(ft)ft.onchange=inn.onchange=()=>{if(ft.value===""){delete PROF.hIn;}else PROF.hIn=(+ft.value)*12+(+inn.value||0);sv();};
-  if(cm)cm.onchange=()=>{const v=+cm.value;if(v>=120&&v<=230)PROF.hIn=Math.round(v/2.54);else delete PROF.hIn;sv();};
+  const say=t=>{const e=$("#psaved");if(e)e.textContent=t;};
+  if(ft)ft.onchange=inn.onchange=()=>{if(ft.value===""){delete PROF.hIn;}else PROF.hIn=(+ft.value)*12+(+inn.value||0);sv();if(ft.value===""&&inn.value!=="")say("Pick the feet too, then it saves.");};
+  if(cm)cm.onchange=()=>{const v=+cm.value;if(v>=120&&v<=230)PROF.hIn=Math.round(v/2.54);else delete PROF.hIn;sv();if(cm.value!==""&&!PROF.hIn)say("Not saved. Use a number from 120 to 230.");};
   $("#ape").onchange=e=>{if(e.target.value==="")delete PROF.ape;else PROF.ape=+e.target.value;sv();};
   $("#ugr").onchange=e=>{if(e.target.value==="")delete PROF.grade;else PROF.grade=e.target.value;sv();};}
 
@@ -2511,7 +2506,7 @@ function minePage(){const again=!!document.querySelector(".app.mine");const item
   const p=progress();
   const sends=items.filter(([,f])=>f.status==="sent"||f.status==="flash"),flashes=sends.filter(([,f])=>f.status==="flash").length;
   const mych=CHANGES.filter(x=>FB[x.id]&&byId(x.id));
-  const tick=f=>f.status==="flash"?`<span class="tk fl">Flashed</span>`:f.status==="sent"?`<span class="tk">Sent${f.tries?` · ${f.tries>=30?"30+":f.tries} attempts`:""}</span>`:f.status==="proj"?`<span class="tk pj">Not yet${f.tries?` · ${f.tries>=30?"30+":f.tries} ${f.tries===1?"attempt":"attempts"}`:""}</span>`:"";
+  const tick=f=>f.status==="flash"?`<span class="tk fl">Flashed</span>`:f.status==="sent"?`<span class="tk">Sent${f.tries?` · ${f.tries>=30?"30+":f.tries} attempt${f.tries===1?"":"s"}`:""}</span>`:f.status==="proj"?`<span class="tk pj">Not yet${f.tries?` · ${f.tries>=30?"30+":f.tries} ${f.tries===1?"attempt":"attempts"}`:""}</span>`:"";
   const NEST=6,mrow=([c,f])=>`<button class="row" data-id="${c.id}">${sw(c)}<div><b>${esc(name(c))}</b><small>${[c.old?"Last set":"",pilotOn()?"":`Zone ${c.z}`,f.stars?"★".repeat(f.stars):"",f.felt?felt[f.felt]:"",f.sg?`You said ${sgl[f.sg]}`:""].filter(Boolean).join(" · ")}</small>${tick(f)}</div>${CHEV}</button>`;
   const used=new Set(),mgroups=GBANDS.map(b=>[b,items.filter(([c])=>!used.has(c.id)&&b.has(c.grade)&&used.add(c.id))]).filter(([,cs])=>cs.length);
   // Climbing insights from ticks and attempts already logged
@@ -2529,14 +2524,13 @@ function minePage(){const again=!!document.querySelector(".app.mine");const item
     <section class="idp">${medal(1,{n:p.li+1})}<div class="idm"><h1 style="--nl:${Math.max(...nm.split(/\s+/).map(w=>w.length))}">${esc(nm)}</h1><div class="xpb"><i style="width:${Math.round(p.pct*100)}%"></i></div><div class="idt"><b>${p.name}</b><span>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</span></div></div></section>`;
   const custH=`<button class="cust" id="cust"><span class="cmv">${cardScene(me.move,me.gear,lc?lc.col:"#F4F4F5")}</span><span class="ctx"><b>Customize</b><small>${mvn}</small><small>${got}/${GEAR.length} gear</small></span></button>`;
   const statsB=`<div class="stats ${mych.length?"s4":"s3"}"><div><b>${sends.length}</b><span>Sends</span></div><div><b>${flashes}</b><span>Flashes</span></div><div><b>${p.count}</b><span>Rated</span></div>${mych.length?`<div><b>${mych.length}</b><span>Changes</span></div>`:""}</div>`;
-  const badgesB=`<div class="badges">${BADGES.map(([k,n,t])=>`<div class="bdg ${t(p)?"on":""}">${medal(t(p),{ic:k})}<span>${n}</span></div>`).join("")}</div>`;
   const chgB=mych.length?`<section class="mych">${mych.map(x=>{const c=byId(x.id);return `<button class="chg" data-id="${c.id}">${sw(c)}<span class="ct"><b>${esc(name(c))} · Zone ${c.z}</b><small>${esc(x.what)} · ${x.when}</small></span></button>`;}).join("")}</section>`:"";
   const climbsB=items.length?(items.length>NEST?mgroups.map(([g,cs])=>{const sn=cs.filter(([,f])=>f.status==="sent"||f.status==="flash").length,fl=cs.filter(([,f])=>f.status==="flash").length;
         return `<details class="ggrp" data-g="${g.label}" ${OPEN.has("m"+g.label)?"open":""}><summary class="gh"><span>${g.label}</span><em>${sn?`${sn} sent${fl?` · ${fl} flashed`:""}`:"None sent"}</em><i>${cs.length}</i><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="list">${cs.map(mrow).join("")}</div></details>`;}).join("")
       :`<div class="list">${items.map(mrow).join("")}</div>`)
       :`<div class="empty"><p>Nothing yet</p><button class="primary" id="start">Rate a climb</button></div>`;
   const acctB=acctBody();
-  const body=`${heroH}${custH}<section class="card prog">${statsB}${badgesB}</section>${chgB}${fold("climbs","My climbs",items.length,climbsB)}${insBody?fold("ins","Your climbing",null,insBody):""}${fold("acct","Account & details",null,acctB)}`;
+  const body=`${heroH}${custH}<section class="card prog">${statsB}</section>${chgB}${fold("climbs","My climbs",items.length,climbsB)}${insBody?fold("ins","Your climbing",null,insBody):""}${fold("acct","Account & details",null,acctB)}`;
   $("#root").innerHTML=`<main class="app mine${again?"":" enter"}">${body}
   </main>`;
   document.querySelectorAll("details.pfold").forEach(d=>d.addEventListener("toggle",e=>{if(e.target!==d)return;const k=d.dataset.g;if(d.open){OPEN.add("m"+k);OPEN.delete("x"+k);}else{OPEN.delete("m"+k);OPEN.add("x"+k);}}));
@@ -2575,7 +2569,7 @@ async function sbRest(method,path,body,prefer){const t=await token();if(!t)throw
   const r=await fetch(SB.url+"/rest/v1/"+path,{method,headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json",...(prefer?{Prefer:prefer}:{})},body:body?JSON.stringify(body):undefined});
   if(!r.ok){const e=new Error("Could not reach the database ("+r.status+")");e.status=r.status;throw e;}return r.status===204?null:r.json().catch(()=>null);}
 // Feedback sync: the phone keeps a copy, the database is the shared record
-const PENDKEY="ascent-pending-v1";let PEND=[];try{PEND=JSON.parse(localStorage.getItem(PENDKEY))||[];}catch(e){}
+const PENDKEY="ascent-pending-v1";let PEND=[];try{PEND=JSON.parse(localStorage.getItem(PENDKEY));}catch(e){}if(!Array.isArray(PEND))PEND=[];
 const savePend=()=>{try{localStorage.setItem(PENDKEY,JSON.stringify(PEND));}catch(e){}};
 let flushing=null;const EDITED=new Map();let EDITN=0; // EDITED: when each climb was last changed on this phone
 // A climb leaves the waiting list only when the version that was uploaded is still the newest one, so a tap made during an upload goes up next.
@@ -2598,10 +2592,10 @@ async function loadFA(){try{const rows=await sbRest("POST","rpc/fa_list",{});if(
 let pulled=0;
 async function pull(){if(!LIVE||!SES)return;pulled=Date.now();const uid=SES.uid,snap=()=>JSON.stringify([FB,PROF,CHD,FAS,STAFF,SES&&SES.name,SES&&SES.admin]),was=snap();
   try{await flush();const mark=EDITN,waiting=new Set(PEND),rows=await sbRest("GET","feedback?select=climb_id,data&user_id=eq."+uid);if(!SES||SES.uid!==uid)return;
-    if(Array.isArray(rows)){const next={};rows.forEach(r=>next[r.climb_id]=r.data);new Set([...waiting,...PEND,...[...EDITED].filter(([,n])=>n>mark).map(([id])=>id)]).forEach(id=>{if(FB[id])next[id]=FB[id];else delete next[id];});FB=next;save();}
+    if(Array.isArray(rows)){const next={};Object.assign(next,fbClean(Object.fromEntries(rows.map(r=>[r.climb_id,r.data]))));new Set([...waiting,...PEND,...[...EDITED].filter(([,n])=>n>mark).map(([id])=>id)]).forEach(id=>{if(FB[id])next[id]=FB[id];else delete next[id];});FB=next;save();}
     const me=await sbRest("GET","profiles?select=name,is_admin,about&id=eq."+uid);if(!SES||SES.uid!==uid)return;
     if(me&&me[0]){SES.name=me[0].name;SES.admin=me[0].is_admin;setSes(SES);const a=me[0].about;
-      if(a&&!ABOUT){PROF=a.prof&&typeof a.prof==="object"?a.prof:{};CHD=Array.isArray(a.chd)?a.chd:[];try{localStorage.setItem(PKEY,JSON.stringify(PROF));localStorage.setItem(CHKEY,JSON.stringify(CHD));}catch(e){}}
+      if(a&&!ABOUT){PROF=profClean(a.prof);CHD=Array.isArray(a.chd)?a.chd:[];try{localStorage.setItem(PKEY,JSON.stringify(PROF));localStorage.setItem(CHKEY,JSON.stringify(CHD));}catch(e){}}
       else if(!a&&(Object.keys(PROF).length||CHD.length))saveAbout();}
     await loadFA();if(SES&&SES.admin)await loadStaff().catch(()=>{});}catch(e){}
   if(SES&&snap()!==was&&!SHEETBUSY()&&!$(".pick")&&!$(".howto")&&!/^#(app|staff)$/.test(location.hash)&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){const y=scrollY;render();scrollTo(0,y);}}
