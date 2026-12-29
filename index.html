@@ -2131,7 +2131,7 @@ function howTo(){if($(".howto"))return;const z=PILOT[0]||1,star=on=>`<svg class=
     ["Level up","Ratings earn points. Notes for the setters earn more. Points unlock levels, gear, and moves.",`<div class="hlv"><span class="who1">${avatar()}</span><ul>${LEVELS.slice(0,4).map(([,n],i)=>`<li class="${i?"":"on"}">${n}</li>`).join("")}</ul></div>`],
     ["Tell us the truth",`This is a test version. Tell us what you love and what you hate. The button is at the bottom of the main page.`,`<div class="hbig">${HEART}${BROKEN}</div>`]];
   const el=document.createElement("div");el.className="howto";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","How it works");let i=0,x0=null;const from=document.activeElement;
-  const done=()=>{HOWSEEN=howWho();try{localStorage.setItem(HOWKEY,HOWSEEN);}catch(e){}removeEventListener("hashchange",done);document.body.style.overflow="";el.remove();if(from&&from.focus&&document.contains(from))from.focus();};
+  const done=()=>{HOWSEEN=howWho();try{localStorage.setItem(HOWKEY,HOWSEEN);}catch(e){}removeEventListener("hashchange",done);document.body.style.overflow="";el.remove();if(STALE){STALE=false;render();}else if(from&&from.focus&&document.contains(from))from.focus();};
   const draw=()=>{const [t,d,v]=S[i],end=i===S.length-1;el.innerHTML=`<div class="hin"><button class="hskip">${end?"Close":"Skip"}</button><div class="hv" aria-hidden="true">${v}</div><h2 tabindex="-1">${t}</h2><p>${d}</p><div class="hdots" role="img" aria-label="Step ${i+1} of ${S.length}">${S.map((_,j)=>`<i class="${j===i?"on":""}"></i>`).join("")}</div><div class="hnav"><button class="ghost" ${i?"":"hidden"}>Back</button><button class="primary">${end?"Start climbing":"Next"}</button></div></div>`;
     el.querySelector(".hskip").onclick=done;el.querySelector(".ghost").onclick=()=>{i--;draw();};el.querySelector(".primary").onclick=()=>{if(end)return done();i++;draw();};el.querySelector("h2").focus({preventScroll:true});};
   el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;},{passive:true});el.addEventListener("touchend",e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;x0=null;if(d<-50&&i<S.length-1){i++;draw();}else if(d>50&&i){i--;draw();}},{passive:true});
@@ -2589,7 +2589,7 @@ const setAbout=n=>{ABOUT=n;try{n?localStorage.setItem(ABKEY,n):localStorage.remo
 function saveAbout(){if(!LIVE||!SES)return;setAbout(ABOUT+1);clearTimeout(saveAbout.t);saveAbout.t=setTimeout(flush,1200);}
 async function pushAbout(){const n=ABOUT,{name:_,...prof}=PROF;await sbRest("PATCH","profiles?id=eq."+SES.uid,{about:{prof,chd:CHD.slice(-400),lvl:progress().li}},"return=minimal");if(ABOUT===n)setAbout(0);}
 async function loadFA(){try{const rows=await sbRest("POST","rpc/fa_list",{});if(!Array.isArray(rows))return;FAS={};rows.forEach(x=>FAS[x.climb_id]=x);localStorage.setItem(FASKEY,JSON.stringify(FAS));}catch(e){}}
-let pulled=0;
+let pulled=0,STALE=false; // STALE: fresh data arrived while "How it works" covered the page, so redraw when it closes
 async function pull(){if(!LIVE||!SES)return;pulled=Date.now();const uid=SES.uid,snap=()=>JSON.stringify([FB,PROF,CHD,FAS,STAFF,SES&&SES.name,SES&&SES.admin]),was=snap();
   try{await flush();const mark=EDITN,waiting=new Set(PEND),rows=await sbRest("GET","feedback?select=climb_id,data&user_id=eq."+uid);if(!SES||SES.uid!==uid)return;
     if(Array.isArray(rows)){const next={};Object.assign(next,fbClean(Object.fromEntries(rows.map(r=>[r.climb_id,r.data]))));new Set([...waiting,...PEND,...[...EDITED].filter(([,n])=>n>mark).map(([id])=>id)]).forEach(id=>{if(FB[id])next[id]=FB[id];else delete next[id];});FB=next;save();}
@@ -2598,6 +2598,7 @@ async function pull(){if(!LIVE||!SES)return;pulled=Date.now();const uid=SES.uid,
       if(a&&!ABOUT){PROF=profClean(a.prof);CHD=Array.isArray(a.chd)?a.chd:[];try{localStorage.setItem(PKEY,JSON.stringify(PROF));localStorage.setItem(CHKEY,JSON.stringify(CHD));}catch(e){}}
       else if(!a&&(Object.keys(PROF).length||CHD.length))saveAbout();}
     await loadFA();if(SES&&SES.admin)await loadStaff().catch(()=>{});}catch(e){}
+  if(SES&&snap()!==was&&$(".howto"))STALE=true;
   if(SES&&snap()!==was&&!SHEETBUSY()&&!$(".pick")&&!$(".howto")&&!/^#(app|staff)$/.test(location.hash)&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){const y=scrollY;render();scrollTo(0,y);}}
 window.addEventListener("online",()=>flush());
 document.addEventListener("visibilitychange",()=>{if(document.hidden){flush();return;}TODAY=gymDay();if(Date.now()-pulled>60000)pull();});
