@@ -749,6 +749,8 @@ details.pjs{display:block}details.pjs>summary .pjf{margin-left:auto}details.pjs 
 .hlp>.ghost{margin:0 0 14px}
 .wkn ul{list-style:none;margin:0;padding:0}.wkn li{padding:12px 0;border-bottom:1px solid var(--line)}.wkn li:last-child{border:0}.wkn b{display:block;font:700 17px/1.3 var(--f)}.wkn li span{color:var(--muted);font:500 16px/1.4 var(--f)}.gin .hwho b{overflow-wrap:anywhere}.gin .hwho b em{white-space:nowrap}.pct>div{flex:1;min-width:0}.pct h2{overflow-wrap:anywhere}.hnote{overflow-wrap:anywhere;width:max-content;max-width:calc(100vw - 48px)}
 .wkn{margin-top:18px}
+.ala{margin-top:12px;padding-top:12px;border-top:1px solid #2f3037}.ala p{margin:0;color:var(--muted);font:500 15px/1.4 var(--f)}.ala p+p{margin-top:12px}.ala b{display:block;color:var(--ink);font:700 16px var(--f)}.ala small{display:block;font:500 14px/1.4 var(--f)}.ala .chips{margin-top:10px}
+.gyp .hsw{border-bottom:1px solid #2f3037}.gyp .hsw b{overflow-wrap:anywhere;padding-right:12px}#gyp .hsw small{display:block;font:500 14px var(--f);color:var(--muted)}#gyp .amut{margin:0 0 6px}#gyp h3{margin-top:28px}.inc .hnt{margin:10px 0 0}
 .said h4{margin:18px 0 0;font:700 15px Inter,sans-serif}.shr .hwho{margin:14px 0}.shr small{display:block}
 .hbig{display:flex;justify-content:center;gap:34px}.hbig svg{width:96px;height:96px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.hbig svg:first-child{fill:var(--accent);stroke:var(--accent)}
 .apf{display:flex;flex-direction:column;gap:18px}.apf label{display:flex;align-items:center;gap:8px;margin-bottom:8px;font:800 24px "Barlow Condensed",var(--f);text-transform:uppercase}.apf label svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.apf label.lv svg{fill:var(--accent);stroke:var(--accent)}
@@ -965,7 +967,7 @@ const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const fbClean=o=>{const out={};if(isObj(o))Object.entries(o).forEach(([id,f])=>{if(!isObj(f))return;["good","bad","where","stop"].forEach(k=>{if(!Array.isArray(f[k])&&(k!=="stop"||k in f))f[k]=[];});
   ["note","memo","at"].forEach(k=>{if(k in f&&typeof f[k]!=="string")delete f[k];});if("stars" in f&&!(f.stars>=1&&f.stars<=5))delete f.stars;if("tries" in f&&!(f.tries>=1))delete f.tries;if("spot" in f&&!(Array.isArray(f.spot)&&f.spot.length===2))delete f.spot;
   if("days" in f){if(isObj(f.days))Object.keys(f.days).forEach(d=>{if(!/^\d{4}-\d\d-\d\d$/.test(d)||!(f.days[d]>=1))delete f.days[d];});else delete f.days;}out[id]=f;});return out;};
-const profClean=p=>{if(!isObj(p))return{};["gear","next"].forEach(k=>{if(k in p&&!isObj(p[k]))delete p[k];});["name","title","move","grade","inUp"].forEach(k=>{if(k in p&&typeof p[k]!=="string")delete p[k];});if("share" in p&&p.share!==1&&p.share!==0)delete p.share;if("hIn" in p&&!(p.hIn>=36&&p.hIn<=100))delete p.hIn;return p;};
+const profClean=p=>{if(!isObj(p))return{};["gear","next"].forEach(k=>{if(k in p&&!isObj(p[k]))delete p[k];});["name","title","move","grade","inUp"].forEach(k=>{if(k in p&&typeof p[k]!=="string")delete p[k];});if("alerts" in p&&p.alerts!==1&&p.alerts!==0)delete p.alerts;if("share" in p&&p.share!==1&&p.share!==0)delete p.share;if("hIn" in p&&!(p.hIn>=36&&p.hIn<=100))delete p.hIn;return p;};
 try{FB=fbClean(JSON.parse(localStorage.getItem(KEY)));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(FB));}catch(e){}};
 // The gym's day: New Haven time, and it turns over at 10 PM, when the gym closes
@@ -993,10 +995,12 @@ const myFas=()=>LIVE?Object.values(FAS||{}).filter(x=>x.me).length:0;
 // Live: SNDS is the list from the database (06-sends.sql), kept on the phone so it opens without signal. null means it isn't switched on there, and everything below stays hidden.
 // The database leaves out anyone who hasn't said yes to sharing, and holds back grades on a climb until you've saved yours.
 const SNDKEY="ascent-sends-v1";let SNDS=null,SNDBY={},PPL=new Map(),SNDW=0,SNDOK=false;
-function sndSet(rows){SNDBY={};PPL=new Map();SNDS=Array.isArray(rows)?rows.filter(r=>isObj(r)&&typeof r.person==="string"&&typeof r.climb_id==="string"&&["sent","flash","proj"].includes(r.status)):null;if(!SNDS)return;
+let GYR=null,PID=new Map(),PNM={}; // GYR = what the database last said about At the gym. PID: name to person, PNM: person to name
+function sndSet(rows){SNDS=Array.isArray(rows)?rows.filter(r=>isObj(r)&&typeof r.person==="string"&&typeof r.climb_id==="string"&&["sent","flash","proj"].includes(r.status)):null;pplBuild();}
+function pplBuild(){SNDBY={};PPL=new Map();PID=new Map();PNM={};const all=[...(SNDS||[]),...(GYR&&GYR.ok?[...GYR.here,...GYR.hidden]:[])],first={},used=new Set(["You"]);all.forEach(r=>{if(!first[r.person])first[r.person]=r;});
   // two people can share a name, so the second one gets a number
-  const id={},used=new Set(["You"]);[...new Set(SNDS.map(r=>r.person))].sort().forEach(k=>{const r=SNDS.find(x=>x.person===k),b=String(r.name||"").trim()||"A climber";let n=b,i=2;while(used.has(n))n=b+" "+i++;used.add(n);id[k]=n;PPL.set(n,r);});
-  SNDS.forEach(r=>{const d=noon(String(r.sent_on||"")),g=Q.sg.findIndex(x=>x[0]===r.sg);(SNDBY[r.climb_id]=SNDBY[r.climb_id]||[]).push({who:id[r.person],st:r.status,d:isNaN(d)||d>Date.now()?new Date():d,graded:!!r.graded,g:g<0?null:g,felt:["easy","right","hard"].includes(r.felt)?r.felt:null});});}
+  Object.keys(first).sort().forEach(k=>{const b=String(first[k].name||"").trim()||"A climber";let n=b,i=2;while(used.has(n))n=b+" "+i++;used.add(n);PNM[k]=n;PID.set(n,k);PPL.set(n,first[k]);});
+  (SNDS||[]).forEach(r=>{const d=noon(String(r.sent_on||"")),g=Q.sg.findIndex(x=>x[0]===r.sg);(SNDBY[r.climb_id]=SNDBY[r.climb_id]||[]).push({who:PNM[r.person],st:r.status,d:isNaN(d)||d>Date.now()?new Date():d,graded:!!r.graded,g:g<0?null:g,felt:["easy","right","hard"].includes(r.felt)?r.felt:null});});}
 const sndLocked=id=>(SNDBY[id]||[]).some(x=>x.graded&&x.g==null&&!x.felt);
 async function loadSends(){if(!LIVE||!SES)return;const uid=SES.uid;SNDW=1;
   try{const rows=await sbRest("POST","rpc/sends_list",{});if(SES&&SES.uid===uid&&Array.isArray(rows)){sndSet(rows);localStorage.setItem(SNDKEY,JSON.stringify(SNDS));}}
@@ -1929,7 +1933,7 @@ function myCard(){const st=gearStats(),ls=lockStats(),p=progress(),t=TITLES.find
 function liveCard(f){const k=f.card||{},G={},gr=k.gear&&typeof k.gear==="object"?k.gear:{};GEAR.forEach(([id,sl])=>{if(gr[sl]===id)G[sl]=id;});const lvl=Math.max(0,Math.min(LEVELS.length-1,Math.floor(+k.lvl)||0));
   return{name:f.name||"A climber",title:(TITLES.find(x=>x[0]===k.title)||TITLES[0])[1],lvl,lname:LEVELS[lvl][1],gear:G,move:MOVES.some(m=>m[0]===k.move)?k.move:"dead",sends:+f.sends||0,flash:+f.flashes||0};}
 // Example players until the database can share other climbers' cards
-function exCard(nm){if(LIVE){const r=PPL.get(nm);return{...liveCard(r||{}),name:nm};}const crew=typeof CREW!=="undefined"&&CREW.find(x=>x[0]===nm),h=hash(nm),G={};const pick=(sl,ids)=>{const v=ids[(h>>>(sl.length*3))%(ids.length+1)];if(v)G[sl]=v;};
+function exCard(nm){if(LIVE){const r=PPL.get(nm)||{};return{...liveCard(r),name:nm,nost:r.sends==null};}const crew=typeof CREW!=="undefined"&&CREW.find(x=>x[0]===nm),h=hash(nm),G={};const pick=(sl,ids)=>{const v=ids[(h>>>(sl.length*3))%(ids.length+1)];if(v)G[sl]=v;};
   pick("head",["band","beanie","cap","lamp","crown"]);pick("hands",["tape","puff"]);pick("back",["bag"]);pick("legs",["knee"]);pick("glow",["blue","green","gold"]);
   const lvl=1+h%4,ti=1+(h>>>5)%(TITLES.length-1);
   return{name:nm,title:TITLES[ti][1],lvl,lname:LEVELS[lvl][1],gear:crew?crew[1]:G,move:MOVES[(h>>>9)%MOVES.length][0],sends:8+(h>>>13)%40,flash:2+(h>>>17)%12,ex:1};}
@@ -1937,7 +1941,7 @@ function exCard(nm){if(LIVE){const r=PPL.get(nm);return{...liveCard(r||{}),name:
 function playerCard(cd,c,s){const rec=SENDSON()?allSends().filter(x=>cd.me?x.me:x.who===cd.name).slice(0,3):[];const col=c?HEX[c.color]:"#FF2E3F",mv=MOVES.find(m=>m[0]===cd.move)||MOVES[0];
   return `<div class="pcard"><div class="pcs">${cardScene(cd.move,cd.gear,col)}<span class="pcmv">${mv[1]}</span>${cd.ex?`<span class="pcex">Example</span>`:""}</div>
     <div class="pcb"><div class="pct"><span class="lb">${hexBadge("#FF2E3F",1,cd.lvl+1)}</span><div><h2>${esc(cd.name)}</h2><p class="pctl">${esc(cd.title)}</p></div></div>
-    <div class="pcst"><div><b>${cd.sends}</b><span>Sends</span></div><div><b>${cd.flash}</b><span>Flashes</span></div><div><b>${esc(cd.lname)}</b><span>Level</span></div></div>
+    <div class="pcst">${cd.nost?"":`<div><b>${cd.sends}</b><span>Sends</span></div><div><b>${cd.flash}</b><span>Flashes</span></div>`}<div><b>${esc(cd.lname)}</b><span>Level</span></div></div>
     ${rec.length?`<div class="pcrs"><h3>Recent sends${cd.me&&sendsHidden()?" (only you see these)":""}</h3>${rec.map(x=>`<button data-sg="${x.c.id}" aria-label="${sendWord(x)} ${esc(name(x.c))}, ${agoD(x.d)}. Open the climb."><i style="background:${HEX[x.c.color]}"></i><b>${esc(name(x.c))}</b><span>${sendWord(x)}</span><small>${agoD(x.d)}</small></button>`).join("")}</div>`
       :c&&s?`<p class="pcfa"><span class="sw" style="background:${col}"></span>${sendWord(s)} ${esc(name(c))}</p>`:""}</div></div>`;}
 
@@ -2507,7 +2511,7 @@ const newsSlides=()=>[["Everything is unlocked","For a limited time, wear any ge
     ["New moves","Your player card got better moves. Pick one under Customize, then Player card.",`<div class="hmv pcs">${cardScene("paddle",{top:"tee",legs:"shorts",hands:"puff",glow:"orange"},"#FF6FB5")}</div>`],
     ...(!SENDSON()?[]:[["Grade first, then compare","Say how your climb went and how the grade felt. Then you see what everyone else said.",`<div class="hmr"><span class="on">Sent it</span><span>Flashed</span><span>Projecting</span></div><div class="hmr"><span>Softer</span><span class="on">About right</span><span>Harder</span></div><div class="hcmp">${[[1,"V2"],[4,"V3"],[7,"V4"],[2,"V5"]].map(([n,g])=>`<span><i style="height:${n*9}px"${n===7?' class="on"':""}></i>${g}</span>`).join("")}</div>`],
       ["Track your projects","Tap Projecting on a climb. It shows up on the main page, with your visits and attempts.",`<div class="hpj"><i style="background:${HEX.Pink}"></i><span><b>Pink V5/V6</b><small>3 visits, 9 attempts</small></span></div><div class="hpj"><i style="background:${HEX.Yellow}"></i><span><b>Yellow V4/V5</b><small>1 visit, 2 attempts</small></span></div>`],
-      ...(LIVE?[]:[["See who's at the gym","Tap I'm here when you arrive. Tap anyone in the picture to meet them or wave.",`<div class="hnw hgy">${["Maya R.","Leo M.","Rosa L.","Theo W."].map(n=>`<span>${avatar(0,exCard(n).gear)}</span>`).join("")}</div>`]])])];
+      ...(!GYMIN()?[]:[["See who's at the gym","Tap I'm here when you arrive. Tap anyone in the picture to meet them or wave.",`<div class="hnw hgy">${["Maya R.","Leo M.","Rosa L.","Theo W."].map(n=>`<span>${avatar(0,exCard(n).gear)}</span>`).join("")}</div>`]])])];
 const HSTAR=on=>`<svg class="${on?"on":""}" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
 const introSlides=()=>[["Find your climb","Open a zone, then tap a climb in the list or its holds on the 3D wall.",`<svg class="hwl" viewBox="205 15 200 200" preserveAspectRatio="xMidYMid slice"><image href="w3d/th/z1-close.jpg?v=1229d" x="205" y="15" width="200" height="200"/><circle class="htp" cx="313" cy="70" r="15"/></svg>`],
     ["Rate it","Say how it went, tell us if the grade felt soft or hard, and give it stars. It saves as you tap.",`<div class="hmr"><span class="on">Sent it</span><span>Flashed</span><span>Projecting</span></div><div class="hmr"><span>Softer</span><span class="on">About right</span><span>Harder</span></div><div class="hst">${[1,2,3,4,5].map(n=>HSTAR(n<5)).join("")}</div>`],
@@ -2578,9 +2582,9 @@ const helpCards=()=>{const I=introSlides(),N=newsSlides(),n=t=>N.filter(s=>s[0]=
   return ["Rating climbs",I[0],["Move the 3D wall","One finger turns it. Two fingers slide it. Pinch to zoom in on small holds.",""],I[1],
     ["Leave a useful note",`Tap Add details on a climb. Name the move and say what happened. ${LIVE?"The setters read it.":"Only setters read it, unless you turn on Show it to climbers too."}`,HWHO([["Helps a lot","I'm short, and I couldn't reach the third hold without jumping."],["Hard to use","Too hard."]])],
     ...n("Grade first, then compare"),["Change or undo a rating","Open the climb and tap a new answer. It saves over the old one. To clear an answer, tap it again.",""],...n("Track your projects"),
-    "At the gym",...n("See who's at the gym"),...D(["Waving at someone","If they wave back, you both get a message to go say hi, and you can each tap where you are: Front desk, Training room, or Garage and the zone. Only people you both waved with see it. Once you find each other, tap We're climbing together. Groups stand together in the picture, and you can still wave at someone in a group. If they miss it, you can wave again. After three waves there is a 30 minute break before you can wave at that person again. Nobody is told that they didn't wave back. To stop seeing someone, open their player card and tap Hide me.",""]),...D(["Report a problem","Loose hold, blood on a hold, something unsafe? Open the climb and tap Report a problem. If it can't wait, tell the front desk.",""]),...D(["Notifications","The bell at the top tells you about a new set, unlocked grades, a problem you reported that got fixed, or a wave.",""]),
+    "At the gym",...n("See who's at the gym"),...(GYMIN()?[["Waving at someone","If they wave back, you both get a message to go say hi, and you can each tap where you are: Front desk, Training room, or Garage and the zone. Only people you both waved with see it. Once you find each other, tap We're climbing together. Groups stand together in the picture, and you can still wave at someone in a group. If they miss it, you can wave again. After three waves there is a 30 minute break before you can wave at that person again. Nobody is told that they didn't wave back. To stop seeing someone, open their player card and tap Hide me.",""]]:[]),...D(["Report a problem","Loose hold, blood on a hold, something unsafe? Open the climb and tap Report a problem. If it can't wait, tell the front desk.",""]),...D(["Notifications","The bell at the top tells you about a new set, unlocked grades, a problem you reported that got fixed, or a wave.",""]),
     "You",["Tour your profile","A quick look at what each part of your profile does.",`<button class="ghost" data-tour="1">Start the tour</button>`],I[2],["Gear and moves",`Tap your climber, then Customize. ${freeNow()?"Everything is unlocked for a limited time.":"Rate climbs to unlock more."}`,N[0][2]],
-    ["Who sees what",!SENDSON()?"Your feedback has your name on it, so be honest and kind.":`Your feedback has your name on it, so be honest and kind. ${LIVE?"You choose if other climbers see your sends, under Account & details.":"You can hide your sends and projects under Account & details."}`,HWHO(!SENDSON()?[["Ascent staff","Your ratings, notes, height, and usual grade."],["Other climbers","None of it."]]:[["Ascent staff","Your ratings, notes, height, and usual grade."],["Other climbers",LIVE?"If you share: your name, player card, sends, projects, and how the grade felt to you. Never your height or notes.":"Your sends, projects, and how the grade felt to you. Never your height or private notes."],...(LIVE?[]:[["Only you","Notes to self."]])])],
+    ["Who sees what",!SENDSON()?"Your feedback has your name on it, so be honest and kind.":`Your feedback has your name on it, so be honest and kind. ${LIVE?"You choose if other climbers see your sends, under Account & details.":"You can hide your sends and projects under Account & details."}`,HWHO(!SENDSON()?[["Ascent staff","Your ratings, notes, height, and usual grade."],["Other climbers","None of it."]]:[["Ascent staff","Your ratings, notes, height, and usual grade."],["Other climbers",LIVE?"If you share: your name, player card, sends, projects, and how the grade felt to you. Never your height or notes.":"Your sends, projects, and how the grade felt to you. Never your height or private notes."],...(LIVE?GYMIN()?[["At the gym","While you're checked in, anyone with an account sees your name, player card, and what you're up for. Where you are shows only to people you both waved with."]]:[]:[["Only you","Notes to self."]])])],
     "More",["What the words mean","",HWHO([["Sent it","You got to the top without falling."],["Flashed","You sent it on your first attempt."],["Projecting","You're still working on it."],["Softer","Easier than the grade on the tag."],["Harder","Tougher than the grade on the tag."],["Beta","How to do the moves."],["Ape index","Your arm span minus your height."]])],
     ["Tell us about the app",I[3][1],""],...(isStaff()?[["For staff",`Staff view, at the bottom of the main page, shows what climbers said about each climb and any safety flags. ${LIVE?"":"Problem reports is the list of things to fix. Mark each one when it's done."}`,""]]:[])];};
 function helpPage(){const L=helpCards().filter((x,k,a)=>typeof x!=="string"||(a[k+1]&&typeof a[k+1]!=="string"));
@@ -2615,9 +2619,9 @@ function appPage(){let D={};try{D=JSON.parse(localStorage.getItem(APKEY))||{};}c
     catch(x){msg("Couldn't send. Your words are saved here, so try again in a bit.");}
     b.textContent="Send";sync();};
   list();}
-// ===== At the gym: a quiet list of who is here and happy to climb with someone. One switch, no chat. Demo only for now (example climbers).
+// ===== At the gym: a quiet list of who is here and happy to climb with someone. One switch, no chat. Example climbers in the demo.
 const INKEY="ascent-here-v1",INUP=["Anything","Sessioning","Projecting"];let INNOW=null;try{INNOW=+localStorage.getItem(INKEY)||null;}catch(e){}if(INNOW>Date.now()+72e5)INNOW=null;
-const GYMIN=()=>!LIVE&&!/[?&]buddies\b/.test(location.search),amIn=()=>!!INNOW&&INNOW>Date.now(),INWAVE=new Set();let INALL=false;
+const GYMIN=()=>LIVE?!!(SES&&GYR&&GYR.ok):!/[?&]buddies\b/.test(location.search),amIn=()=>!!INNOW&&INNOW>Date.now(),INWAVE=new Set();let INALL=false;
 // the switch turns itself off after two hours, or when the gym closes at 10 PM
 const inUntil=()=>{const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()),v=k=>+p.find(x=>x.type===k).value,left=(22*60-v("hour")*60-v("minute"))*6e4;return left>0&&v("hour")>=5?Date.now()+Math.min(left,72e5):null;};
 // One room: everyone who is here, hanging out together in front of the Zone 1 wall. Tap someone to see who they are.
@@ -2637,7 +2641,7 @@ const canWave=n=>{const v=wvOf(n);return amIn()&&!isMet(n)&&(INGOT.has(n)||!v||v
 const waveWord=n=>INGOT.has(n)?"Wave back":canWave(n)?wvOf(n)?"Wave again":"Wave":wvOf(n)?"Waved":"Wave";
 try{const m=JSON.parse(localStorage.getItem(MEETKEY));if(m&&amIn()&&m.until===INNOW){(m.w||[]).forEach(n=>INWAVE.add(n));(m.g||[]).forEach(n=>INGOT.add(n));(Array.isArray(m.gr)?[...new Set(m.gr)]:[]).filter(inKnown).slice(0,GRPMAX-1).forEach(n=>INGRP.add(n));INAT=atOk(m.at)||{};Object.entries(m.ats||{}).forEach(([n,a])=>{if(inKnown(n)&&atOk(a))INATS[n]=atOk(a);});}}catch(e){}
 try{(JSON.parse(localStorage.getItem(HIDEKEY))||[]).forEach(n=>INHID.add(n));}catch(e){}
-const meetSave=()=>{try{localStorage.setItem(MEETKEY,JSON.stringify({until:INNOW,w:[...INWAVE],g:[...INGOT],at:INAT,ats:INATS,gr:[...INGRP]}));}catch(e){}};
+const meetSave=()=>{if(LIVE)return;try{localStorage.setItem(MEETKEY,JSON.stringify({until:INNOW,w:[...INWAVE],g:[...INGOT],at:INAT,ats:INATS,gr:[...INGRP]}));}catch(e){}};
 const meetClear=()=>{INWAVE.clear();INGOT.clear();INMEETQ=[];INAT={};INATS={};INGRP.clear();try{localStorage.removeItem(MEETKEY);}catch(e){}};
 // ----- where to meet. INAT = where you are, INATS = where the people you matched with say they are. Both are for this visit only.
 const INPLACE=[["Front desk",""],["Training room","Zone 8"],["Garage","Zones 1 to 7"]],INSHIRT=[["Black","#23272A"],["White","#F5F5F2"],["Grey","#8C8C95"],["Red","#D63B32"],["Blue","#2F6FD6"],["Green","#3BA55C"],["Yellow","#F2C811"]];
@@ -2647,7 +2651,7 @@ const atWord=a=>a&&a.p?(a.p==="Garage"&&a.z?`at Zone ${a.z}`:a.p==="Garage"?"in 
 const atAgo=a=>{const m=Math.floor((Date.now()-a.at)/6e4);return m>=5?` (${m} min ago)`:"";};
 const shareZone=n=>{const c=openClimbs().find(c=>(FB[c.id]||{}).status==="proj"&&projOthers(c).some(x=>x.who===n));return c?c.z:0;};
 const meetSpot=n=>{const a=INATS[n],z=shareZone(n);return a?`${inFirst(n)} is ${atWord(a)}${atAgo(a)}.`:`Not sure where? Meet at ${z?`Zone ${z}, you both have a project there`:"the front desk"}.`;};
-function theirSpot(n){if(!isMet(n)||INATS[n]||!INATX[n])return;INATS[n]={...INATX[n],at:Date.now()};meetSave();meetDraw();if(location.hash==="#bell")bellPage(1);note(`${inFirst(n)} is ${atWord(INATS[n])}`);}
+function theirSpot(n){if(LIVE||!isMet(n)||INATS[n]||!INATX[n])return;INATS[n]={...INATX[n],at:Date.now()};meetSave();meetDraw();if(location.hash==="#bell")bellPage(1);note(`${inFirst(n)} is ${atWord(INATS[n])}`);}
 function mySpot(d){if(d.atp)INAT=INAT.p===d.atp?{}:{p:d.atp,s:INAT.s};else if(d.atz)INAT.z=INAT.z===+d.atz?0:+d.atz;else if(d.ats)INAT.s=INAT.s===d.ats?"":d.ats;INAT.at=Date.now();meetSave();}
 const atBody=()=>`<div class="inat"><p>Where are you?<small>Only people you both waved with see this.</small></p><div class="chips inpl" role="group" aria-label="Where are you?">${INPLACE.map(([x,t])=>`<button data-atp="${x}" aria-pressed="${INAT.p===x}">${x}${t?`<small>${t}</small>`:""}</button>`).join("")}</div>
   ${INAT.p==="Garage"?`<div class="inzb"><p id="inzt">Which zone in the garage?</p><div class="chips inz" role="group" aria-labelledby="inzt">${[1,2,3,4,5,6,7].map(z=>`<button data-atz="${z}" aria-pressed="${INAT.z===z}" >Zone ${z}</button>`).join("")}</div></div>`:""}
@@ -2671,12 +2675,39 @@ function grpPatch(R,layer,shown){return grpAll().map(g=>{const M=R.filter(r=>g.i
 const isMet=n=>amIn()&&INWAVE.has(n)&&INGOT.has(n);
 // people you hid from leave the picture, and you leave theirs
 const inHidden=()=>INCREW.splice(0,INCREW.length,...INALLCREW.filter(p=>!INHID.has(p[0])));if(INHID.size)inHidden();
-function hideFrom(n,on){on?INHID.add(n):INHID.delete(n);try{localStorage.setItem(HIDEKEY,JSON.stringify([...INHID]));}catch(e){}inHidden();if(on){INWAVE.delete(n);INGOT.delete(n);delete INATS[n];INGRP.delete(n);INMEETQ=INMEETQ.filter(m=>m.n!==n);BELL.ev=BELL.ev.filter(e=>e.who!==n);bellSave();if(INSEL===n)INSEL="";if(amIn())meetSave();}if($("#inc"))inDraw();const b=$("#bell");if(b){b.outerHTML=bellBtn();$("#bell").onclick=()=>go("bell");}}
+function hideFrom(n,on){if(LIVE){gymDo("gym_hide",{who:PID.get(n),hid:on});return;}on?INHID.add(n):INHID.delete(n);try{localStorage.setItem(HIDEKEY,JSON.stringify([...INHID]));}catch(e){}inHidden();if(on){INWAVE.delete(n);INGOT.delete(n);delete INATS[n];INGRP.delete(n);INMEETQ=INMEETQ.filter(m=>m.n!==n);BELL.ev=BELL.ev.filter(e=>e.who!==n);bellSave();if(INSEL===n)INSEL="";if(amIn())meetSave();}if($("#inc"))inDraw();const b=$("#bell");if(b){b.outerHTML=bellBtn();$("#bell").onclick=()=>go("bell");}}
 // one thing you have in common, to start the conversation
 function meetWhy(n){const p=INALLCREW.find(q=>q[0]===n),u=p?INUP[p[1]]:"",C=openClimbs(),pj=C.find(c=>(FB[c.id]||{}).status==="proj"&&projOthers(c).some(x=>x.who===n)),sn=!pj&&C.find(c=>isSend(FB[c.id])&&sendsOf(c).some(s=>s.who===n));
   return pj?`You're both projecting ${name(pj)}.`:sn?`You've both sent ${name(sn)}.`:u&&u===inMine()?(u==="Anything"?"You're both up for anything.":`You're both ${u.toLowerCase()} today.`):u?`${inFirst(n)} is ${u==="Anything"?"up for anything":u.toLowerCase()} today.`:"";}
 // redraw the gym if it is on the page, and leave the keyboard where it was
 const meetDraw=()=>{if(!$("#inc"))return;const a=document.activeElement,k=a&&a.closest&&a.closest("#inc")&&(["inp","atp","atz","ats"].map(q=>a.dataset[q]&&`[data-${q}="${a.dataset[q]}"]`).find(Boolean)||".hwho");inDraw();if(k){const q=$("#inc "+k);if(q)q.focus({preventScroll:true});}};
+// ----- live: the database keeps who is here, waves, places, groups and hides. The phone asks for a fresh copy every few seconds and draws it.
+const GYMSAY={closed:"The gym is closed right now",full:"15 people are checked in, and that's the limit. Try again in a bit.",gone:"They just left",wait:"Give them a minute before you wave again",big:"That would make more than 5 people"};
+let GYMQ=Promise.resolve(),GYMAT=0,GYMSIG="",SPOTT=0;
+function gymSet(v){if(!isObj(v))return;const was=GYR,met0=new Set(INCREW.filter(q=>isMet(q[0])).map(q=>PID.get(q[0]))),got0=new Set([...INGOT].map(n=>PID.get(n))),sp0=new Set(Object.keys(INATS).map(n=>PID.get(n))),sel=PID.get(INSEL),pr=x=>isObj(x)&&typeof x.person==="string",L=a=>(Array.isArray(a)?a:[]).filter(pr);
+  GYR=v.ok===true?{ok:true,me:isObj(v.me)&&v.me.left>0?v.me:null,here:L(v.here),hidden:L(v.hidden)}:{ok:false,me:null,here:[],hidden:[]};pplBuild();
+  const now=Date.now(),me=GYR.me,H=GYR.here,crew=H.map(x=>[PNM[x.person],Math.max(0,INUP.indexOf(x.up)),Math.max(1,+x.mins||0)]);
+  INALLCREW.splice(0,INALLCREW.length,...crew);INCREW.splice(0,INCREW.length,...crew);INNOW=me?now+me.left*1000:null;INWAVE.clear();INGOT.clear();INHID.clear();INGRP.clear();INATS={};WVN={};GYR.hidden.forEach(x=>INHID.add(PNM[x.person]));
+  H.forEach(x=>{const n=PNM[x.person];if(x.sent)INWAVE.add(n);if(x.got)INGOT.add(n);if(x.k)WVN[n]={k:+x.k,at:now-(+x.ago||0)*1000};const s=isObj(x.spot)&&atOk({...x.spot,at:now-(+x.spot.ago||0)*1000});if(s)INATS[n]=s;if(me&&me.grp&&x.grp===me.grp)INGRP.add(n);});
+  const G={};H.forEach(x=>{if(x.grp&&!(me&&me.grp===x.grp))(G[x.grp]=G[x.grp]||[]).push(PNM[x.person]);});INGX.splice(0,INGX.length,...Object.values(G).filter(g=>g.length>1));
+  if(!me)INAT={};else if(!SPOTT)INAT=atOk({p:me.place,z:me.zone,s:me.shirt})||{};
+  if(INSEL&&INSEL!=="You")INSEL=PNM[sel]&&H.some(x=>x.person===sel)?PNM[sel]:"";
+  const on=/^#?(home)?$/.test(location.hash),sig=JSON.stringify([!!me,INAT,H.map(x=>[x.person,x.name,x.up,x.grp,x.got,x.sent,x.k,x.spot&&[x.spot.p,x.spot.z,x.spot.s],Math.floor((+x.mins||0)/5)]),GYR.hidden.length]);
+  if(on&&!!$("#inc")!==GYMIN()){if(!SHEETBUSY()&&!$(".pick")&&!$(".howto")&&!$(".tour")){const y=scrollY;render();scrollTo(0,y);}else STALE=true;}else if(sig!==GYMSIG)meetDraw();GYMSIG=sig;
+  if(was&&was.ok&&me)H.forEach(x=>{const n=PNM[x.person];if(x.got&&x.sent&&!met0.has(x.person))meet(n);else if(x.got&&!got0.has(x.person))note(`${inFirst(n)} waved at you`);else if(INATS[n]&&!sp0.has(x.person))note(`${inFirst(n)} is ${atWord(INATS[n])}`);});}
+// one request at a time, in the order they were tapped
+function gymDo(fn,args){if(!LIVE||!SES)return Promise.resolve();const uid=SES.uid;return GYMQ=GYMQ.then(async()=>{if(!SES||SES.uid!==uid)return;GYMAT=Date.now();
+  try{const v=await sbRest("POST","rpc/"+fn,args||{});if(!SES||SES.uid!==uid)return;gymSet(v);if(v&&GYMSAY[v.msg])note(GYMSAY[v.msg]);return v;}
+  catch(e){if(fn!=="gym_state")note("Couldn't reach the gym list. Check your signal and try again.");}});}
+async function gymTap(b,d){b.disabled=true;let f=".hwho",v;
+  if(b.id==="inb"){f="#inb";const was=amIn();if(!was&&!inUntil())note(GYMSAY.closed);else{v=await gymDo(was?"gym_out":"gym_in",was?{}:{want:inMine()});if(v&&was!==amIn()){INGO={t:performance.now(),out:was};INSEL="";INMEETQ=[];}}}
+  else if(d.atp||d.atz||d.ats){mySpot(d);f=["atp","atz","ats"].map(q=>d[q]&&`[data-${q}="${d[q]}"]`).find(Boolean);clearTimeout(SPOTT);SPOTT=setTimeout(()=>{SPOTT=0;gymDo("gym_spot",{p:INAT.p||null,z:INAT.z||null,s:INAT.s||null});},700);}
+  else if(d.grp==="1"){const n=INSEL;INMEETQ=[];v=await gymDo("gym_join",{who:PID.get(n)});if(v&&INGRP.has(n))note(`You're climbing with ${withWho("You")}`);}
+  else if(d.grp){v=await gymDo("gym_leave");if(v&&!INGRP.size)note("You left the group");}
+  else if(d.inv){const n=d.inv;v=await gymDo("gym_wave",{who:PID.get(n)});if(v&&!v.msg&&INWAVE.has(n)&&!isMet(n)){INHI=performance.now()+2000;note(`You waved at ${inFirst(n)}${(WVN[n]||{}).k>1?" again":""}`);}setTimeout(meetDraw,WVGAP+50);}
+  if(!$("#inc"))return;inDraw();const q=$(f[0]==="#"?f:"#inc "+f)||$("#ina");if(q)q.focus({preventScroll:true});}
+// checked in: every 12 seconds, on any page, so a wave is not missed. Otherwise only while the main page is open.
+setInterval(()=>{if(!LIVE||!SES||!GYR||!GYR.ok||document.hidden)return;const a=Date.now()-GYMAT;if(amIn()?a>12000:$("#inc")&&a>30000)gymDo("gym_state");},3000);
 function waveAt(n){if(!amIn()){note("Say you're at the gym first, so they can find you");return;}if(!canWave(n))return;const v=WVN[n]=WVN[n]||{k:0,at:0};v.k++;v.at=Date.now();INWAVE.add(n);meetSave();try{localStorage.setItem(WVKEY,JSON.stringify(WVN));}catch(e){}if(INGOT.has(n))return meet(n);
   // example: Theo misses the first wave, so you can see "Wave again"
   if(!(n==="Theo W."&&v.k<2))setTimeout(bellWave,4500,n);setTimeout(meetDraw,WVGAP+50);INHI=performance.now()+2000;note(`You waved at ${inFirst(n)}${v.k>1?" again":""}`);}
@@ -2694,7 +2725,7 @@ let INSEL=INCREW[0][0],INRAF=0,INACT=0,INHI=0,INGO=null;
 let INTOP=93,INH=373,INSPOT=[[168,456,1.3],[36,386,1.22,"seat"],[158,232,1.2,"wall","star","#F2B92E"],[322,460,1.32,"low"],[352,190,1.06,"wall","stem","#D8404A"],[354,386,1.22,"seat"],[232,196,1.16,"wall","flag","#5CBF9A"],[263,453,1.27],[32,176,1.06,"wall","cross","#2F6FE0"],[232,386,1.22,"seat"],[291,234,1.06,"wall","heel","#F0459A"],[70,460,1.32,"low"],[82,238,1.06,"wall","flag","#E4532F"],[100,386,1.22,"seat"],[294,386,1.22,"seat"]];
 const INAIR=k=>k==="wall";
 // Two looks: "calm" shows everyone in front of a plain wall, the back row dimmed, "full" shows the whole room. Your pick is remembered on this phone.
-const LOOKKEY="ascent-gymlook",INFULL=[INTOP,INH,INSPOT],INCALM=[0,216,[[138,206,1.22],[36,198,1.15,"seat"],[352,64,1.05,"wall","star","#F2B92E"],[190,205,1.2],[86,198,1.15,"seat"],[108,152,.95,"back"],[300,206,1.2,"low"],[200,152,.95,"back"],[62,152,.95,"back"],[242,205,1.18],[154,152,.95,"back"],[295,74,1.02,"wall","stem","#5CBF9A"],[16,152,.95,"back"],[358,207,1.2,"low"],[246,152,.95,"back"]]];
+const LOOKKEY="ascent-gymlook",INFULL=[INTOP,INH,INSPOT],INCALM=[0,216,[[138,206,1.22],[36,198,1.15,"seat"],[352,64,1.05,"wall","star","#F2B92E"],[190,205,1.2],[86,198,1.15,"seat"],[108,152,.95,"back"],[300,206,1.2,"low"],[200,152,.95,"back"],[62,152,.95,"back"],[242,205,1.18],[154,152,.95,"back"],[295,74,1.02,"wall","reach","#5CBF9A"],[16,152,.95,"back"],[358,207,1.2,"low"],[246,152,.95,"back"]]];
 let INLOOK="calm";try{if(ISLOCAL&&localStorage.getItem(LOOKKEY)==="full")INLOOK="full";}catch(e){}
 const calm=()=>INLOOK==="calm";
 function inLook(v){INLOOK=v;[INTOP,INH,INSPOT]=calm()?INCALM:INFULL;INSEL=calm()?amIn()?"You":"":INCREW[0][0];INALL=false;}
@@ -2713,6 +2744,8 @@ const INMV=(()=>{const F=(hip,lh,rh,lf,rf,ln,o)=>Object.assign({hip,lh,rh,lf,rf,
   cross:{box:[-32,44],holds:[[-21,-6,6,"dome",0],[21,-6,6,"dome",0]],a:F([0,9.5],[-20,-6],[20,-6],[-10,15],[10,15],0,A),b:F([0,10],[-20,-6],[20,-6],[-5,36],[7,36],0,A)},
   // heel hook: rocked over the heel with the high hand on; then sat back below it
   heel:{box:[-36,46],holds:[[-12,-1,5,"jug",0],[7,-3,4,"edge",-10],[22,4,6.5,"dome",0],[11,-25,5.500,"jug",10],[-7,40,3.6,"edge",0]],a:F([9,8],[-12,-1],[11,-24],[-5,34],[21,3],.1),b:F([-3,20],[-12,-1],[7,-3],[-7,40],[21,3],-.08)},
+  // reach: one leg long, the other foot up high, reaching for the next hold; then back down, both arms on, ready to go again
+  reach:{box:[-36,42],holds:[[14,-20,6.5,"jug",20],[-20,-2,5,"jug",-15],[18,19,5.500,"dome",0],[-13,38,4,"edge",5],[12,-1,4.200,"pinch",10]],a:F([-3,9.500],[-19,-1],[13,-19],[-12,37],[17,18],-.1),b:F([-4,12],[-19,-1],[11,0],[-12,37],[17,18],-.16)},
   // no-hands rest, feet pressed wide: arms up; then hands down, shaking out
   stem:{box:[-36,42],holds:[[-23,31,6,"dome",0],[23,30,6,"dome",0]],a:F([0,13],[-15,-15],[15,-15],[-21,30],[21,29]),b:F([0,14.5],[-15,13],[15,13],[-21,30],[21,29])},
   // flag: long reach off one foot, the other leg out for balance; then the free hand rests
@@ -2721,7 +2754,7 @@ const INMV=(()=>{const F=(hip,lh,rh,lf,rf,ln,o)=>Object.assign({hip,lh,rh,lf,rf,
 const INHOLD=6200,INSHIFT=1300,INCYC=2*(INHOLD+INSHIFT);
 // what stays loose while a pose is held: limb, how far it moves sideways and up, how fast. Anything not named here is on a hold and does not move.
 const INLOOSE={star:{b:[["rh",.7,2.1,300]]},cross:{a:[["lf",1.6,1.8,760],["rf",1.6,1.8,760,.5]],b:[["lf",6,1,640],["rf",6,1,640,-.35]]},
-  heel:{},stem:{a:[["lh",2.2,1.6,520],["rh",2.2,1.6,520,2.6]],b:[["lh",1.9,2,150],["rh",1.9,2,150,1.4]]},
+  heel:{},reach:{},stem:{a:[["lh",2.2,1.6,520],["rh",2.2,1.6,520,2.6]],b:[["lh",1.9,2,150],["rh",1.9,2,150,1.4]]},
   flag:{a:[["rf",2.6,3,700]],b:[["rh",2,2.2,150],["rf",2.2,2.4,800]]}};
 function inMove([x,y,s,,mv],t){const M=INMV[mv],still=t<0,c=still?0:t%INCYC,w=c<INHOLD?0:c<INHOLD+INSHIFT?(c-INHOLD)/INSHIFT:c<2*INHOLD+INSHIFT?1:1-(c-2*INHOLD-INSHIFT)/INSHIFT,k=w*w*(3-2*w),L=["lh","rh","lf","rf"],
     // hips drift side to side and the chest rises and falls: two slow waves, so it never looks like a loop
@@ -2780,12 +2813,15 @@ function inScene(){if(calm())return calmScene();const WALL=INROOM.filter(r=>!r[2
 
 const inBtn=([n,[x,y,z],k])=>{const pc=(v,t)=>(v/t*100).toFixed(2)+"%";let h,w;if(INAIR(k)){const q=INSPOT.find(q=>q[0]===x&&q[4]),B=INMV[q[4]].box;y=y+B[1]*z;h=(B[1]-B[0])*z-4;w=62;}else{h=(INSEAT(k)?54:66)*z;w=56;}return `<button class="hpc" data-inp="${esc(n)}" aria-pressed="${n===INSEL}" aria-label="${esc(n)}" style="left:${pc(x-w/2,390)};top:${pc(y-h-14-INTOP,INH)};width:${pc(w,390)};height:${pc(h+18,INH)}"></button>`;};
 // calm: one line of text and one button under the picture, whatever is going on
+const alertAsk=()=>`<div class="ala"><p>Waves only show while the app is open, so check back now and then.</p>${PROF.alerts==null?`<p id="alq"><b>Want phone notifications for waves?</b><small>We don't have them yet. Your answer helps us decide.</small></p><div class="chips" role="group" aria-labelledby="alq"><button data-al="1">Yes please</button><button data-al="0">No thanks</button></div>`:""}</div>`;
 function calmBody(){const on=amIn(),p=INCREW.find(q=>q[0]===INSEL),pr=INCREW.filter(q=>q[1]===2).length,till=on?new Date(INNOW).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}):"",me=`<button class="hgo" id="inb" role="switch" aria-checked="${on}" aria-label="I'm at the gym">${on?"Head out":"I'm here"}</button>`;
   return `<div class="ins">${inScene()}${inRoom().filter(q=>q[0]!=="You"||on).map(inBtn).join("")}</div>
     <div class="hrow">${p?`<button class="hwho" data-inw="${esc(p[0])}" aria-label="${esc(p[0])}. Open player card."><b>${esc(p[0])}</b>${isMet(p[0])?`${INGRP.has(p[0])?`<small class="hmet">Climbing with ${esc(withWho(p[0]))}</small>`:`<small class="hmet">You waved at each other. Go say hi!</small><small${INATS[p[0]]?` class="hmet"`:""}>${esc(meetSpot(p[0]))}</small><small>${esc(meetWhy(p[0]))}</small>`}`:`${grpOf(p[0]).length?`<small class="hmet">Climbing with ${esc(withWho(p[0]))}</small>`:""}<small>${on&&INGOT.has(p[0])?"Waved at you. ":""}${INUP[p[1]]==="Anything"?"Up for anything":INUP[p[1]]}, here ${agoIn(p[2])}</small>${on&&cooling(p[0])&&!INGOT.has(p[0])?`<small>You can wave again at ${new Date(cooling(p[0])).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})}</small>`:""}`}</button>${INGRP.has(p[0])?`<button class="hgo ghl" data-grp="0">Leave group</button>`:isMet(p[0])?"":on?`<button class="hgo wv" data-inv="${esc(p[0])}"${waveWord(p[0])==="Waved"?" disabled":""} aria-label="${waveWord(p[0])==="Waved"?"You waved":waveWord(p[0])} at ${esc(p[0])}">${waveWord(p[0])}</button>`:me}`
       :`${INCREW.length>14?`<button class="hwho" id="ina" aria-expanded="${!!INALL}">`:`<span id="ina" tabindex="-1">`}<b>${on?"You're here":INCREW.length?plur(INCREW.length,"climber")+" here":"Nobody here yet"}</b><small>${on?`${INGRP.size?`Climbing with ${esc(withWho("You"))}, until`:"Until"} ${till}`:INCREW.length>14?"Tap to see everyone":INCREW.length?`${grpAll().length?`${plur(grpAll().length,"group")} climbing together. `:""}Tap anyone to meet them`:"Be the first"}</small>${INCREW.length>14?"</button>":"</span>"}${me}`}</div>
     ${p&&isMet(p[0])&&!INGRP.has(p[0])?`${atBody()}<button class="hgo wide" data-grp="1">${grpOf(p[0]).length?"I joined them":"We're climbing together"}</button>`:""}
     ${on&&!p?`<div class="chips inup" role="group" aria-label="What are you up for?">${[2,0,1].map(i=>INUP[i]).map(x=>`<button data-up="${x}" aria-pressed="${x===inMine()}">${x}</button>`).join("")}</div>`:""}
+    ${LIVE&&!on&&!p?`<p class="hnt">People here will see your name and player card. It turns off when you head out, or after 2 hours.</p>`:""}
+    ${on&&!p?alertAsk():""}
     ${INALL&&INCREW.length>14?`<ul class="pjp">${INCREW.map(([n,u,m])=>`<li><button data-inw="${esc(n)}" aria-label="${esc(n)}. Open player card."><span><b>${esc(n)}</b><small>${INUP[u]==="Anything"?"Up for anything":INUP[u]}, here ${agoIn(m)}</small></span></button></li>`).join("")}</ul>`:""}`;}
 function inBody(){if(calm())return calmBody();const on=amIn(),up=inMine(),S=INSEL,me=S==="You",p=INCREW.find(q=>q[0]===S)||INCREW[0],cd=me?null:exCard(p[0]);
   const R=inRoom(),pc=(v,t)=>(v/t*100).toFixed(2)+"%";
@@ -2796,7 +2832,7 @@ function inBody(){if(calm())return calmBody();const on=amIn(),up=inMine(),S=INSE
     ${on?(me?"":`<div class="hme"><span>You're here until ${till}</span><button id="inb" role="switch" aria-checked="true" aria-label="I'm at the gym">Head out</button></div>`):`<button class="ingo" id="inb" role="switch" aria-checked="false">I'm at the gym</button><p class="hnt">People here can wave at you. Turns off after 2 hours.</p>`}
     ${me&&on?`<div class="chips inup" role="group" aria-label="What are you up for?">${[2,0,1].map(i=>INUP[i]).map(x=>`<button data-up="${x}" aria-pressed="${x===up}">${x}</button>`).join("")}</div>`:""}
     ${INCREW.length>INSPOT.length-1?(INALL?`<ul class="pjp">${INCREW.map(([n,u,m])=>`<li><button data-inw="${esc(n)}" aria-label="${esc(n)}. Open player card."><span><b>${esc(n)}</b><small>${INUP[u]==="Anything"?"Up for anything":INUP[u]}, here ${agoIn(m)}</small></span></button></li>`).join("")}</ul>`:`<button class="inm" id="inm">See all ${INCREW.length} here</button>`):""}`;}
-const inSec=()=>GYMIN()?`<section class="gin"><h3 class="gh"><span>At the gym</span><em>Example climbers</em><i id="inn">${INCREW.length+(amIn()?1:0)}</i></h3><div class="inc" id="inc">${inBody()}</div></section>`:"";
+const inSec=()=>GYMIN()?`<section class="gin"><h3 class="gh"><span>At the gym</span>${LIVE?"":"<em>Example climbers</em>"}<i id="inn">${INCREW.length+(amIn()?1:0)}</i></h3><div class="inc" id="inc">${inBody()}</div></section>`:"";
 function inDraw(){$("#inc").innerHTML=inBody();$("#inn").textContent=INCREW.length+(amIn()?1:0);inPlay();}
 // ----- poses. x, y = where the feet are, s = size, t = time, a = 0 to 1 how far into their own little move
 function inPose(k,x,y,s,t,a,seed){const P=(u,v)=>[x+u*s,y+v*s],b=Math.sin(t/800+seed)*.8,sw=Math.sin(t/1500+seed*2)*1.5+Math.sin(t/940+seed)*.6,E=a*a*(3-2*a),mix=(p,q)=>v2.lerp(P(...p),P(...q),E),bob=Math.sin(t/150)*E;
@@ -2856,12 +2892,14 @@ function inPlay(){cancelAnimationFrame(INRAF);const box=$("#inc .ins");if(!box)r
 function inPick(n){INSEL=n;INACT=performance.now();inDraw();}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#inc button");if(!b)return;const d=b.dataset;
   if(d.inw){openCard(exCard(d.inw));return;}
+  if(d.al){PROF.alerts=+d.al;saveProf();inDraw();note(d.al==="1"?"Got it. You want them.":"Got it. No notifications for you.");const q=$("#inb")||$("#ina");if(q)q.focus({preventScroll:true});return;}
   let f=null;
   if(b.id==="ina"){INALL=!INALL;inDraw();f="#ina";}
   else if(b.id==="inm"){INALL=true;inDraw();f=".pjp button";}
   else if(d.inp){const W=calm()&&e.detail&&e.clientX&&inNear(e)||d.inp;inPick(calm()&&(W===INSEL||W==="You")?"":W);f=`[data-inp="${W}"]`;}
+  else if(LIVE&&(b.id==="inb"||d.atp||d.atz||d.ats||d.grp||d.inv)){gymTap(b,d);return;}
   else{if(b.id==="inb"){const was=amIn();INNOW=was?null:inUntil()||(INANY?Date.now()+72e5:null);meetClear();if(INNOW)INSEL=calm()?"":"You";if(!was&&!INNOW)note("The gym is closed right now");if(INNOW)setTimeout(bellWave,9000,"Nina F.");if(INNOW||was)INGO={t:performance.now(),out:was};try{INNOW?localStorage.setItem(INKEY,INNOW):localStorage.removeItem(INKEY);}catch(x){}f="#inb";}
-    else if(d.up){PROF.inUp=d.up;saveProf();f=`[data-up="${d.up}"]`;}
+    else if(d.up){PROF.inUp=d.up;saveProf();if(LIVE&&amIn())gymDo("gym_in",{want:d.up});f=`[data-up="${d.up}"]`;}
     else if(d.atp||d.atz||d.ats){mySpot(d);f=["atp","atz","ats"].map(q=>d[q]&&`[data-${q}="${d[q]}"]`).find(Boolean);}
     else if(d.grp){d.grp==="1"?grpJoin(INSEL):grpLeave();f=".hwho";}
     else if(d.inv){const inn=amIn();waveAt(d.inv);if(!inn)return;f=".hwho";}
@@ -3500,6 +3538,7 @@ const SB={url:"https://naibzfhrzavkgihdqtrl.supabase.co",key:"sb_publishable_R6B
 const LIVE_HOSTS=["localhost","127.0.0.1","andrewascent.github.io"];
 const LIVE=LIVE_HOSTS.includes(location.hostname)&&!/[?&]demo\b/.test(location.search);
 const SKEY="ascent-session-v1";let SES=null;try{SES=JSON.parse(localStorage.getItem(SKEY));}catch(e){}
+if(LIVE){INCREW.length=INALLCREW.length=INGX.length=0;INANY=false;INNOW=null;INSEL="";INHID.clear();WVN={};INWAVE.clear();INGOT.clear();INGRP.clear();}
 if(LIVE)try{sndSet(JSON.parse(localStorage.getItem(SNDKEY)));}catch(e){sndSet(null);}
 const setSes=x=>{SES=x;try{x?localStorage.setItem(SKEY,JSON.stringify(x)):localStorage.removeItem(SKEY);}catch(e){}};
 const LIMIT=()=>{if(window.AbortSignal&&AbortSignal.timeout)return AbortSignal.timeout(15000);const a=new AbortController();setTimeout(()=>a.abort(),15000);return a.signal;}; // a request that never answers gives up after 15 seconds
@@ -3539,7 +3578,7 @@ function bellPage(keep){const L=bellList(),y=scrollY;if(!keep)BELLNEW=new Set();
   document.querySelectorAll(".bls button").forEach(b=>b.onclick=()=>{const d=b.dataset;if(d.bb){waveAt(d.bb);bellPage(1);const q=document.querySelector(`[data-bw="${d.bb}"]`);if(q)q.focus({preventScroll:true});}else if(d.bw)openCard(exCard(d.bw));else go(d.bt);});}
 // a small head and shoulders in the climber's own color and gear
 const avatarOf=n=>{const g=exCard(n).gear;return `<svg class="hc" viewBox="-17 -68 34 34" aria-hidden="true" style="--fc:${g.glow?GLOWC[g.glow]:"#FF2E3F"}">${figSvg(inPose("you",0,0,1,0,0,0),1,g)}</svg>`;};
-function wipePhone(){meetClear();WVN={};INHID.clear();inHidden();BELL={seen:[],ev:[]};BELLNEW=new Set();FB={};PEND=[];PROF={};CHD=[];FAS=null;sndSet(null);SHASK=0;TALK={};INNOW=null;STAFF=null;REPS=null;ABOUT=0;[KEY,PENDKEY,PKEY,SNDKEY,"ascent-fa-v1",TKEY,INKEY,CHKEY,FASKEY,ABKEY,APKEY,RSKEY,OWNKEY,BELLKEY,HIDEKEY,WVKEY].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});}
+function wipePhone(){GYR=null;GYMSIG="";if(LIVE)INCREW.length=INALLCREW.length=INGX.length=0;meetClear();WVN={};INHID.clear();inHidden();BELL={seen:[],ev:[]};BELLNEW=new Set();FB={};PEND=[];PROF={};CHD=[];FAS=null;sndSet(null);SHASK=0;TALK={};INNOW=null;STAFF=null;REPS=null;ABOUT=0;[KEY,PENDKEY,PKEY,SNDKEY,"ascent-fa-v1",TKEY,INKEY,CHKEY,FASKEY,ABKEY,APKEY,RSKEY,OWNKEY,BELLKEY,HIDEKEY,WVKEY].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});}
 function own(uid){try{const o=localStorage.getItem(OWNKEY);if(o&&o!==uid)wipePhone();localStorage.setItem(OWNKEY,uid);}catch(e){}}
 // The sign-in pass lasts an hour and renews itself. No signal is not a reason to sign anyone out: only a clear "no" from the server is.
 let renewing=null;
@@ -3582,7 +3621,7 @@ async function pull(){if(!LIVE||!SES)return;pulled=Date.now();const uid=SES.uid,
     if(me&&me[0]){SES.name=me[0].name;SES.admin=me[0].is_admin;SES.staff=!!me[0].is_staff;setSes(SES);const a=me[0].about;
       if(a&&!ABOUT){PROF=profClean(a.prof);CHD=Array.isArray(a.chd)?a.chd:[];try{localStorage.setItem(PKEY,JSON.stringify(PROF));localStorage.setItem(CHKEY,JSON.stringify(CHD));}catch(e){}}
       else if(!a&&(Object.keys(PROF).length||CHD.length))saveAbout();}
-    await loadFA();await loadSends();newsGo();await loadReplies();shareAsk();if(SES&&SES.admin)await loadStaff().catch(()=>{});if(canHub())await loadReps().catch(()=>{});}catch(e){}
+    await loadFA();await loadSends();newsGo();await gymDo("gym_state");await loadReplies();shareAsk();if(SES&&SES.admin)await loadStaff().catch(()=>{});if(canHub())await loadReps().catch(()=>{});}catch(e){}
   if(SES&&snap()!==was&&($(".howto")||$(".tour")))STALE=true;
   if(SES&&snap()!==was&&!SHEETBUSY()&&!$(".pick")&&!$(".howto")&&!$(".tour")&&!/^#(app|staff|hub|help)$/.test(location.hash)&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){const y=scrollY;render();scrollTo(0,y);}}
 window.addEventListener("online",()=>flush());
@@ -3608,7 +3647,14 @@ async function markChecked(f){const x={user_id:f.uid,climb_id:f.id,flag_at:Strin
   if(LIVE)await sbRest("POST","safety_checks?on_conflict=user_id,climb_id",{...x,checked_by:SES.uid,checked_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
   else{let a=[];try{a=JSON.parse(localStorage.getItem(DEMOCHK))||[];}catch(e){}localStorage.setItem(DEMOCHK,JSON.stringify([...a.filter(y=>!(y.user_id===x.user_id&&y.climb_id===x.climb_id)),x]));}}
 const staffDay=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleString("en-US",String(t).length>16?{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}:{month:"short",day:"numeric"});};
-function staffPage(){$("#root").innerHTML=`<main class="app"><div class="zhead">${BACK}<h1>Staff view</h1></div><div id="stf"><p class="muted">Loading…</p></div></main>`;scrollTo(0,0);$("#back").onclick=()=>go("home");
+// At the gym is on for every account (accounts only go to adults). An admin can turn it off for one person.
+async function gymPeople(){const box=$("#gyp");let L;try{L=LIVE?await sbRest("POST","rpc/gym_people",{}):EXNAMES.map((n,i)=>({person:n,name:n,allowed:true,alerts:["1","0",null][i%3]}));}catch(e){if(e.status!==404&&box)box.innerHTML=`<p class="muted">Couldn't load who can use At the gym. Open this page again.</p>`;return;}
+  if(!box||!box.isConnected||!Array.isArray(L)||!L.length)return;const n=()=>L.filter(x=>x.allowed).length,al=v=>L.filter(x=>x.alerts===String(v)).length;
+  box.innerHTML=`<h3 class="gh"><span>At the gym</span><em>Who can use it${LIVE?"":", example"}</em><i>${n()}</i></h3><p class="amut">On for everyone with an account. Turning someone off checks them out right away.</p><div class="gyp">${L.map((x,i)=>`<div class="hsw"><button role="switch" data-gp="${i}" aria-checked="${!!x.allowed}"><b>${esc(x.name||"No name yet")}${x.email&&(!x.name||L.filter(y=>y.name===x.name).length>1)?`<small>${esc(x.email)}</small>`:""}</b><i></i></button></div>`).join("")}</div><p class="amsg" role="status"></p>${al(1)+al(0)?`<p class="amut">Want phone notifications: ${al(1)} yes, ${al(0)} no.</p>`:""}`;
+  box.querySelectorAll("[data-gp]").forEach(b=>b.onclick=async()=>{const x=L[+b.dataset.gp],v=!x.allowed,m=box.querySelector(".amsg");b.disabled=true;m.textContent="";b.setAttribute("aria-checked",v);
+    try{if(LIVE)await sbRest("POST","rpc/gym_allow",{who:x.person,allowed:v});x.allowed=v;box.querySelector("h3 i").textContent=n();if(LIVE&&x.person===SES.uid)gymDo("gym_state");}
+    catch(e){b.setAttribute("aria-checked",!v);m.textContent=`Couldn't save ${x.name||"that"}. Check your connection and try again.`;}b.disabled=false;b.focus({preventScroll:true});});}
+function staffPage(){$("#root").innerHTML=`<main class="app"><div class="zhead">${BACK}<h1>Staff view</h1></div><div id="stf"><p class="muted">Loading…</p></div><div id="gyp"></div></main>`;gymPeople();scrollTo(0,0);$("#back").onclick=()=>go("home");
   const box=$("#stf"),exT=r=>r.ex?` <span class="ex">Example</span>`:"",draw=()=>{if(!box.isConnected)return;const {rows,flags}=STAFF,open=flags.filter(f=>!f.done),done=flags.filter(f=>f.done),sgl=Object.fromEntries(Q.sg);
     const flag=(f,i)=>{const c=byId(f.id);return `<div class="api sfl${f.done?" ok":""}"><div class="aph"><span>${esc(f.who)}${exT(f)}</span><span>${staffDay(f.d.flagAt||f.at)}</span></div><h4>${sw(c)}${esc(name(c))} <small>Zone ${c.z}${c.old?", last set":""}</small></h4><p class="hz">${hazards(f.d).map(esc).join(" · ")}</p>${f.d.note?`<p>${esc(f.d.note)}</p>`:""}${f.done?`<p class="muted">Checked</p>`:`<button class="primary" data-i="${i}">Mark as checked</button>`}</div>`;};
     const by={};rows.forEach(r=>(by[r.id]=by[r.id]||[]).push(r));const tally=(rs,get)=>{const n={};rs.forEach(r=>{[].concat(get(r.d)||[]).forEach(v=>{n[v]=(n[v]||0)+1;});});return Object.entries(n).sort((a,b)=>b[1]-a[1]);};
