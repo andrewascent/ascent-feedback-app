@@ -749,6 +749,7 @@ details.pjs{display:block}details.pjs>summary .pjf{margin-left:auto}details.pjs 
 .hlp>.ghost{margin:0 0 14px}
 .wkn ul{list-style:none;margin:0;padding:0}.wkn li{padding:12px 0;border-bottom:1px solid var(--line)}.wkn li:last-child{border:0}.wkn b{display:block;font:700 17px/1.3 var(--f)}.wkn li span{color:var(--muted);font:500 16px/1.4 var(--f)}.gin .hwho b{overflow-wrap:anywhere}.gin .hwho b em{white-space:nowrap}.pct>div{flex:1;min-width:0}.pct h2{overflow-wrap:anywhere}.hnote{overflow-wrap:anywhere;width:max-content;max-width:calc(100vw - 48px)}
 .wkn{margin-top:18px}
+.said h4{margin:18px 0 0;font:700 15px Inter,sans-serif}.shr .hwho{margin:14px 0}.shr small{display:block}
 .hbig{display:flex;justify-content:center;gap:34px}.hbig svg{width:96px;height:96px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.hbig svg:first-child{fill:var(--accent);stroke:var(--accent)}
 .apf{display:flex;flex-direction:column;gap:18px}.apf label{display:flex;align-items:center;gap:8px;margin-bottom:8px;font:800 24px "Barlow Condensed",var(--f);text-transform:uppercase}.apf label svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.apf label.lv svg{fill:var(--accent);stroke:var(--accent)}
 .apf textarea{width:100%;min-height:104px;font-size:16px}.apf .primary:disabled{opacity:.4;box-shadow:none}.apmsg{margin:0;font:600 16px var(--f);min-height:1.4em}
@@ -964,7 +965,7 @@ const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const fbClean=o=>{const out={};if(isObj(o))Object.entries(o).forEach(([id,f])=>{if(!isObj(f))return;["good","bad","where","stop"].forEach(k=>{if(!Array.isArray(f[k])&&(k!=="stop"||k in f))f[k]=[];});
   ["note","memo","at"].forEach(k=>{if(k in f&&typeof f[k]!=="string")delete f[k];});if("stars" in f&&!(f.stars>=1&&f.stars<=5))delete f.stars;if("tries" in f&&!(f.tries>=1))delete f.tries;if("spot" in f&&!(Array.isArray(f.spot)&&f.spot.length===2))delete f.spot;
   if("days" in f){if(isObj(f.days))Object.keys(f.days).forEach(d=>{if(!/^\d{4}-\d\d-\d\d$/.test(d)||!(f.days[d]>=1))delete f.days[d];});else delete f.days;}out[id]=f;});return out;};
-const profClean=p=>{if(!isObj(p))return{};["gear","next"].forEach(k=>{if(k in p&&!isObj(p[k]))delete p[k];});["name","title","move","grade","inUp"].forEach(k=>{if(k in p&&typeof p[k]!=="string")delete p[k];});if("hIn" in p&&!(p.hIn>=36&&p.hIn<=100))delete p.hIn;return p;};
+const profClean=p=>{if(!isObj(p))return{};["gear","next"].forEach(k=>{if(k in p&&!isObj(p[k]))delete p[k];});["name","title","move","grade","inUp"].forEach(k=>{if(k in p&&typeof p[k]!=="string")delete p[k];});if("share" in p&&p.share!==1&&p.share!==0)delete p.share;if("hIn" in p&&!(p.hIn>=36&&p.hIn<=100))delete p.hIn;return p;};
 try{FB=fbClean(JSON.parse(localStorage.getItem(KEY)));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(FB));}catch(e){}};
 // The gym's day: New Haven time, and it turns over at 10 PM, when the gym closes
@@ -987,27 +988,43 @@ const fmtD=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
 // First ascents are no longer shown. The database still keeps who was first (fa_list); we only read our own count, so nobody loses gear, a title or a card move they already earned with one.
 const FASKEY="ascent-fas-v1";let FAS=null;try{FAS=JSON.parse(localStorage.getItem(FASKEY));}catch(e){}
 const myFas=()=>LIVE?Object.values(FAS||{}).filter(x=>x.me).length:0;
-// ===== Recent sends: everyone who sends gets seen. Demo only for now (example climbers plus your own sends).
+// ===== Recent sends: everyone who sends gets seen. The demo uses example climbers plus your own sends.
 // Each climber gets ONE spot, showing their newest send, so nobody can fill the row or own a zone. It fills itself from the Sent it / Flashed taps people already make.
-const SENDSON=()=>!LIVE,dayMs=864e5,noon=s=>new Date(s+"T12:00"),
+// Live: SNDS is the list from the database (06-sends.sql), kept on the phone so it opens without signal. null means it isn't switched on there, and everything below stays hidden.
+// The database leaves out anyone who hasn't said yes to sharing, and holds back grades on a climb until you've saved yours.
+const SNDKEY="ascent-sends-v1";let SNDS=null,SNDBY={},PPL=new Map(),SNDW=0,SNDOK=false;
+function sndSet(rows){SNDBY={};PPL=new Map();SNDS=Array.isArray(rows)?rows.filter(r=>isObj(r)&&typeof r.person==="string"&&typeof r.climb_id==="string"&&["sent","flash","proj"].includes(r.status)):null;if(!SNDS)return;
+  // two people can share a name, so the second one gets a number
+  const id={},used=new Set(["You"]);[...new Set(SNDS.map(r=>r.person))].sort().forEach(k=>{const r=SNDS.find(x=>x.person===k),b=String(r.name||"").trim()||"A climber";let n=b,i=2;while(used.has(n))n=b+" "+i++;used.add(n);id[k]=n;PPL.set(n,r);});
+  SNDS.forEach(r=>{const d=noon(String(r.sent_on||"")),g=Q.sg.findIndex(x=>x[0]===r.sg);(SNDBY[r.climb_id]=SNDBY[r.climb_id]||[]).push({who:id[r.person],st:r.status,d:isNaN(d)||d>Date.now()?new Date():d,graded:!!r.graded,g:g<0?null:g,felt:["easy","right","hard"].includes(r.felt)?r.felt:null});});}
+const sndLocked=id=>(SNDBY[id]||[]).some(x=>x.graded&&x.g==null&&!x.felt);
+async function loadSends(){if(!LIVE||!SES)return;const uid=SES.uid;SNDW=1;
+  try{const rows=await sbRest("POST","rpc/sends_list",{});if(SES&&SES.uid===uid&&Array.isArray(rows)){sndSet(rows);localStorage.setItem(SNDKEY,JSON.stringify(SNDS));}}
+  catch(e){if(e.status===404&&SES&&SES.uid===uid){sndSet(null);try{localStorage.removeItem(SNDKEY);}catch(x){}}}
+  SNDW=0;SNDOK=true;sndDraw();}
+// fresh answers while a climb is open: only the box about other climbers changes, never the form
+function sndDraw(){const o=$("#said"),el=o&&o.closest(".sheet"),c=el&&byId(el.dataset.cid);if(!c)return;const x=saidBox(c);if(!x||o.contains(document.activeElement))return;o.outerHTML=x;const w=el.querySelector("#who summary small"),n=saidOf(c).length;if(w)w.textContent=n?plur(n,"climber"):"Nobody yet";}
+// TEAMON: teaming up and talking about a climb are still demo only
+const TEAMON=()=>!LIVE,SENDSON=()=>!LIVE||!!(SES&&SNDS),dayMs=864e5,noon=s=>new Date(s+"T12:00"),
   agoD=d=>{const n=Math.round((noon(gymDay())-noon(gymDay(+d)))/dayMs);return n<=0?"Today":n===1?"Yesterday":fmtD(d);};
 // who sent a climb, newest first: [{who, me, d, flash, c}]
 function sendsOf(c){if(!SENDSON())return[];const o=[],mine=FB[c.id],now=new Date(),h=hash(c.id+"fa");
   if(isSend(mine))o.push({who:"You",me:1,d:mine.at?noon(mine.at):now,flash:mine.status==="flash",c});
-  if(!STRIPPED[c.z]&&h%4){const r0=resetDate(c.z),n1=EXNAMES[(h>>>3)%EXNAMES.length];let d=r0?new Date(r0.getTime()+(1+h%6)*dayMs):new Date(now-(3+h%20)*dayMs);if(d>now)d=now;const gap=Math.floor((now-d)/dayMs)+1;
+  if(LIVE)(SNDBY[c.id]||[]).forEach(x=>{if(x.st!=="proj")o.push({who:x.who,d:x.d,flash:x.st==="flash",c});});
+  else if(!STRIPPED[c.z]&&h%4){const r0=resetDate(c.z),n1=EXNAMES[(h>>>3)%EXNAMES.length];let d=r0?new Date(r0.getTime()+(1+h%6)*dayMs):new Date(now-(3+h%20)*dayMs);if(d>now)d=now;const gap=Math.floor((now-d)/dayMs)+1;
     EXNAMES.forEach(nm=>{const k=hash(nm+c.id+"s");if(nm===n1)o.push({who:nm,d,flash:h%3===0,c});else if((k>>>4)%7===0)o.push({who:nm,d:new Date(Math.min(+now,+d+((k>>>9)%gap)*dayMs)),flash:(k>>>13)%3===0,c});});}
   return o.sort((a,b)=>b.d-a.d||(b.me||0)-(a.me||0));}
 const allSends=()=>Object.keys(ROUTES).map(Number).filter(z=>isOpen(z)&&!STRIPPED[z]).flatMap(z=>ROUTES[z].flatMap((_,i)=>sendsOf(climb(z,i)))).sort((a,b)=>gymDay(+b.d).localeCompare(gymDay(+a.d))||(b.me||0)-(a.me||0)||hash(a.who+a.c.id)-hash(b.who+b.c.id));
-// "Show my sends" in the profile. On unless the climber turns it off; off keeps them out of everything other people see.
-const sendsHidden=()=>SENDSON()&&!!PROF.hideSends;
+// "Show my sends" in the profile. Demo: on unless the climber turns it off. Live: off until they say yes (PROF.share); off keeps them out of everything other people see.
+const sendsHidden=()=>SENDSON()&&(LIVE?PROF.share!==1:!!PROF.hideSends);
 // z = only that zone, for the zone page
 function recentSends(max,z){const seen=new Set();return allSends().filter(s=>(z==null||s.c.z===+z)&&!(s.me&&sendsHidden())&&!seen.has(s.who)&&seen.add(s.who)).slice(0,max);}
 const sendWord=s=>s.flash?"Flashed":"Sent",cardOf=s=>s.me?myCard():exCard(s.who);
 function sendStrip(z){const L=SENDSON()?recentSends(8,z):[];if(!L.length)return"";
-  return `<section class="rss"><h3 class="gh"><span>Recent sends</span><em>Example climbers</em></h3><div class="rsr" tabindex="0" role="group" aria-label="Recent sends, one per climber. Scroll sideways for more.">${L.map(s=>{const cd=cardOf(s);return `<button class="rsc${s.me?" isyou":""}" data-sw="${esc(s.who)}" data-sc="${s.c.id}" style="--c:${HEX[s.c.color]}" aria-label="${esc(s.who)}. ${sendWord(s)} ${esc(name(s.c))}, ${agoD(s.d)}. Open player card."><span class="rsp">${cardScene(cd.move,cd.gear,HEX[s.c.color])}${s.flash?`<i class="rsf b">${BOLT}</i>`:""}</span><b>${esc(s.who)}</b><span class="rsn"><i></i>${esc(name(s.c))}</span><small>${sendWord(s)} · ${agoD(s.d)}</small></button>`;}).join("")}</div></section>`;}
+  return `<section class="rss"><h3 class="gh"><span>Recent sends</span>${LIVE?"":"<em>Example climbers</em>"}</h3><div class="rsr" tabindex="0" role="group" aria-label="Recent sends, one per climber. Scroll sideways for more.">${L.map(s=>{const cd=cardOf(s);return `<button class="rsc${s.me?" isyou":""}" data-sw="${esc(s.who)}" data-sc="${s.c.id}" style="--c:${HEX[s.c.color]}" aria-label="${esc(s.who)}. ${sendWord(s)} ${esc(name(s.c))}, ${agoD(s.d)}. Open player card."><span class="rsp">${cardScene(cd.move,cd.gear,HEX[s.c.color])}${s.flash?`<i class="rsf b">${BOLT}</i>`:""}</span><b>${esc(s.who)}</b><span class="rsn"><i></i>${esc(name(s.c))}</span><small>${sendWord(s)} · ${agoD(s.d)}</small></button>`;}).join("")}</div></section>`;}
 // main page: one slim bar, the sends take turns. Tap it for that climber's player card. It waits while you hold it or point at it.
 let SNI=0;
-const sendRow=(s,k)=>`<span class="snr ${k||""}" style="--c:${HEX[s.c.color]}">${s.me?`<span class="pjf" aria-hidden="true"><i>${avatar()}</i></span>`:faces([{who:s.who}])}<span class="snm"><span><b>${esc(s.who)}</b><span class="sni snv">${s.flash?"flashed":"sent"}</span>${s.flash?BOLT:""}</span><small>Zone ${s.c.z}<i class="snd"></i>${esc(short(s.c))}</small></span><span class="sng"><b>${isGrade(s.c.grade)?gradeLabel(s.c):"No grade yet"}</b>${s.me?"":"<small>Example</small>"}</span></span>`;
+const sendRow=(s,k)=>`<span class="snr ${k||""}" style="--c:${HEX[s.c.color]}">${s.me?`<span class="pjf" aria-hidden="true"><i>${avatar()}</i></span>`:faces([{who:s.who}])}<span class="snm"><span><b>${esc(s.who)}</b><span class="sni snv">${s.flash?"flashed":"sent"}</span>${s.flash?BOLT:""}</span><small>Zone ${s.c.z}<i class="snd"></i>${esc(short(s.c))}</small></span><span class="sng"><b>${isGrade(s.c.grade)?gradeLabel(s.c):"No grade yet"}</b>${s.me||LIVE?"":"<small>Example</small>"}</span></span>`;
 function sendBar(){const L=SENDSON()?recentSends(8):[];if(!L.length)return"";const s=L[SNI%L.length];
   return `<button class="snb" id="snb" data-sw="${esc(s.who)}" data-sc="${s.c.id}">${sendRow(s)}</button>`;}
 function sendPlay(){const b=$("#snb");clearInterval(window.SNT);if(!b)return;const L=recentSends(8);let hold=false;
@@ -1031,6 +1048,7 @@ const tagSpan=c=>{const m=/^V(\d+)(?:\/V(\d+)|(\+))?$/i.exec((ROUTES[c.z][c.i]||
 // everyone who climbed it or is working on it: {who, me, st, g: place on the scale, felt, note}
 function saidOf(c){const T=tagSpan(c),f=FB[c.id],o=[],ex=(who,st)=>{const h=hash(who+c.id+"g"),g=T?Math.max(0,Math.min(11,T[0]+[0,1,0,1,1,0,-1,2][(h>>>6)%8])):null;o.push({who,st,g:(h>>>11)%6?g:null,note:(h>>>15)%5<2?SAIDN[(h>>>19)%SAIDN.length]:""});};
   if(f&&f.status){const g=Q.sg.findIndex(x=>x[0]===f.sg);o.push({who:"You",me:1,st:f.status,g:g<0?null:g,felt:f.felt,note:f.noteUp?cleanNote(f.note||""):""});}
+  if(LIVE)return o.concat((SNDBY[c.id]||[]).map(x=>({who:x.who,st:x.st,g:x.g,felt:x.felt,graded:x.graded,note:""})));
   sendsOf(c).filter(s=>!s.me).forEach(s=>ex(s.who,s.flash?"flash":"sent"));projOthers(c).forEach(p=>ex(p.who,"proj"));
   const seen=new Set(),rep=(TALK[c.id]||{}).rep||[];o.forEach(x=>{if(x.note&&!x.me){const t=x.note;if(seen.has(t)||rep.includes("n"+x.who))x.note="";seen.add(t);}});return o;}
 const SAIDW={flash:"Flashed",sent:"Sent",proj:"Projecting"};
@@ -1038,17 +1056,23 @@ const SAIDW={flash:"Flashed",sent:"Sent",proj:"Projecting"};
 const rated=c=>{const f=FB[c.id]||{};return !!(f.status&&(f.felt||f.sg));};
 function whoBox(c){const s=saidBox(c),b=s||sentBy(c);if(!b)return"";const n=(s?saidOf(c):sendsOf(c)).length;
   return `<details class="more who" id="who"${rated(c)?" open":""}><summary><span>Who climbed it</span><small>${n?plur(n,"climber"):"Nobody yet"}</small><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${b}</details>`;}
-function saidBox(c){if(!SENDSON()||c.old)return"";const L=saidOf(c),n=L.filter(x=>x.g!=null).length,sw=isGrade((ROUTES[c.z][c.i]||[])[0])?`<div class="sdpv"><span>Preview, demo only</span><div role="group" aria-label="Preview">${[[1,"Before tags"],[0,"Tags are up"]].map(([v,t])=>`<button data-tagpv="${v}" aria-pressed="${TAGPV===!!v}">${t}</button>`).join("")}</div></div>`:"";
-  const wrap=b=>`<section class="said" id="said">${sw}${b}</section>`,row=(x,lock)=>`<li><button data-pw="${esc(x.who)}" data-pc="${c.id}"${x.me?` data-me="1"`:""} aria-label="${esc(x.who)}. Open player card.">${x.me?`<span class="pjf" aria-hidden="true"><i>${avatar(0,gearOn())}</i></span>`:faces([x])}<span><b>${esc(x.who)}</b><small>${[SAIDW[x.st]||"Graded it",x.me&&sendsHidden()?"only you see this":""].filter(Boolean).join(", ")}</small></span></button>${lock?x.me&&x.g!=null?`<em>${SGL()[x.g]}<small>Only you</small></em>`:LOCKI:`<em>${x.g!=null?SGL()[x.g]:x.felt?FEELW[x.felt]:"–"}</em>`}</li>${!lock&&x.note?`<li class="sdn"><p>${esc(x.note)}</p>${x.me?"":`<button data-nrep="${esc(x.who)}" aria-label="Report ${esc(x.who)}'s note">Report</button>`}</li>`:""}`,
+function saidBox(c){if(!SENDSON()||c.old)return"";const L=saidOf(c),n=L.filter(x=>x.g!=null).length,sw=!LIVE&&isGrade((ROUTES[c.z][c.i]||[])[0])?`<div class="sdpv"><span>Preview, demo only</span><div role="group" aria-label="Preview">${[[1,"Before tags"],[0,"Tags are up"]].map(([v,t])=>`<button data-tagpv="${v}" aria-pressed="${TAGPV===!!v}">${t}</button>`).join("")}</div></div>`:"";
+  const wrap=b=>`<section class="said" id="said">${sw}${b}</section>`,row=(x,lock)=>`<li><button data-pw="${esc(x.who)}" data-pc="${c.id}"${x.me?` data-me="1"`:""} aria-label="${esc(x.who)}. Open player card.">${x.me?`<span class="pjf" aria-hidden="true"><i>${avatar(0,gearOn())}</i></span>`:faces([x])}<span><b>${esc(x.who)}</b><small>${[SAIDW[x.st]||"Graded it",x.me&&sendsHidden()?"only you see this":""].filter(Boolean).join(", ")}</small></span></button>${lock?x.me&&x.g!=null?`<em>${SGL()[x.g]}<small>Only you</small></em>`:LOCKI:`<em>${LIVE&&x.felt?FEELW[x.felt]:x.g!=null?SGL()[x.g]:x.felt?FEELW[x.felt]:"–"}</em>`}</li>${!lock&&x.note?`<li class="sdn"><p>${esc(x.note)}</p>${x.me?"":`<button data-nrep="${esc(x.who)}" aria-label="Report ${esc(x.who)}'s note">Report</button>`}</li>`:""}`,
     all=SAIDALL.has(c.id),list=lock=>L.length?`<ul class="pjp">${(all?L:L.slice(0,5)).map(x=>row(x,lock)).join("")}</ul>${L.length>5&&!all?`<button class="ghost" data-sdall="1">See all ${L.length}</button>`:""}`:`<p class="amut">Nobody has climbed it yet.</p>`;
-  const m=L.filter(x=>x.g!=null&&!x.me).length;const tags=isGrade(c.grade),me=FB[c.id]||{},mine=me.status&&(me.felt||me.sg);
-  if(!tags||!mine)return wrap(`<h3>Grades and notes are hidden</h3><p class="sdp">${m?`${plur(m,"other climber")} graded it. `:""}${tags?me.status?"Pick how the grade felt to you, then you'll see what they said.":"Say how your climb went and how the grade felt, then you'll see what they said.":"Give yours without seeing theirs. Everything opens when the tags go up."}</p>${list(true)}`);
+  const m=L.filter(x=>(LIVE?x.graded:x.g!=null)&&!x.me).length;const tags=isGrade(c.grade),me=FB[c.id]||{},mine=me.status&&(me.felt||me.sg);
+  if(!tags||!mine)return wrap(`<h3>${LIVE?"Grades are":"Grades and notes are"} hidden</h3><p class="sdp">${m?`${plur(m,"other climber")} graded it. `:""}${tags?me.status?"Pick how the grade felt to you, then you'll see what they said.":"Say how your climb went and how the grade felt, then you'll see what they said.":"Give yours without seeing theirs. Everything opens when the tags go up."}</p>${list(true)}`);
+  if(LIVE&&!m)return wrap(`<h3>What climbers said</h3><p class="sdp">You're the first to grade it.</p>${L.length>1?list(false):""}`);
+  if(LIVE&&sndLocked(c.id))return wrap(`<h3>What climbers said</h3><p class="sdp" role="status">${navigator.onLine!==false&&(SNDW||PEND.includes(c.id))?"Getting what they said…":"You'll see what they said once you're back online."}</p>${list(true)}`);
   const T=tagSpan(c),C=Array(12).fill(0);L.forEach(x=>{if(x.g!=null)C[x.g]++;});
   const on=C.map((v,i)=>v?i:-1).filter(i=>i>=0).concat(T||[]);let a=Math.min(...on),b=Math.max(...on);while(b-a<4){if(a>0)a--;if(b-a<4&&b<11)b++;}
   const mx=Math.max(1,...C),top=C.indexOf(Math.max(...C)),tie=C.filter(v=>v===mx).length>1,cols=[];for(let i=a;i<=b;i++)cols.push(i);
-  return wrap(`<h3>What climbers said <span class="ex">Example</span></h3>${n?`<p class="sdp">${tie?"Climbers are split on this one.":`Most climbers said ${SGL()[top]}.`} The tag says ${gradeLabel(c)}.</p>
+  return wrap(`<h3>What climbers said${LIVE?"":` <span class="ex">Example</span>`}</h3>${LIVE?feltBox(L,c):""}${LIVE&&!n?"":n?`${LIVE?`<h4>Before the tags went up</h4>`:""}<p class="sdp">${tie?"Climbers are split on this one.":LIVE&&n===1?`1 climber said ${SGL()[top]}.`:`Most climbers said ${SGL()[top]}.`} The tag says ${gradeLabel(c)}.</p>
     <div class="sdc" role="img" aria-label="${cols.filter(i=>C[i]).map(i=>`${SGL()[i]}: ${C[i]}`).join(", ")}. The tag is ${gradeLabel(c)}.">${cols.map(i=>`<span class="${T&&i>=T[0]&&i<=T[1]?"tg":""}"><b>${C[i]||""}</b><i style="height:${Math.round(C[i]/mx*64)}px"></i><small>${SGL()[i]}</small></span>`).join("")}</div>
     <p class="sdk"><i></i>Matches the tag</p>`:`<p class="sdp">Nobody graded it before the tags went up.</p>`}${list(false)}`);}
+// how the posted grade felt, as three bars. The middle one is the tag.
+function feltBox(L,c){const K=["easy","right","hard"],F=K.map(k=>L.filter(x=>x.felt===k).length),n=F[0]+F[1]+F[2],mx=Math.max(...F);if(!n)return"";
+  return `<p class="sdp">${F.filter(v=>v===mx).length>1?"Climbers are split on this one.":mx===F[1]?`Most climbers said ${gradeLabel(c)} feels right.`:`Most climbers said it feels ${mx===F[0]?"softer":"harder"} than ${gradeLabel(c)}.`}</p>
+    <div class="sdc" role="img" aria-label="${K.map((k,i)=>`${FEELW[k]}: ${F[i]}`).join(", ")}.">${K.map((k,i)=>`<span class="${i===1?"tg":""}"><b>${F[i]||""}</b><i style="height:${Math.round(F[i]/mx*64)}px"></i><small>${FEELW[k]}</small></span>`).join("")}</div><p class="sdk"><i></i>Matches the tag</p>`;}
 const FEELW={easy:"Softer",right:"About right",hard:"Harder"},LOCKI=`<svg class="sdl" viewBox="0 0 24 24" role="img" aria-label="Grade hidden"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/></svg>`;
 document.addEventListener("click",e=>{const q=s=>e.target.closest&&e.target.closest("#said "+s),re=c=>{const o=$("#said");if(o)o.outerHTML=saidBox(c);},el=e.target.closest&&e.target.closest(".sheet"),c=el&&byId(el.dataset.cid);if(!c)return;let b;
   if(b=q("[data-tagpv]")){const v=b.dataset.tagpv==="1";if(v===TAGPV)return;TAGPV=v;const n=byId(c.id),inl=el.classList.contains("inl"),y0=b.getBoundingClientRect().top,bar=$(".bar");
@@ -1065,8 +1089,8 @@ function setTries(f){const t=gymDay();f.days=f.days||{};if(f.status==="flash"){f
   if(f.status==="proj"&&!daySum(f.days))f.days[t]=1;
   if(f.status==="sent"){const prior=daySum(f.days)-(f.days[t]||0);if(prior&&!f.days[t])f.days[t]=1;else if(!prior&&f.days[t]===1)f.days[t]=2;}
   const s=daySum(f.days);if(s)f.tries=Math.min(30,s);else delete f.tries;}
-// other climbers on the same project (example climbers in the demo; nothing in the live app yet). open = up for working it together
-function projOthers(c){if(!SENDSON()||STRIPPED[c.z])return[];const sent=new Set(sendsOf(c).map(s=>s.who));
+// other climbers on the same project (example climbers in the demo; people who share theirs in the live app). open = up for working it together
+function projOthers(c){if(!SENDSON()||STRIPPED[c.z])return[];if(LIVE)return(SNDBY[c.id]||[]).filter(x=>x.st==="proj").map(x=>({who:x.who,open:false,tries:0,next:null}));const sent=new Set(sendsOf(c).map(s=>s.who));
   return EXNAMES.filter(nm=>!sent.has(nm)&&(hash(nm+c.id+"p")>>>5)%5===0).map(nm=>{const k=hash(nm+"t"+c.id),open=(k>>>7)%2===0;return{who:nm,open,tries:2+(k>>>3)%14,fall:FALLS[(k>>>11)%3],next:open?{d:plusDay(1+(hash(nm)>>>6)%3),p:PARTS[1+(hash(nm)>>>9)%2]}:null};}).sort((a,b)=>b.open-a.open);}
 const openClimbs=()=>Object.keys(ROUTES).map(Number).filter(z=>isOpen(z)&&!STRIPPED[z]).flatMap(z=>ROUTES[z].map((_,i)=>climb(z,i)));
 const faces=L=>`<span class="pjf" aria-hidden="true">${L.slice(0,3).map(o=>`<i>${avatar(0,exCard(o.who).gear)}</i>`).join("")}</span>`;
@@ -1099,10 +1123,10 @@ function projBox(c,f){const v=visitsOf(f),past=v.some(x=>x[0]!==gymDay()),on=f.s
     fold=(k,t,s,b)=>`<details class="pjx" data-k="${k}" ${PJOPEN.has(k)?"open":""}><summary><span>${t}</span><small>${s}</small><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="pjxb">${b}</div></details>`,
     fall=FALLS.map(x=>[x,o.filter(y=>y.fall===x).length]).sort((a,b)=>b[1]-a[1])[0];
   return `${D?`<div class="pjdn${D.left<=7?" soon":""}"><div><b>${D.say}</b><span>Zone ${c.z} comes down ${fmtD(D.d)}${D.ex?` <span class="ex">Example date</span>`:""}</span></div><i><u style="width:${D.pct}%"></u></i></div>`:""}${visits}
-    ${PJ.team&&SENDSON()?fold("team","Work it with someone",o.length?`${o.length} on it`:"Nobody yet",`<div class="hsw"><button role="switch" id="pjo" data-px="team" aria-checked="${!!f.team}"><b>Up for working it together</b><i></i></button><p class="amut">${sendsHidden()?"Your projects are hidden, so others won't see this. You can change that in your profile.":f.team?"Others projecting this climb can see you're up for it.":"Let others on this climb know you'd like company."}</p></div>
+    ${PJ.team&&TEAMON()?fold("team","Work it with someone",o.length?`${o.length} on it`:"Nobody yet",`<div class="hsw"><button role="switch" id="pjo" data-px="team" aria-checked="${!!f.team}"><b>Up for working it together</b><i></i></button><p class="amut">${sendsHidden()?"Your projects are hidden, so others won't see this. You can change that in your profile.":f.team?"Others projecting this climb can see you're up for it.":"Let others on this climb know you'd like company."}</p></div>
       ${f.team?`<div class="pjnx"><span class="tl">When are you here next?</span><div class="chips">${[0,1,2,3,4].map(n=>{const d=plusDay(n);return chip("day",d,nx&&nx.d===d,dayAhead(d));}).join("")}</div>${nx?`<div class="chips">${PARTS.map(x=>chip("part",x,nx.p===x)).join("")}</div>`:""}</div>`:""}
       ${o.length?`<ul class="pjp">${o.map(x=>{const m=x.next&&f.team&&sameNext(nx,x.next);return `<li><button data-pw="${esc(x.who)}" data-pc="${c.id}" aria-label="${esc(x.who)}. Open player card.">${faces([x])}<span><b>${esc(x.who)}</b><small>${plur(x.tries,"attempt")}${x.next?` · Here ${nextSay(x.next).replace(/^T/,"t")}`:""}</small></span></button>${x.next?m?`<em>You're both in</em>`:`<button class="pjj" data-px="join" data-v="${esc(x.who)}" aria-label="Join ${esc(x.who)}, ${nextSay(x.next)}">Join</button>`:""}</li>`;}).join("")}</ul>`:`<p class="amut">You're the first one on it. Others will show up here.</p>`}`):""}
-    ${PJ.talk&&SENDSON()?fold("talk","Talk about this climb",T.length?plur(T.length,"post"):"No posts yet",`${T.map(m=>`<div class="pjt"><div><b>${esc(m.who)}</b>${m.ex?`<span class="ex">Example</span>`:""}<button data-px="${m.me?"del":"rep"}" data-v="${m.id}">${m.me?"Delete":"Report"}</button></div>${m.beta&&!m.me&&!TSHOWN.has(c.id+m.id)?`<button class="pjb1" data-px="show" data-v="${m.id}">Beta hidden. Tap to read.</button>`:`<p>${esc(m.t)}</p>`}</div>`).join("")}
+    ${PJ.talk&&TEAMON()?fold("talk","Talk about this climb",T.length?plur(T.length,"post"):"No posts yet",`${T.map(m=>`<div class="pjt"><div><b>${esc(m.who)}</b>${m.ex?`<span class="ex">Example</span>`:""}<button data-px="${m.me?"del":"rep"}" data-v="${m.id}">${m.me?"Delete":"Report"}</button></div>${m.beta&&!m.me&&!TSHOWN.has(c.id+m.id)?`<button class="pjb1" data-px="show" data-v="${m.id}">Beta hidden. Tap to read.</button>`:`<p>${esc(m.t)}</p>`}</div>`).join("")}
       <label class="tl" for="pjta">Add a post</label><textarea id="pjta" maxlength="200" placeholder="Everyone on this climb can read it">${esc(TDRAFT[c.id]||"")}</textarea>
       <div class="pjs2"><div class="chips">${chip("beta","1",TBETA[c.id],"It gives away beta")}</div><button class="ghost" data-px="post">Post</button></div>`):""}
     ${PJ.stuck?fold("stuck","What's stopping you?",f.fall||(f.stop||[]).length?"Saved for setters":"Tell the setters",`<span class="tl">Where do you come off?</span><div class="chips">${FALLS.map(x=>chip("fall",x,f.fall===x)).join("")}</div>${f.fall&&fall&&fall[1]?`<p class="amut">Most others come off at the ${fall[0].toLowerCase()}. <span class="ex">Example</span></p>`:""}<span class="tl">What makes it hard?</span><div class="chips">${STOPS.map(x=>chip("stop",x,(f.stop||[]).includes(x))).join("")}</div>`):""}
@@ -1901,16 +1925,16 @@ function playCards(root){if(matchMedia("(prefers-reduced-motion: reduce)").match
     requestAnimationFrame(step);});}
 function myCard(){const st=gearStats(),ls=lockStats(),p=progress(),t=TITLES.find(x=>x[0]===PROF.title&&x[3](ls))||TITLES[0];
   return{name:(LIVE&&SES&&SES.name)||PROF.name||"You",title:t[1],lvl:p.li,lname:p.name,gear:gearOn(),move:CMOVE[PROF.move]&&moveOk(PROF.move,ls)?PROF.move:"dead",sends:st.sends,flash:st.flash,me:1};}
-// Another member's card, from the database (not used until real climbers' sends are switched on). Everything is checked against our own lists, so nobody can slip in anything else.
+// Another member's card, from the database (for people who share their sends). Everything is checked against our own lists, so nobody can slip in anything else.
 function liveCard(f){const k=f.card||{},G={},gr=k.gear&&typeof k.gear==="object"?k.gear:{};GEAR.forEach(([id,sl])=>{if(gr[sl]===id)G[sl]=id;});const lvl=Math.max(0,Math.min(LEVELS.length-1,Math.floor(+k.lvl)||0));
   return{name:f.name||"A climber",title:(TITLES.find(x=>x[0]===k.title)||TITLES[0])[1],lvl,lname:LEVELS[lvl][1],gear:G,move:MOVES.some(m=>m[0]===k.move)?k.move:"dead",sends:+f.sends||0,flash:+f.flashes||0};}
 // Example players until the database can share other climbers' cards
-function exCard(nm){const crew=typeof CREW!=="undefined"&&CREW.find(x=>x[0]===nm),h=hash(nm),G={};const pick=(sl,ids)=>{const v=ids[(h>>>(sl.length*3))%(ids.length+1)];if(v)G[sl]=v;};
+function exCard(nm){if(LIVE){const r=PPL.get(nm);return{...liveCard(r||{}),name:nm};}const crew=typeof CREW!=="undefined"&&CREW.find(x=>x[0]===nm),h=hash(nm),G={};const pick=(sl,ids)=>{const v=ids[(h>>>(sl.length*3))%(ids.length+1)];if(v)G[sl]=v;};
   pick("head",["band","beanie","cap","lamp","crown"]);pick("hands",["tape","puff"]);pick("back",["bag"]);pick("legs",["knee"]);pick("glow",["blue","green","gold"]);
   const lvl=1+h%4,ti=1+(h>>>5)%(TITLES.length-1);
   return{name:nm,title:TITLES[ti][1],lvl,lname:LEVELS[lvl][1],gear:crew?crew[1]:G,move:MOVES[(h>>>9)%MOVES.length][0],sends:8+(h>>>13)%40,flash:2+(h>>>17)%12,ex:1};}
 // c = the climb the card was opened from, s = the send that put them there
-function playerCard(cd,c,s){const rec=SENDSON()&&(cd.me||cd.ex)?allSends().filter(x=>cd.me?x.me:x.who===cd.name).slice(0,3):[];const col=c?HEX[c.color]:"#FF2E3F",mv=MOVES.find(m=>m[0]===cd.move)||MOVES[0];
+function playerCard(cd,c,s){const rec=SENDSON()?allSends().filter(x=>cd.me?x.me:x.who===cd.name).slice(0,3):[];const col=c?HEX[c.color]:"#FF2E3F",mv=MOVES.find(m=>m[0]===cd.move)||MOVES[0];
   return `<div class="pcard"><div class="pcs">${cardScene(cd.move,cd.gear,col)}<span class="pcmv">${mv[1]}</span>${cd.ex?`<span class="pcex">Example</span>`:""}</div>
     <div class="pcb"><div class="pct"><span class="lb">${hexBadge("#FF2E3F",1,cd.lvl+1)}</span><div><h2>${esc(cd.name)}</h2><p class="pctl">${esc(cd.title)}</p></div></div>
     <div class="pcst"><div><b>${cd.sends}</b><span>Sends</span></div><div><b>${cd.flash}</b><span>Flashes</span></div><div><b>${esc(cd.lname)}</b><span>Level</span></div></div>
@@ -2481,9 +2505,9 @@ const NEWSKEY="ascent-news-1";let NEWSSEEN=null;try{NEWSSEEN=localStorage.getIte
 const autoNews=()=>NEWSSEEN!==howWho()&&(!ISLOCAL||/[?&]news\b/.test(location.search));
 const newsSlides=()=>[["Everything is unlocked","For a limited time, wear any gear you like. Tap your climber, then Customize.",`<div class="hnw">${[{head:"crown",top:"hoodie",legs:"pants",glow:"violet"},{head:"shades",top:"tee",legs:"shorts",hands:"puff",glow:"orange"},{head:"mohawk",top:"hoodie",legs:"knee",glow:"teal"}].map(g=>`<span>${avatar(0,g)}</span>`).join("")}</div>`],
     ["New moves","Your player card got better moves. Pick one under Customize, then Player card.",`<div class="hmv pcs">${cardScene("paddle",{top:"tee",legs:"shorts",hands:"puff",glow:"orange"},"#FF6FB5")}</div>`],
-    ...(LIVE?[]:[["Grade first, then compare","Say how your climb went and how the grade felt. Then you see what everyone else said.",`<div class="hmr"><span class="on">Sent it</span><span>Flashed</span><span>Projecting</span></div><div class="hmr"><span>Softer</span><span class="on">About right</span><span>Harder</span></div><div class="hcmp">${[[1,"V2"],[4,"V3"],[7,"V4"],[2,"V5"]].map(([n,g])=>`<span><i style="height:${n*9}px"${n===7?' class="on"':""}></i>${g}</span>`).join("")}</div>`],
+    ...(!SENDSON()?[]:[["Grade first, then compare","Say how your climb went and how the grade felt. Then you see what everyone else said.",`<div class="hmr"><span class="on">Sent it</span><span>Flashed</span><span>Projecting</span></div><div class="hmr"><span>Softer</span><span class="on">About right</span><span>Harder</span></div><div class="hcmp">${[[1,"V2"],[4,"V3"],[7,"V4"],[2,"V5"]].map(([n,g])=>`<span><i style="height:${n*9}px"${n===7?' class="on"':""}></i>${g}</span>`).join("")}</div>`],
       ["Track your projects","Tap Projecting on a climb. It shows up on the main page, with your visits and attempts.",`<div class="hpj"><i style="background:${HEX.Pink}"></i><span><b>Pink V5/V6</b><small>3 visits, 9 attempts</small></span></div><div class="hpj"><i style="background:${HEX.Yellow}"></i><span><b>Yellow V4/V5</b><small>1 visit, 2 attempts</small></span></div>`],
-      ["See who's at the gym","Tap I'm here when you arrive. Tap anyone in the picture to meet them or wave.",`<div class="hnw hgy">${["Maya R.","Leo M.","Rosa L.","Theo W."].map(n=>`<span>${avatar(0,exCard(n).gear)}</span>`).join("")}</div>`]])];
+      ...(LIVE?[]:[["See who's at the gym","Tap I'm here when you arrive. Tap anyone in the picture to meet them or wave.",`<div class="hnw hgy">${["Maya R.","Leo M.","Rosa L.","Theo W."].map(n=>`<span>${avatar(0,exCard(n).gear)}</span>`).join("")}</div>`]])])];
 const HSTAR=on=>`<svg class="${on?"on":""}" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
 const introSlides=()=>[["Find your climb","Open a zone, then tap a climb in the list or its holds on the 3D wall.",`<svg class="hwl" viewBox="205 15 200 200" preserveAspectRatio="xMidYMid slice"><image href="w3d/th/z1-close.jpg?v=1229d" x="205" y="15" width="200" height="200"/><circle class="htp" cx="313" cy="70" r="15"/></svg>`],
     ["Rate it","Say how it went, tell us if the grade felt soft or hard, and give it stars. It saves as you tap.",`<div class="hmr"><span class="on">Sent it</span><span>Flashed</span><span>Projecting</span></div><div class="hmr"><span>Softer</span><span class="on">About right</span><span>Harder</span></div><div class="hst">${[1,2,3,4,5].map(n=>HSTAR(n<5)).join("")}</div>`],
@@ -2525,6 +2549,18 @@ function replyBox(box,rows){box.querySelectorAll("[data-rp]").forEach(b=>b.oncli
     sd.onclick=async()=>{const body=t.value.trim();if(!body)return;sd.disabled=true;sd.textContent="Sending…";
       try{if(LIVE)await sbRest("POST","app_replies",{feedback_id:r.id,from_name:me,body},"return=minimal");w.outerHTML=rpHtml({from_name:me,body});}
       catch(e){sd.disabled=false;sd.textContent="Send";m.textContent="Couldn't send. Your words are still here, so try again in a bit.";}};});}
+// What's new waits for the first answer from the database, so it only talks about things that are switched on
+function newsGo(){if(pilotOn()&&(!LIVE||SES&&SNDOK)&&HOWSEEN===howWho()&&autoNews()&&/^#?(home)?$/.test(location.hash)&&!$(".howto")&&!$(".pick")&&!$(".tour"))howTo(1);}
+// Testers joined when nobody else could see their ratings, so sharing starts with a clear yes. No answer means private, and it asks again the next time the app opens.
+let SHASK=0,shareT=0;
+function shareAsk(){clearTimeout(shareT);if(!LIVE||!SES||!SENDSON()||SHASK||PROF.share!=null||!pilotOn())return;
+  if(!/^#?(home)?$/.test(location.hash)||document.hidden||$(".howto")||$(".pick")||$(".tour")||HOWSEEN!==howWho()||SHEETBUSY()){shareT=setTimeout(shareAsk,1500);return;}
+  SHASK=1;const el=document.createElement("div"),from=document.activeElement;el.className="howto rpl shr";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","shrh");
+  el.innerHTML=`<div class="hin"><div class="rpm"><h2 id="shrh" tabindex="-1">Share your sends?</h2><p>Climbers here can now see who sent what. You choose if you're part of it.</p>${HWHO([["They see",`Your name (${esc(SES.name||"your name")}), player card, sends, projects, and how the grade felt to you.`],["They never see","Your notes, height, usual grade, or email."]])}<small>You can change this any time in your profile, under Account & details.</small></div><div class="hnav"><button class="ghost">Keep private</button><button class="primary">Share mine</button></div></div>`;
+  const shut=()=>{removeEventListener("hashchange",shut);document.body.style.overflow="";el.remove();if(from&&from.focus&&document.contains(from))from.focus();if(STALE){STALE=false;render();}},pick=v=>{PROF.share=v;saveProf();STALE=true;shut();note(v?"Shared. Thanks for joining in.":"Kept private.");};
+  el.querySelector(".primary").onclick=()=>pick(1);el.querySelector(".ghost").onclick=()=>pick(0);
+  el.addEventListener("keydown",e=>{if(e.key==="Escape")return shut();if(e.key!=="Tab")return;const f=[...el.querySelectorAll("button")],a=document.activeElement;if(e.shiftKey?(a===f[0]||a.tagName==="H2"):a===f[1]){e.preventDefault();f[e.shiftKey?1:0].focus();}});
+  document.body.appendChild(el);document.body.style.overflow="hidden";addEventListener("hashchange",shut);el.querySelector("h2").focus({preventScroll:true});}
 const rpHtml=x=>`<div class="rps"><p><b>${esc(x.from_name)}:</b> ${esc(x.body)}</p><small>${x.seen_at?`Seen ${rDay(x.seen_at)}`:"Not seen yet"}</small></div>`;
 // ===== Feedback about the app itself. Testers write it; admins also see everyone's notes under the form.
 // "Love it or hate it?" is the same button everywhere. Its Back button returns to the page you came from.
@@ -2544,7 +2580,7 @@ const helpCards=()=>{const I=introSlides(),N=newsSlides(),n=t=>N.filter(s=>s[0]=
     ...n("Grade first, then compare"),["Change or undo a rating","Open the climb and tap a new answer. It saves over the old one. To clear an answer, tap it again.",""],...n("Track your projects"),
     "At the gym",...n("See who's at the gym"),...D(["Waving at someone","If they wave back, you both get a message to go say hi, and you can each tap where you are: Front desk, Training room, or Garage and the zone. Only people you both waved with see it. Once you find each other, tap We're climbing together. Groups stand together in the picture, and you can still wave at someone in a group. If they miss it, you can wave again. After three waves there is a 30 minute break before you can wave at that person again. Nobody is told that they didn't wave back. To stop seeing someone, open their player card and tap Hide me.",""]),...D(["Report a problem","Loose hold, blood on a hold, something unsafe? Open the climb and tap Report a problem. If it can't wait, tell the front desk.",""]),...D(["Notifications","The bell at the top tells you about a new set, unlocked grades, a problem you reported that got fixed, or a wave.",""]),
     "You",["Tour your profile","A quick look at what each part of your profile does.",`<button class="ghost" data-tour="1">Start the tour</button>`],I[2],["Gear and moves",`Tap your climber, then Customize. ${freeNow()?"Everything is unlocked for a limited time.":"Rate climbs to unlock more."}`,N[0][2]],
-    ["Who sees what",LIVE?"Your feedback has your name on it, so be honest and kind.":"Your feedback has your name on it, so be honest and kind. You can hide your sends and projects under Account & details.",HWHO(LIVE?[["Ascent staff","Your ratings, notes, height, and usual grade."],["Other climbers","None of it."]]:[["Ascent staff","Your ratings, notes, height, and usual grade."],["Other climbers","Your sends, projects, and how the grade felt to you. Never your height or private notes."],["Only you","Notes to self."]])],
+    ["Who sees what",!SENDSON()?"Your feedback has your name on it, so be honest and kind.":`Your feedback has your name on it, so be honest and kind. ${LIVE?"You choose if other climbers see your sends, under Account & details.":"You can hide your sends and projects under Account & details."}`,HWHO(!SENDSON()?[["Ascent staff","Your ratings, notes, height, and usual grade."],["Other climbers","None of it."]]:[["Ascent staff","Your ratings, notes, height, and usual grade."],["Other climbers",LIVE?"If you share: your name, player card, sends, projects, and how the grade felt to you. Never your height or notes.":"Your sends, projects, and how the grade felt to you. Never your height or private notes."],...(LIVE?[]:[["Only you","Notes to self."]])])],
     "More",["What the words mean","",HWHO([["Sent it","You got to the top without falling."],["Flashed","You sent it on your first attempt."],["Projecting","You're still working on it."],["Softer","Easier than the grade on the tag."],["Harder","Tougher than the grade on the tag."],["Beta","How to do the moves."],["Ape index","Your arm span minus your height."]])],
     ["Tell us about the app",I[3][1],""],...(isStaff()?[["For staff",`Staff view, at the bottom of the main page, shows what climbers said about each climb and any safety flags. ${LIVE?"":"Problem reports is the list of things to fix. Mark each one when it's done."}`,""]]:[])];};
 function helpPage(){const L=helpCards().filter((x,k,a)=>typeof x!=="string"||(a[k+1]&&typeof a[k+1]!=="string"));
@@ -3049,7 +3085,7 @@ function homePage(){const p=progress();
   </main>`;
   ["#ral","#hbb"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>go("hub");});
   ["#sal","#stb"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>go("staff");});
-  {if(pilotOn()&&(!LIVE||SES)){if(HOWSEEN!==howWho())howTo();else if(autoNews())howTo(1);}}
+  {if(pilotOn()&&(!LIVE||SES)){if(HOWSEEN!==howWho())howTo();else newsGo();}}
   const tk=$("#tick");if(tk){let ti=0;const showT=()=>{const x=CHANGES[ti%CHANGES.length],c=byId(x.id);tk.dataset.id=c.id;tk.innerHTML=`<span class="tl">Fixed from feedback</span><span class="tt"><span class="sw" style="background:${HEX[c.color]}"></span>${esc(name(c))} · ${esc(x.what)}</span><small>${x.when}</small>`;tk.classList.remove("in");void tk.offsetWidth;tk.classList.add("in");};
     showT();clearInterval(window.TICK);window.TICK=setInterval(()=>{if(!document.body.contains(tk))return clearInterval(window.TICK);ti++;showT();},4500);
     tk.onclick=()=>go(`p-${tk.dataset.id}`);}
@@ -3272,7 +3308,7 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
     <p class="sayp" id="sayp" role="status" hidden></p>
     <div class="q"><span class="ql">Anything stand out?</span><div class="chips tags">${Q.good.map(v=>`<button class="g" data-m="good" data-v="${esc(v)}" aria-pressed="${draft.good.includes(v)}">${v}</button>`).join("")}${Q.bad.map(v=>`<button class="b" data-m="bad" data-v="${esc(v)}" aria-pressed="${draft.bad.includes(v)}">${v}</button>`).join("")}</div><div class="flag" id="flag" hidden>Flagged for staff. If it's dangerous right now, tell the front desk too.</div><button class="nudge" id="nudge" hidden>Add your height so setters can read this in context →</button></div>
     <div class="q where" id="where" hidden>${art?`<span class="ql">Where? <span class="opt">tap the move · optional</span></span><div class="art pinart" id="pinart">${art}</div>`:`<span class="ql">Which part? <span class="opt">optional</span></span>${multi("where",Q.where)}`}</div>
-    <div class="q">${draft.note?"":`<div id="starters"><span class="ql">Add a note? <span class="opt">optional</span></span><div class="chips starters">${NOTE_STARTS.map(t=>`<button data-t="${esc(t)}">${t==="" ?"Write my own":esc(t.replace(/___/g,"…"))}</button>`).join("")}</div></div>`}<div id="notebox" ${draft.note?"":"hidden"}><label class="ql" for="note">Note for the setters <span class="opt">optional</span></label><textarea id="note" maxlength="400" placeholder="Be specific and kind. Which move?">${esc(draft.note||"")}</textarea>${SENDSON()&&!c.old?`<div class="hsw"><button type="button" role="switch" id="nup" aria-checked="${!!draft.noteUp}"><b>Show it to climbers too</b><i></i></button><p class="amut">${isGrade(c.grade)?"Off means only setters read it.":"They see it once the tags go up. Off means only setters read it."}</p></div>`:""}</div></div></details>
+    <div class="q">${draft.note?"":`<div id="starters"><span class="ql">Add a note? <span class="opt">optional</span></span><div class="chips starters">${NOTE_STARTS.map(t=>`<button data-t="${esc(t)}">${t==="" ?"Write my own":esc(t.replace(/___/g,"…"))}</button>`).join("")}</div></div>`}<div id="notebox" ${draft.note?"":"hidden"}><label class="ql" for="note">Note for the setters <span class="opt">optional</span></label><textarea id="note" maxlength="400" placeholder="Be specific and kind. Which move?">${esc(draft.note||"")}</textarea>${TEAMON()&&!c.old?`<div class="hsw"><button type="button" role="switch" id="nup" aria-checked="${!!draft.noteUp}"><b>Show it to climbers too</b><i></i></button><p class="amut">${isGrade(c.grade)?"Off means only setters read it.":"They see it once the tags go up. Off means only setters read it."}</p></div>`:""}</div></div></details>
     ${whoBox(c)}
     ${c.old?"":RPB()}
   </div>`;
@@ -3355,18 +3391,18 @@ function wireProf(){if(!$("#prof"))return;const sv=()=>{saveProf();const e=$("#p
   $("#ugr").onchange=e=>{if(e.target.value==="")delete PROF.grade;else PROF.grade=e.target.value;sv();};}
 
 // Profile layout (Andrew picked Dec 21): stats + badges on top, then folders
-const hideText=()=>PROF.hideSends?"Hidden. Other climbers won't see your sends or projects. Setters still get your feedback.":"Other climbers can see your sends and projects.";
+const hideText=()=>sendsHidden()?"Hidden. Other climbers won't see your sends or projects. Setters still get your feedback.":"Other climbers can see your sends and projects.";
 function acctBody(){const nm=(LIVE&&SES&&SES.name)||PROF.name||"",em=LIVE&&SES?SES.email||"":"";
   return `<div class="acctf"><div class="pf"><label class="ql" for="anm">Name</label><div class="arow"><input id="anm" value="${esc(nm)}" autocomplete="name" placeholder="Your name"><button class="ghost" id="anms">Save</button></div></div>
     ${LIVE&&SES?`<div class="pf"><span class="ql">Email</span><p class="aval">${esc(em)}</p><small class="amut">To change your email, ask a staff member.</small></div>
     <div class="pf"><label class="ql" for="apw2">New password</label><div class="arow"><input id="apw2" type="password" autocomplete="new-password" minlength="8" placeholder="8+ characters"><button class="ghost" id="apws">Save</button></div></div>`:`<p class="amut">Demo mode. Sign in on the live app to see your email and password.</p>`}
     <p class="amsg" id="amsg" aria-live="polite"></p></div>
-    ${SENDSON()?`<div class="hsw"><button role="switch" id="hsw" aria-checked="${!PROF.hideSends}" aria-describedby="hswt"><b>Show my sends and projects</b><i></i></button><p class="amut" id="hswt">${hideText()}</p></div>`:""}${GYMIN()&&INHID.size?`<div class="hsw" id="hidl"><p class="amut">Hidden at the gym from ${esc([...INHID].map(inFirst).join(", "))}.</p><button class="ghost" id="hidx">Show me to everyone again</button></div>`:""}
+    ${SENDSON()?`<div class="hsw"><button role="switch" id="hsw" aria-checked="${!sendsHidden()}" aria-describedby="hswt"><b>Show my sends and projects</b><i></i></button><p class="amut" id="hswt">${hideText()}</p></div>`:""}${GYMIN()&&INHID.size?`<div class="hsw" id="hidl"><p class="amut">Hidden at the gym from ${esc([...INHID].map(inFirst).join(", "))}.</p><button class="ghost" id="hidx">Show me to everyone again</button></div>`:""}
     ${profCard()}
     ${LIVE&&SES?`<button class="ghost sout" id="sout">Sign out</button>`:""}`;}
 function wireAcct(){const msg=t=>{const e=$("#amsg");if(e)e.textContent=t;};
   const hx=$("#hidx");if(hx)hx.onclick=()=>{[...INHID].forEach(n=>hideFrom(n,false));$("#hidl").remove();note("Everyone at the gym can see you again");};
-  const hs=$("#hsw");if(hs)hs.onclick=()=>{PROF.hideSends=!PROF.hideSends;saveProf();hs.setAttribute("aria-checked",!PROF.hideSends);$("#hswt").textContent=hideText();};
+  const hs=$("#hsw");if(hs)hs.onclick=()=>{if(LIVE)PROF.share=PROF.share===1?0:1;else PROF.hideSends=!PROF.hideSends;saveProf();hs.setAttribute("aria-checked",!sendsHidden());$("#hswt").textContent=hideText();};
   const ns=$("#anms");if(ns)ns.onclick=async()=>{const v=$("#anm").value.trim().slice(0,60);if(!v)return msg("Name can't be empty.");PROF.name=v;saveProf();
     if(LIVE&&SES){try{await sbRest("PATCH","profiles?id=eq."+SES.uid,{name:v},"return=minimal");SES.name=v;setSes(SES);}catch(e){return msg("Couldn't save. Check your connection.");}}
     msg("Name saved.");const h=$(".idp h1");if(h)h.textContent=v;};
@@ -3396,7 +3432,7 @@ const tourStops=()=>[[".idp","Your level","Rate climbs and leave notes to earn p
   [".hero","Your rock","Tap it to watch your climber go. You get a new rock when you level up."],
   ["#cust","Make it yours",`Pick your gear, a title, and the move on your player card.${freeNow()?" Everything is unlocked for now.":""}`],
   ['.pfold[data-g="climbs"]',"Your climbs","What you've sent and what you've rated, in two tabs. Tap a climb to change it."],
-  ['.pfold[data-g="acct"]',"Your details",`Add your height so setters can read your feedback in context.${SENDSON()?" You can hide your sends here too.":""} Stuck? Help is right below.`]];
+  ['.pfold[data-g="acct"]',"Your details",`Add your height so setters can read your feedback in context.${SENDSON()?` ${LIVE?"You can share or hide your sends here too.":"You can hide your sends here too."}`:""} Stuck? Help is right below.`]];
 function tour(){if($(".tour")||$(".howto")||$(".pick"))return;const S=tourStops().filter(([q])=>$(q));if(!S.length)return;
   TOURSEEN=howWho();try{localStorage.setItem(TOURKEY,TOURSEEN);}catch(e){}
   let i=0;const el=document.createElement("div");el.className="tour";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Profile tour");
@@ -3464,6 +3500,7 @@ const SB={url:"https://naibzfhrzavkgihdqtrl.supabase.co",key:"sb_publishable_R6B
 const LIVE_HOSTS=["localhost","127.0.0.1","andrewascent.github.io"];
 const LIVE=LIVE_HOSTS.includes(location.hostname)&&!/[?&]demo\b/.test(location.search);
 const SKEY="ascent-session-v1";let SES=null;try{SES=JSON.parse(localStorage.getItem(SKEY));}catch(e){}
+if(LIVE)try{sndSet(JSON.parse(localStorage.getItem(SNDKEY)));}catch(e){sndSet(null);}
 const setSes=x=>{SES=x;try{x?localStorage.setItem(SKEY,JSON.stringify(x)):localStorage.removeItem(SKEY);}catch(e){}};
 const LIMIT=()=>{if(window.AbortSignal&&AbortSignal.timeout)return AbortSignal.timeout(15000);const a=new AbortController();setTimeout(()=>a.abort(),15000);return a.signal;}; // a request that never answers gives up after 15 seconds
 async function sbAuth(path,body,method="POST",tok){const r=await fetch(SB.url+"/auth/v1/"+path,{method,headers:{apikey:SB.key,"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify(body),signal:LIMIT()});
@@ -3474,7 +3511,7 @@ const keep=j=>{if(j&&j.access_token){const uid=j.user&&j.user.id,old=SES&&SES.ui
 const OWNKEY="ascent-owner-v1";
 // ===== The bell: short messages about things that already happened. Four kinds: a new set, grades unlocked, your report was fixed, someone waved.
 // It never tells anyone to go climb or rate something. Demo only for now: in the live app these would come from the database.
-const BELLKEY="ascent-bell-v1",BELLON=()=>SENDSON(),GRADEUP={1:"2026-12-28T17:00:00"};
+const BELLKEY="ascent-bell-v1",BELLON=()=>!LIVE,GRADEUP={1:"2026-12-28T17:00:00"};
 let BELL=(()=>{let b=null;try{b=JSON.parse(localStorage.getItem(BELLKEY));}catch(e){}b=b&&typeof b==="object"?b:{};
   return{seen:Array.isArray(b.seen)?b.seen.filter(x=>typeof x==="string").slice(-80):[],ev:(Array.isArray(b.ev)?b.ev:[]).filter(x=>x&&typeof x.who==="string"&&+x.at>Date.now()-864e5&&INCREW.some(p=>p[0]===x.who)).slice(-20)};})();
 const bellSave=()=>{try{localStorage.setItem(BELLKEY,JSON.stringify(BELL));}catch(e){}};
@@ -3502,7 +3539,7 @@ function bellPage(keep){const L=bellList(),y=scrollY;if(!keep)BELLNEW=new Set();
   document.querySelectorAll(".bls button").forEach(b=>b.onclick=()=>{const d=b.dataset;if(d.bb){waveAt(d.bb);bellPage(1);const q=document.querySelector(`[data-bw="${d.bb}"]`);if(q)q.focus({preventScroll:true});}else if(d.bw)openCard(exCard(d.bw));else go(d.bt);});}
 // a small head and shoulders in the climber's own color and gear
 const avatarOf=n=>{const g=exCard(n).gear;return `<svg class="hc" viewBox="-17 -68 34 34" aria-hidden="true" style="--fc:${g.glow?GLOWC[g.glow]:"#FF2E3F"}">${figSvg(inPose("you",0,0,1,0,0,0),1,g)}</svg>`;};
-function wipePhone(){meetClear();WVN={};INHID.clear();inHidden();BELL={seen:[],ev:[]};BELLNEW=new Set();FB={};PEND=[];PROF={};CHD=[];FAS=null;TALK={};INNOW=null;STAFF=null;REPS=null;ABOUT=0;[KEY,PENDKEY,PKEY,"ascent-fa-v1",TKEY,INKEY,CHKEY,FASKEY,ABKEY,APKEY,RSKEY,OWNKEY,BELLKEY,HIDEKEY,WVKEY].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});}
+function wipePhone(){meetClear();WVN={};INHID.clear();inHidden();BELL={seen:[],ev:[]};BELLNEW=new Set();FB={};PEND=[];PROF={};CHD=[];FAS=null;sndSet(null);SHASK=0;TALK={};INNOW=null;STAFF=null;REPS=null;ABOUT=0;[KEY,PENDKEY,PKEY,SNDKEY,"ascent-fa-v1",TKEY,INKEY,CHKEY,FASKEY,ABKEY,APKEY,RSKEY,OWNKEY,BELLKEY,HIDEKEY,WVKEY].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});}
 function own(uid){try{const o=localStorage.getItem(OWNKEY);if(o&&o!==uid)wipePhone();localStorage.setItem(OWNKEY,uid);}catch(e){}}
 // The sign-in pass lasts an hour and renews itself. No signal is not a reason to sign anyone out: only a clear "no" from the server is.
 let renewing=null;
@@ -3521,12 +3558,13 @@ const savePend=()=>{try{localStorage.setItem(PENDKEY,JSON.stringify(PEND));}catc
 let flushing=null;const EDITED=new Map();let EDITN=0; // EDITED: when each climb was last changed on this phone
 // A climb leaves the waiting list only when the version that was uploaded is still the newest one, so a tap made during an upload goes up next.
 function flush(){if(!LIVE||!SES)return Promise.resolve();if(flushing)return flushing;
-  flushing=(async()=>{const uid=SES.uid,skip=new Set();let id;
+  flushing=(async()=>{const uid=SES.uid,skip=new Set(),up=[];let id;
     while(SES&&SES.uid===uid&&(id=PEND.find(x=>!skip.has(x)))){const sent=JSON.stringify(FB[id]);
       try{if(sent)await sbRest("POST","feedback?on_conflict=user_id,climb_id",{climb_id:id,data:JSON.parse(sent)},"resolution=merge-duplicates,return=minimal");
         else await sbRest("DELETE","feedback?climb_id=eq."+encodeURIComponent(id)+"&user_id=eq."+uid);}
       catch(e){if([400,409,413,422].includes(e.status)){skip.add(id);continue;}break;} // one bad record never blocks the rest
-      if(SES&&SES.uid===uid&&JSON.stringify(FB[id])===sent){PEND=PEND.filter(x=>x!==id);savePend();}}
+      if(SES&&SES.uid===uid&&JSON.stringify(FB[id])===sent){PEND=PEND.filter(x=>x!==id);savePend();up.push(id);}}
+    if(up.some(x=>FB[x]&&FB[x].status&&(FB[x].felt||FB[x].sg)&&sndLocked(x)))await loadSends(); // your grade is saved, so theirs can open
     if(ABOUT)await pushAbout();})().catch(()=>{}).finally(()=>{flushing=null;});
   return flushing;}
 function push(id){if(!LIVE)return;EDITED.set(id,++EDITN);if(!PEND.includes(id))PEND.push(id);savePend();clearTimeout(push.t);push.t=setTimeout(flush,900);}
@@ -3537,14 +3575,14 @@ function saveAbout(){if(!LIVE||!SES)return;setAbout(ABOUT+1);clearTimeout(saveAb
 async function pushAbout(){const n=ABOUT,{name:_,...prof}=PROF;await sbRest("PATCH","profiles?id=eq."+SES.uid,{about:{prof,chd:CHD.slice(-400),lvl:progress().li}},"return=minimal");if(ABOUT===n)setAbout(0);}
 async function loadFA(){try{const rows=await sbRest("POST","rpc/fa_list",{});if(!Array.isArray(rows))return;FAS={};rows.forEach(x=>FAS[x.climb_id]=x);localStorage.setItem(FASKEY,JSON.stringify(FAS));}catch(e){}}
 let pulled=0,STALE=false; // STALE: fresh data arrived while "How it works" covered the page, so redraw when it closes
-async function pull(){if(!LIVE||!SES)return;pulled=Date.now();const uid=SES.uid,snap=()=>JSON.stringify([FB,PROF,CHD,FAS,STAFF,REPS,SES&&SES.name,SES&&SES.admin,SES&&SES.staff]),was=snap();
+async function pull(){if(!LIVE||!SES)return;pulled=Date.now();const uid=SES.uid,snap=()=>JSON.stringify([FB,PROF,CHD,FAS,SNDS,STAFF,REPS,SES&&SES.name,SES&&SES.admin,SES&&SES.staff]),was=snap();
   try{await flush();const mark=EDITN,waiting=new Set(PEND),rows=await sbRest("GET","feedback?select=climb_id,data&user_id=eq."+uid);if(!SES||SES.uid!==uid)return;
     if(Array.isArray(rows)){const next={};Object.assign(next,fbClean(Object.fromEntries(rows.map(r=>[r.climb_id,r.data]))));new Set([...waiting,...PEND,...[...EDITED].filter(([,n])=>n>mark).map(([id])=>id)]).forEach(id=>{if(FB[id])next[id]=FB[id];else delete next[id];});FB=next;save();}
     const me=await sbRest("GET","profiles?select=name,is_admin,"+(REPON()?"is_staff,":"")+"about&id=eq."+uid);if(!SES||SES.uid!==uid)return;
     if(me&&me[0]){SES.name=me[0].name;SES.admin=me[0].is_admin;SES.staff=!!me[0].is_staff;setSes(SES);const a=me[0].about;
       if(a&&!ABOUT){PROF=profClean(a.prof);CHD=Array.isArray(a.chd)?a.chd:[];try{localStorage.setItem(PKEY,JSON.stringify(PROF));localStorage.setItem(CHKEY,JSON.stringify(CHD));}catch(e){}}
       else if(!a&&(Object.keys(PROF).length||CHD.length))saveAbout();}
-    await loadFA();loadReplies();if(SES&&SES.admin)await loadStaff().catch(()=>{});if(canHub())await loadReps().catch(()=>{});}catch(e){}
+    await loadFA();await loadSends();newsGo();await loadReplies();shareAsk();if(SES&&SES.admin)await loadStaff().catch(()=>{});if(canHub())await loadReps().catch(()=>{});}catch(e){}
   if(SES&&snap()!==was&&($(".howto")||$(".tour")))STALE=true;
   if(SES&&snap()!==was&&!SHEETBUSY()&&!$(".pick")&&!$(".howto")&&!$(".tour")&&!/^#(app|staff|hub|help)$/.test(location.hash)&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){const y=scrollY;render();scrollTo(0,y);}}
 window.addEventListener("online",()=>flush());
