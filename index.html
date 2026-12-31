@@ -2583,7 +2583,7 @@ const rpHtml=x=>`<div class="rps"><p><b>${esc(x.from_name)}:</b> ${esc(x.body)}<
 // "Love it or hate it?" is the same button everywhere. Its Back button returns to the page you came from.
 let APFROM="";
 // What the team is working on for a future update. Andrew picks this list. An empty list hides the section.
-const SOON=[["More zones","Rate climbs beyond Zones 1 to 3."],["Send videos","Record or upload a clip and tag the climb."],["Phone alerts","Know when a zone resets or a setter replies."],["New gear","Fresh looks for your climber."],["Better leveling system","Sub levels, so there is more to earn between levels."]];
+const SOON=[["Ascent mode","Climb a zone from its easiest climb to its hardest."],["More zones","Rate climbs beyond Zones 1 to 3."],["Send videos","Record or upload a clip and tag the climb."],["Phone alerts","Know when a zone resets or a setter replies."],["New gear","Fresh looks for your climber."],["Better leveling system","Sub levels, so there is more to earn between levels."]];
 const soonSec=()=>SOON.length?`<details class="more hlp wkn"><summary><span>Working on next</span><svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${SOON.map(([t,d])=>`<li><b>${t}</b><span>${d}</span></li>`).join("")}</ul></details>`:"";
 const apBar=()=>`<button class="apbtn" data-ap="1"><span class="lh">${HEART}${BROKEN}</span><span><b>Love it or hate it?</b><small>Tell us about the app</small></span>${CHEV}</button>`;
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-ap]")){APFROM=location.hash.slice(1);go("app");}});
