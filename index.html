@@ -1238,7 +1238,7 @@ function mount3d(z){V3=null;const el=$("#w3d");if(!canGL())return;
       if(r&&!keep&&$("#zlist"))inlSheet(r);if(r&&$("#upb")){const L=upList(z),j=L.findIndex(x=>x.id===r.id);if(j>=0&&j!==upRun(z).i){upRun(z).i=j;upSave();upDraw(z,1);}}},onHolds:()=>{if($("#upb")&&document.body.contains(el))setTimeout(()=>upPick(z),0);const k=WANT&&colorOf(WANT);WANT=null;if(k&&document.body.contains(el)&&$(".sheet.inl"))v.pick(k);},onFocus:f=>{vb.hidden=f;},onView:i=>vb.querySelectorAll("button").forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);if(j===i)vb.scrollTo({left:b.offsetLeft-vb.clientWidth/2+b.offsetWidth/2,behavior:"smooth"});})});V3={z,pick:k=>v.pick(k),on:()=>!chip.hidden};if(v.views&&v.views.length>1&&!v.views.includes("Left")&&z!==2){vb.innerHTML=v.views.map((n,j)=>`<button aria-pressed="${j===v.cur()}">${n}</button>`).join("");vb.querySelectorAll("button").forEach((b,j)=>b.onclick=()=>v.view(j));el.appendChild(vb);}el.appendChild(chip);el.appendChild(nr);el.classList.add("on");
     const b=document.createElement("button");b.className="w3reset";b.textContent="↺";b.title="Reset view";b.setAttribute("aria-label","Reset view");b.onclick=()=>v.reset();el.appendChild(b);
     const h=$("#w3dhint");if(h)h.textContent=matchMedia("(pointer:coarse)").matches?(z===2?"Spin with one finger · ":"")+"Slide with two fingers · Pinch to zoom in · Tap a hold":(z===2?"Drag to spin · ":"")+"Swipe with two fingers to slide · Pinch to zoom in · Click a hold";}).catch(()=>{});}
-function render(){{document.querySelectorAll(".pick").forEach(x=>x.remove());const rp=$(".rpt");if(rp)rp.shut();const tr=$(".tour");if(tr){STALE=false;tr.shut();}const hw=LIVE&&!SES&&$(".howto");if(hw){hw.remove();document.body.style.overflow="";}}TODAY=gymDay();let m;const h=location.hash.slice(1)||"home";if(UPB&&h!=="p-"+UPB)UPB=null;$("#root").innerHTML="";const old=$(".sheet");if(old)old.remove();$(".bar")&&$(".bar").remove();
+function render(){{document.querySelectorAll(".pick").forEach(x=>x.remove());const rp=$(".rpt");if(rp)rp.shut();const tr=$(".tour");if(tr){STALE=false;tr.shut();}const hw=LIVE&&!SES&&$(".howto");if(hw){hw.remove();document.body.style.overflow="";}}TODAY=gymDay();let m;const h=location.hash.slice(1)||"home";if(UPB&&h!=="p-"+UPB)UPB=null;upAway(h);$("#root").innerHTML="";const old=$(".sheet");if(old)old.remove();$(".bar")&&$(".bar").remove();
   if((m=/^team-([0-9a-f]{64})$/.exec(h))&&LIVE)return teamPage(m[1]);if(TEAMK){TEAMK=null;document.documentElement.classList.remove("tmw");const n=$("#nav");if(n)n.hidden=false;}
   if(LIVE&&!SES)return signInPage();
   if(h==="team"&&isStaff()){curZone=null;navOn("home");return teamPage();}
@@ -3233,6 +3233,9 @@ const NEXTKEY="ascent-next-v1";let NEXT=false;try{NEXT=localStorage.getItem(NEXT
 const nextOn=()=>!LIVE||NEXT&&!!(SES&&SES.admin);
 const UPKEY="ascent-up-v1";let UPS={};try{const o=JSON.parse(localStorage.getItem(UPKEY));if(isObj(o))UPS=o;}catch(e){}
 const upSave=()=>{try{localStorage.setItem(UPKEY,JSON.stringify(UPS));}catch(e){}};
+let UPAT=-1; // the zone being climbed in Ascent mode; -1 = the app has just opened
+function upAway(h){const m=/^up-(\d)$/.exec(h),z=m?+m[1]:0,camp=k=>{const r=UPS[k];if(isObj(r)&&+r.i>0&&r.c!==1){r.c=1;upSave();}};
+  if(UPAT===-1)Object.keys(UPS).forEach(k=>{if(+k!==z)camp(k);});else if(UPAT&&UPAT!==z){if(UPB&&h==="p-"+UPB)return;camp(UPAT);}UPAT=z;}
 let UPB=null; // the climb whose full page was opened from Ascent mode, so closing it comes back here
 const upAll=z=>(ROUTES[z]||[]).map((_,i)=>climb(z,i)),upNum=z=>upAll(z).some(c=>!isGrade(c.grade)); // true until every grade in the zone is up
 const upList=z=>{const L=upAll(z);return upNum(z)?L.filter(c=>c.tag).sort((a,b)=>a.tag-b.tag||a.i-b.i):L.sort(byTag);};
@@ -3597,7 +3600,7 @@ let UPMIST=null;const upMist=()=>{if(UPMIST)return UPMIST;const W=300,H=100;retu
 const upCloud=(k,o)=>`<div class="upc"><i style="background-image:url(${upMist()[k%3]});opacity:${o}${k%2?";transform:scaleX(-1)":""}"></i></div>`;
 // ----- the belayer: Andrew. Only at a belay, and only while you are starting the pitch above it
 function upBelayer(S,P,now,dt,still){const M=S.M,s=UPS1,k0=M.B.indexOf(S.i-1),wake=S.K&&S.wk!=null&&S.wk>=0?S.wk:-1,on=!S.in&&!S.camp&&S.i<M.n&&(k0>=0||wake>=0)&&!(wake>=0&&now-S.t0<1250),B=S.by||(S.by={o:on?1:0,k:-1});if(on)B.k=k0>=0?k0:wake;const hold=!on&&S.K&&B.k>=0&&!S.camp;
-  if(!on&&!hold&&B.o<.02)B.k=-1;const was=B.o;B.o=still?on?1:0:Math.max(0,Math.min(1,B.o+(on||hold?dt*1.8:-dt*1.6)));B.svg="";const b=M.bel[B.k];if(!b||!B.o)return B;
+  if(!on&&!hold&&B.o<.02)B.k=-1;if(M.bel[B.k]&&P.hip[1]>M.bel[B.k].y-22*s){B.o=0;B.svg="";B.hip=null;return B;}const was=B.o;B.o=still?on?1:0:Math.max(0,Math.min(1,B.o+(on||hold?dt*1.8:-dt*1.6)));B.svg="";const b=M.bel[B.k];if(!b||!B.o)return B;
   const x=b.x+b.s*41,y=b.y,q=(a,c)=>[x+a*s,y+c*s],d=P.hip[0]<x?-1:1,z=still?0:Math.sin(now/1500),run=S.K&&!still?Math.sin(now/150):0,o=-d,w=still?0:Math.sin(now/4100);
   // weight on one leg, leaning back on the tether, one hand feeding rope out, the other locked off low by the hip
   const p={hip:q(o*2.4+w*.7,-27.6+Math.abs(w)*.3),lf:q(-6.5+(o>0?-1:0),0),rf:q(6.5+(o<0?1:0),0),upv:[o*.13+z*.012,-1],eb:[3,2],st:1,tall:1,look:1,n:[d,0],hk:.75+z*.1},up=[x+d*9.5*s,y+(-47+run*3.6)*s],lo=[x+o*8.5*s,y+(-23.5-run*2)*s];p.lh=d<0?up:lo;p.rh=d<0?lo:up;
