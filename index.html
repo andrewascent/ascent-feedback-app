@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ascent Send Log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-title" content="Ascent">
+<meta name="theme-color" content="#0B0C10">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
@@ -663,7 +668,9 @@ details.pjs{display:block}details.pjs>summary .pjf{margin-left:auto}details.pjs 
 .where .opt,#notebox .opt{text-transform:none;letter-spacing:0;font-weight:500}
 .chips.tags button.b[aria-pressed="true"]{background:var(--accent);color:#050505}
 .asv{font:700 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);border:1px solid var(--line);padding:5px 8px;border-radius:4px}
-.asv.pop{animation:asv .5s ease}@keyframes asv{0%{border-color:var(--accent);color:var(--accent)}100%{}}
+.asv.pop{animation:asv .5s ease}
+#asv.wait,.sheet .asv.wait,.upsy.wait{color:#E8A83E!important}.asv.wait{flex:0 0 124px;max-width:124px;text-align:right;line-height:1.3!important}.upsy{margin:8px 0 0;min-height:16px;font:500 12px var(--f);color:var(--muted);text-align:center}.upsy:empty{display:none}
+.syncw{margin:0 0 10px;padding:9px 12px;border-left:3px solid #E8A83E;background:#1A1B20;border-radius:4px;font:600 13px var(--f);color:var(--ink)}@keyframes asv{0%{border-color:var(--accent);color:var(--accent)}100%{}}
 .sheet.inl{position:relative;inset:auto;z-index:auto;overflow:visible;animation:none;background:none;border-top:1px solid #FF2E3F;margin-top:4px}.sheet.inl .app{padding:16px 0 24px;max-width:none}.sheet.inl .sband{display:none}.bar.inl{position:static;padding:0;background:none}
 .bar .primary.ghost{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .pinart{height:190px;cursor:crosshair;box-shadow:0 0 0 1px var(--line)}
@@ -3148,13 +3155,14 @@ function gymPlay(){const root=$("#gy");if(!root)return;const mini=root.classList
   window.GYA=A;}
 // Climbing buddies is off the main page while projects are tried in its spot. ?buddies brings it back.
 const GYMHOME=/[?&]buddies\b/.test(location.search);
-function homePage(){const p=progress();
+function homePage(){setTimeout(syncDraw,0);const p=progress();
   const pz=PILOT[0],pl=pilotOn()?ROUTES[pz].map((_,i)=>climb(pz,i)).sort(byTag):[],mine=pl.filter(c=>FB[c.id]).length,d=pilotOn()&&resetDate(pz),nx=pl.find(c=>!FB[c.id]),fz=Object.keys(ROUTES).map(Number).filter(z=>isOpen(z)&&!STRIPPED[z]&&ROUTES[z].length&&resetDate(z)).sort((a,b)=>resetDate(b)-resetDate(a))[0];
   const latest=Object.keys(ROUTES).map(Number).filter(z=>resetDate(z)||STRIPPED[z]).sort((a,b)=>(STRIPPED[b]?1e13:resetDate(b))-(STRIPPED[a]?1e13:resetDate(a))).slice(0,3).sort((a,b)=>a-b);
   $("#root").innerHTML=`<main class="app hub">
     <div class="top">${LOGO}<b>Ascent NHV</b>${bellBtn()}<button class="mebtn" id="me" aria-label="Your profile, level ${p.li+1} ${p.name}"><span class="mlv"><b>${p.name}</b><span class="mbar"><i style="width:${Math.round(p.pct*100)}%"></i></span><small>${p.next?`${p.need} pts to ${p.next}`:"Top level"}</small></span><span class="me">${avatar()}</span></button></div>
     ${canHub()&&REPS&&openReps().length?`<button class="salert" id="ral"><b>${openReps().length} problem${openReps().length>1?"s":""} reported</b><small>${esc([...new Set(openReps().map(r=>r.place))].slice(0,3).join(", "))}</small>${CHEV}</button>`:""}
     ${isStaff()&&STAFF&&STAFF.open?`<button class="salert" id="sal"><b>${STAFF.open} safety flag${STAFF.open>1?"s":""} to check</b><small>${esc([...new Set(STAFF.flags.filter(f=>!f.done).map(f=>placeOf(byId(f.id).z,f.id)))].slice(0,3).join(", "))}</small>${CHEV}</button>`:""}
+    <p class="syncw" id="syncw" role="status" hidden></p>
     ${sendBar()}
     ${fz&&!(pilotOn()&&fz===pz)?`<button class="rate" id="rate" aria-label="Climb the freshest zone: Zone ${fz}"><span class="rplus">${fz}</span><span><b>Freshest zone</b><small>Zone ${fz}${resetDate(fz)?` · Reset ${resetDate(fz).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}</small></span></button>`:""}
     ${pilotOn()?`<section class="pz"><button class="pzc one" id="pzc" data-z="${pz}"><img src="w3d/th/z${pz}.jpg?v=1229d" alt=""><span class="pzo"><span class="rplus">${pz}</span><span><b>${fz===pz?"Freshest zone":"Open the wall"}</b><small>Zone ${pz}, ${pl.length} climbs${d?`, reset ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}</small></span>${CHEV}</span></button></section>${projSec()}`
@@ -3704,7 +3712,7 @@ function upDraw(z,keep){const L=upList(z),r=upRun(z),n=L.length,el=$("#upb");if(
       ${before?`<p class="upwas">You already ${was==="flash"?"flashed":"sent"} this one. That stays saved.</p>`:""}
       <div class="choice" role="group" aria-label="How did it go?">${Q.status.filter(([v])=>!before||v==="sent").map(([v,l])=>`<button data-us="${v}" aria-pressed="${!!g&&g[0]===v}"${v==="flash"&&was==="proj"?" disabled":""}>${before?"Sent it again":l}</button>`).join("")}</div>
       ${g?`<div class="upq">${isGrade(c.grade)?`<span class="ql">Grade felt <span class="opt">optional</span></span><div class="choice" role="group" aria-label="Grade felt">${Q.felt.map(([v,l])=>`<button data-uf="${v}" aria-pressed="${f.felt===v}">${l}</button>`).join("")}</div>`:`<span class="ql">Suggest a grade <span class="opt">optional</span></span><div class="choice vg" role="group" aria-label="Suggest a grade">${Q.sg.map(([v,l])=>`<button data-ug="${v}" aria-pressed="${f.sg===v}">${l}</button>`).join("")}</div>`}<button class="alink" id="upm">Add stars, tags or a note</button></div>`:""}
-      ${!r.i&&!Object.keys(r.got).length?`<p class="uptip">Not starting at ${upLb(c)}? Slide up the gauge to start higher.</p>`:""}<div class="upnv"><button class="ghost" id="uppv" aria-label="Previous climb"${r.i?"":" disabled"}>${BACK.match(/<svg.*<\/svg>/)[0]}</button><button class="${g?"primary":"ghost"}" id="upnx"><span>${g?"Next":"Skip"}</span><small>${nx?esc(name(nx)):"The top"}</small></button></div>${r.i?`<button class="alink" id="upcp">Camp here</button>`:""}`;
+      ${!r.i&&!Object.keys(r.got).length?`<p class="uptip">Not starting at ${upLb(c)}? Slide up the gauge to start higher.</p>`:""}<p class="upsy" data-sync="${c.id}" role="status">${FB[c.id]||PEND.includes(c.id)?syncSay(c.id):""}</p><div class="upnv"><button class="ghost" id="uppv" aria-label="Previous climb"${r.i?"":" disabled"}>${BACK.match(/<svg.*<\/svg>/)[0]}</button><button class="${g?"primary":"ghost"}" id="upnx"><span>${g?"Next":"Skip"}</span><small>${nx?esc(name(nx)):"The top"}</small></button></div>${r.i?`<button class="alink" id="upcp">Camp here</button>`:""}`;
     el.querySelectorAll("[data-us]").forEach(b=>b.onclick=()=>{upTap(c,b.dataset.us);upDraw(z,`[data-us="${b.dataset.us}"]`);});
     el.querySelectorAll("[data-ug]").forEach(b=>b.onclick=()=>{const x=b.parentNode.scrollLeft;upFelt(c,b.dataset.ug,"sg");upDraw(z,`[data-ug="${b.dataset.ug}"]`);const v=$("#upb .vg");if(v)v.scrollLeft=x;});
     el.querySelectorAll("[data-uf]").forEach(b=>b.onclick=()=>{upFelt(c,b.dataset.uf);upDraw(z,`[data-uf="${b.dataset.uf}"]`);});
@@ -3877,7 +3885,7 @@ function sheet(c,inl){const prev=FB[c.id];draft=prev?JSON.parse(JSON.stringify(p
   const multi=(k,opts,cls="")=>`<div class="chips ${cls}" data-m="${k}">${opts.map(v=>`<button data-v="${esc(v)}" aria-pressed="${draft[k].includes(v)}">${v}</button>`).join("")}</div>`;
   const star=`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
   el.innerHTML=`<div class="app" style="--hc:${HEX[c.color]}">
-    <div class="sband"></div><div class="shead">${BACK}${sw(c)}<div style="flex:1"><h2>${esc(name(c))}</h2><span>Zone ${c.z}${isGrade(c.grade)?"":" · Grade not set"}</span></div><span class="asv" id="asv" hidden>Saved ✓</span></div>
+    <div class="sband"></div><div class="shead">${BACK}${sw(c)}<div style="flex:1"><h2>${esc(name(c))}</h2><span>Zone ${c.z}${isGrade(c.grade)?"":" · Grade not set"}</span></div><span class="asv" id="asv" data-sync="${c.id}" role="status" hidden>Saved ✓</span></div>
     ${art?`<div class="art">${art}</div>`:""}
     ${(x=>x?`<div class="updbox"><b>Updated ${x.when}</b><span>${esc(x.what)}. ${x.n} climbers flagged it.</span></div>`:"")(changeOf(c.id))}
     <div class="q"><span class="ql">Ascent</span>${pick("status",Q.status)}<div class="tries" id="tries" hidden><span class="tl">Attempts today</span><div class="step"><button id="tminus" aria-label="One less attempt">−</button><output id="tval" aria-live="polite"></output><button id="tplus" aria-label="One more attempt">+</button></div></div><div id="pjb"></div></div>
@@ -4137,6 +4145,11 @@ async function sbRest(method,path,body,prefer){const t=await token();if(!t)throw
 // Feedback sync: the phone keeps a copy, the database is the shared record
 const PENDKEY="ascent-pending-v1";let PEND=[];try{PEND=JSON.parse(localStorage.getItem(PENDKEY));}catch(e){}if(!Array.isArray(PEND))PEND=[];
 const savePend=()=>{try{localStorage.setItem(PENDKEY,JSON.stringify(PEND));}catch(e){}};
+let SYNCBAD=false;const SYNCSKIP=new Set(); // the last upload did not get through; records the database refused
+const syncOff=()=>navigator.onLine===false||SYNCBAD;
+const syncSay=id=>!LIVE||!SES||!PEND.includes(id)?"Saved \u2713":syncOff()||SYNCSKIP.has(id)?"Saved on this phone, waiting for signal":"Saving\u2026";
+function syncDraw(){document.querySelectorAll("[data-sync]").forEach(e=>{const id=e.dataset.sync,t=FB[id]||PEND.includes(id)?syncSay(id):"";if(e.textContent!==t)e.textContent=t;e.classList.toggle("wait",t.length>12);});
+  const w=$("#syncw");if(w){const n=LIVE&&SES&&(syncOff()||PEND.some(x=>SYNCSKIP.has(x)))?PEND.length:0,t=n?`${plur(n,"rating")} saved on this phone, waiting for signal`:"";if(w.textContent!==t)w.textContent=t;w.hidden=!n;}}
 let flushing=null;const EDITED=new Map();let EDITN=0; // EDITED: when each climb was last changed on this phone
 // A climb leaves the waiting list only when the version that was uploaded is still the newest one, so a tap made during an upload goes up next.
 function flush(){if(!LIVE||!SES)return Promise.resolve();if(flushing)return flushing;
@@ -4144,12 +4157,12 @@ function flush(){if(!LIVE||!SES)return Promise.resolve();if(flushing)return flus
     while(SES&&SES.uid===uid&&(id=PEND.find(x=>!skip.has(x)))){const sent=JSON.stringify(FB[id]);
       try{if(sent)await sbRest("POST","feedback?on_conflict=user_id,climb_id",{climb_id:id,data:JSON.parse(sent)},"resolution=merge-duplicates,return=minimal");
         else await sbRest("DELETE","feedback?climb_id=eq."+encodeURIComponent(id)+"&user_id=eq."+uid);}
-      catch(e){if([400,409,413,422].includes(e.status)){skip.add(id);continue;}break;} // one bad record never blocks the rest
+      catch(e){if([400,409,413,422].includes(e.status)){skip.add(id);SYNCSKIP.add(id);continue;}SYNCBAD=true;syncDraw();break;}SYNCBAD=false;SYNCSKIP.delete(id); // one bad record never blocks the rest
       if(SES&&SES.uid===uid&&JSON.stringify(FB[id])===sent){PEND=PEND.filter(x=>x!==id);savePend();up.push(id);}}
     if(up.some(x=>FB[x]&&FB[x].status&&(FB[x].felt||FB[x].sg)&&sndLocked(x)))await loadSends(); // your grade is saved, so theirs can open
-    if(ABOUT)await pushAbout();})().catch(()=>{}).finally(()=>{flushing=null;});
+    if(ABOUT)await pushAbout();})().catch(()=>{}).finally(()=>{flushing=null;syncDraw();});
   return flushing;}
-function push(id){if(!LIVE)return;EDITED.set(id,++EDITN);if(!PEND.includes(id))PEND.push(id);savePend();clearTimeout(push.t);push.t=setTimeout(flush,900);}
+function push(id){if(!LIVE)return;EDITED.set(id,++EDITN);if(!PEND.includes(id))PEND.push(id);savePend();setTimeout(syncDraw,0);clearTimeout(push.t);push.t=setTimeout(flush,900);}
 // Climber details, gear, title, card move and daily challenge live in the account too (profiles.about), so they follow the person to any phone
 const ABKEY="ascent-about-pending-v1";let ABOUT=0;try{ABOUT=+localStorage.getItem(ABKEY)||0;}catch(e){}
 const setAbout=n=>{ABOUT=n;try{n?localStorage.setItem(ABKEY,n):localStorage.removeItem(ABKEY);}catch(e){}};
@@ -4167,7 +4180,7 @@ async function pull(){if(!LIVE||!SES)return;pulled=Date.now();const uid=SES.uid,
     await loadFA();await loadSends();newsGo();await gymDo("gym_state");await loadReplies();shareAsk();if(SES&&SES.admin)await loadStaff().catch(()=>{});if(canHub())await loadReps().catch(()=>{});}catch(e){}
   if(SES&&snap()!==was&&($(".howto")||$(".tour")))STALE=true;
   if(SES&&snap()!==was&&!SHEETBUSY()&&!$(".pick")&&!$(".howto")&&!$(".tour")&&!/^#(app|staff|hub|help)$/.test(location.hash)&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){const y=scrollY;render();scrollTo(0,y);}}
-window.addEventListener("online",()=>flush());
+window.addEventListener("online",()=>{SYNCBAD=false;syncDraw();flush();});addEventListener("offline",syncDraw);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){flush();return;}TODAY=gymDay();if(Date.now()-pulled>60000)pull();});
 setInterval(()=>{if(!document.hidden&&(PEND.length||ABOUT))flush();},30000);
 let outAsk=0;
