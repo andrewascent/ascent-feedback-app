@@ -1,6 +1,6 @@
 {
-  "name": "Ascent Send Log",
-  "short_name": "Ascent",
+  "name": "Ascent Feedback",
+  "short_name": "Ascent FB",
   "start_url": "./",
   "scope": "./",
   "display": "browser",
